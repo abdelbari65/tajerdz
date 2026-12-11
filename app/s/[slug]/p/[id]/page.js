@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { supabase, dzd } from "@/lib/supabase";
 import OrderForm from "@/components/OrderForm";
 import { formOf, fill } from "@/lib/form";
-import { useShop, ShopHeader, ShopFooter, TrustBar, Stars, Closed, WhatsAppButton } from "../../../shop";
+import { useShop, ShopHeader, ShopFooter, TrustBar, Stars, Closed, WhatsAppButton, ProductCard } from "../../../shop";
 import { track } from "@/lib/pixel";
 import Icon from "@/components/Icon";
 import Landing from "@/components/Landing";
@@ -34,12 +34,13 @@ export default function Product() {
   const { slug, id } = useParams();
   const store = useShop(slug);
   const [p, setP] = useState(undefined), [fees, setFees] = useState({}), [communes, setCommunes] = useState(null);
-  const [done, setDone] = useState(null), [img, setImg] = useState(0);
+  const [done, setDone] = useState(null), [img, setImg] = useState(0), [rel, setRel] = useState([]);
   useEffect(() => { document.body.classList.add("shop"); import("@/lib/communes.json").then(m => setCommunes(m.default)); return () => document.body.classList.remove("shop"); }, []);
   useEffect(() => {
     if (!store) return;
     supabase.from("products").select("*").eq("id", id).eq("store_id", store.id).eq("active", true).maybeSingle().then(({ data }) => {
       setP(data || null);
+      if (data) supabase.from("products").select("*").eq("store_id", store.id).eq("active", true).neq("id", data.id).limit(24).then(({ data: r }) => setRel((r || []).sort((a, b) => (b.category === data.category) - (a.category === data.category)).slice(0, 4)));
       if (data) track("ViewContent", { content_ids: [data.id], content_name: data.name, content_type: "product", value: data.price });
     });
     supabase.from("delivery_fees").select("*").eq("store_id", store.id).then(({ data }) => { const m = {}; (data || []).forEach(x => m[x.wilaya] = x); setFees(m); });
@@ -111,6 +112,7 @@ export default function Product() {
         <div className="s-right">{form}</div>
       </div>}
       {extras}
+      {rel.length > 0 && store.theme?.pp_related !== false && <section className="wrap pp-rel"><h2 className="sx-h">{tr("منتجات قد تعجبك")}</h2><div className="s-grid">{rel.map(r => <ProductCard key={r.id} p={r} slug={slug} color={color} btn={store.theme?.card_btn_text} />)}</div></section>}
       <div className="wrap pp-trust"><TrustBar color={color} store={store} /></div>
       <ShopFooter store={store} />
       {F.sticky && <a href="#order" className="btn buybar" style={{ background: F.btn_color || color }}><Icon name="bag" size={18} />{btn} — {dzd(p.price)}</a>}

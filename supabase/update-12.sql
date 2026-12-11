@@ -73,3 +73,6 @@ exception when others then return new;
 end $$;
 drop trigger if exists order_variant_price on public.orders;
 create trigger order_variant_price before insert on public.orders for each row execute function public.order_variant_price();
+
+-- delivery companies keys (ZR Express, Ecotrack)
+alter table public.store_secrets add column if not exists carriers jsonb not null default '{}'::jsonb;

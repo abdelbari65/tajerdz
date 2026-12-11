@@ -25,13 +25,22 @@ export default function Tracking() {
     const { error } = await supabase.from("orders").update({ status: st }).eq("id", o.id);
     if (error) alert(error.message); else setRows(R.map(x => x.id === o.id ? { ...x, status: st } : x));
   }
+  const [syncing, setSyncing] = useState(false), [syncMsg, setSyncMsg] = useState("");
+  async function sync() {
+    setSyncing(true); setSyncMsg("");
+    const { data: { session } } = await supabase.auth.getSession();
+    const r = await fetch("/api/ship/sync", { method: "POST", headers: { Authorization: "Bearer " + session.access_token } }); const b = await r.json().catch(() => ({}));
+    setSyncing(false); setSyncMsg(r.ok ? `تفقدنا ${b.checked} طرد، تبدلت حالة ${b.changed}.` : (b.error || "خطأ")); if (b.changed) load();
+  }
   const copy = t => { navigator.clipboard?.writeText(t); setCopied(t); setTimeout(() => setCopied(""), 1200); };
   const trackUrl = typeof window !== "undefined" ? `${location.origin}/s/${store.slug}/track` : "";
   return (<>
     <PageHead title="تتبع الطلبات" sub="الطلبيات اللي راهي عند شركة التوصيل: وين وصلت، واش تسلمت، واش رجعت.">
       <button className="btn light sm" onClick={load}><Icon name="refresh" size={16} />تحديث</button>
+      <button className="btn sm" onClick={sync} disabled={syncing}><Icon name="truck" size={16} />{syncing ? "جاري السؤال..." : "جيب الحالة من شركات التوصيل"}</button>
     </PageHead>
 
+    {syncMsg && <div className="ok" style={{ marginBottom: 12 }}>{syncMsg}</div>}
     <div className="card trk-share">
       <div><b>صفحة التتبع للزبائن</b><p className="small mute" style={{ margin: "2px 0 0" }}>الزبون يدخل رقم هاتفو ويشوف حالة طلبيتو وحدو. حطها في رسالة الشحن.</p></div>
       <div className="row" style={{ flexWrap: "nowrap" }}><code dir="ltr">{trackUrl.replace(/^https?:\/\//, "")}</code><button className="btn light sm" onClick={() => copy(trackUrl)}><Icon name={copied === trackUrl ? "check" : "copy"} size={15} />{copied === trackUrl ? "تنسخ" : "نسخ"}</button></div>

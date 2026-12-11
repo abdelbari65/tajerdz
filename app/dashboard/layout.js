@@ -8,13 +8,13 @@ import Icon from "@/components/Icon";
 import Logo from "@/components/Logo";
 import Assistant from "@/components/Assistant";
 
-const NC = { "/dashboard/tracking": "#38bdf8", "/dashboard/apps": "#c084fc", "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
+const NC = { "/dashboard/customers": "#f472b6", "/dashboard/print": "#94a3b8", "/dashboard/tracking": "#38bdf8", "/dashboard/apps": "#c084fc", "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
   "/dashboard/form": "#c084fc", "/dashboard/coupons": "#f472b6", "/dashboard/marketing": "#60a5fa", "/dashboard/integrations": "#2dd4bf",
   "/dashboard/settings": "#a78bfa", "/dashboard/landing": "#fb923c", "/dashboard/design": "#f472b6", "/dashboard/delivery": "#fb923c", "/dashboard/protection": "#4ade80", "/dashboard/billing": "#facc15" };
 // sidebar tree: [title, icon, color, children[[href, label, icon]]] or a single link [href, label, icon]
 const MENU = [
   ["/dashboard", "الرئيسية", "home"],
-  ["الطلبيات", "orders", "#22d3ee", [["/dashboard/orders", "كل الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"]]],
+  ["الطلبيات", "orders", "#22d3ee", [["/dashboard/orders", "كل الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/customers", "الزبائن", "users"]]],
   ["المنتجات", "box", "#fbbf24", [["/dashboard/products", "كل المنتجات", "box"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"]]],
   ["/dashboard/stats", "الإحصائيات", "chart"],
   ["البيع والتسويق", "megaphone", "#60a5fa", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/protection", "الحماية من الوهمي", "shield"]]],
@@ -23,7 +23,7 @@ const MENU = [
   ["الإعدادات", "settings", "#fb923c", [["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];
 const NAV = [
-  ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
+  ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/customers", "الزبائن", "users"], ["/dashboard/print", "الطباعة", "orders"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
   ["البيع", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
   ["الإعدادات", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];

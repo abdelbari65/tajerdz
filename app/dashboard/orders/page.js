@@ -62,6 +62,16 @@ export default function Orders() {
     setBlocked(s => new Set([...s, o.phone]));
     if (o.status === "pending") setStatus(o, "cancelled");
   }
+  async function sendCarrier(carrier) {
+    setShip("..."); setShipErr("");
+    const { data: { session } } = await supabase.auth.getSession();
+    const res = await fetch("/api/ship", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ carrier, orderIds: [...sel] }) });
+    const body = await res.json().catch(() => ({}));
+    if (!res.ok) { setShip(""); setShipErr(body.error || "خطأ"); return; }
+    const ok = body.results.filter(r => r.ok).length, bad = body.results.filter(r => !r.ok);
+    setShip(`تم إرسال ${ok} طرد`); if (bad.length) setShipErr(bad.map(b => b.message).join(" — "));
+    setSel(new Set()); load();
+  }
   async function sendYalidine() {
     setShip("..."); setShipErr("");
     const { data: { session } } = await supabase.auth.getSession();
@@ -118,6 +128,9 @@ export default function Orders() {
         <b><Icon name="check" size={18} /> {sel.size} محددة</b>
         <button className="btn sm" onClick={() => bulk("confirmed")}>تأكيد الكل</button>
         <button className="btn sm light" onClick={sendYalidine} disabled={ship === "..."}><Icon name="truck" size={16} />{ship === "..." ? "جاري الإرسال..." : "إرسال لـ Yalidine"}</button>
+        <button className="btn sm light" onClick={() => sendCarrier("zr")} disabled={ship === "..."}><Icon name="truck" size={16} />ZR Express</button>
+        <button className="btn sm light" onClick={() => sendCarrier("eco")} disabled={ship === "..."}><Icon name="truck" size={16} />Ecotrack</button>
+        <a className="btn sm light" href={"/dashboard/print?ids=" + [...sel].join(",")} target="_blank" rel="noopener"><Icon name="receipt" size={16} />طباعة</a>
         <button className="btn sm light" onClick={() => bulk("shipped")}>تم الشحن</button>
         <button className="btn sm light" onClick={() => bulk("cancelled")} style={{ color: "#e11d48" }}>إلغاء</button>
         <button className="btn sm light" onClick={() => setSel(new Set())}>إلغاء التحديد</button>

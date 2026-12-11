@@ -80,6 +80,37 @@ export default function Delivery() {
           {keyMsg && <span className="ok" style={{ display: "inline-block", marginInlineStart: 10 }}>{keyMsg}</span>}{keyErr && <div className="err">{keyErr}</div>}</div>
         <p className="hint" style={{ marginTop: 12 }}>ملاحظة: التوصيل للمكتب (Stop desk) يحتاج اختيار المكتب في Yalidine؛ الطلبيات ديال المكتب سجلها يدويا إذا رفضتها Yalidine.</p>
       </form>
+      <Carriers store={store} />
     </>
   );
+}
+
+const ECO_COS = ["Anderson", "DHD", "Noest Express", "Guepex", "World Express", "Maystro Delivery", "E-com Delivery", "Speedmail", "Procolis", "أخرى"];
+function Carriers({ store }) {
+  const [c, setC] = useState({ zr: {}, eco: {} }), [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  useEffect(() => { supabase.from("store_secrets").select("carriers").eq("store_id", store.id).maybeSingle().then(({ data }) => setC({ zr: {}, eco: {}, ...(data?.carriers || {}) })); }, []);
+  const set = (g, k, v) => setC(x => ({ ...x, [g]: { ...x[g], [k]: v } }));
+  async function save() {
+    setBusy(true); setMsg(""); setErr("");
+    const eco = { ...c.eco, domain: (c.eco.domain || "").trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "") };
+    const { error } = await supabase.from("store_secrets").upsert({ store_id: store.id, carriers: { ...c, eco }, updated_at: new Date().toISOString() });
+    setBusy(false); if (error) setErr(/carriers|column/.test(error.message) ? "شغّل ملف update-12.sql في Supabase أولا" : errMsg(error)); else setMsg("تم الحفظ ✓");
+  }
+  return <div className="card">
+    <CardHead icon="truck" title="شركات توصيل أخرى (إرسال أوتوماتيكي)" desc="تبعث الطلبيات المؤكدة للشركة بضغطة وحدة من صفحة الطلبيات، رقم التتبع يجي وحدو، والحالة (تسلمت / رجعت) تتحدث وحدها." />
+    <div className="mk-grid" style={{ marginTop: 10 }}>
+      <div className="dl-co"><h3>ZR Express</h3>
+        <p className="small mute">من حسابك في ZR Express (procolis): الإعدادات ← API. انسخ Token و Key.</p>
+        <label>Token</label><input dir="ltr" type="password" autoComplete="off" value={c.zr.token || ""} onChange={e => set("zr", "token", e.target.value)} />
+        <label>Key</label><input dir="ltr" type="password" autoComplete="off" value={c.zr.key || ""} onChange={e => set("zr", "key", e.target.value)} /></div>
+      <div className="dl-co"><h3>Ecotrack</h3>
+        <p className="small mute">بزاف شركات تخدم بـ Ecotrack. كل شركة عندها رابط خاص (مثلا <b dir="ltr">anderson.ecotrack.dz</b>). التوكن تلقاه في حسابك: API.</p>
+        <label>الشركة</label><select value={c.eco.name || ""} onChange={e => set("eco", "name", e.target.value)}><option value="">اختر</option>{ECO_COS.map(x => <option key={x}>{x}</option>)}</select>
+        <label>رابط المنصة</label><input dir="ltr" placeholder="xxxx.ecotrack.dz" value={c.eco.domain || ""} onChange={e => set("eco", "domain", e.target.value)} />
+        <label>API Token</label><input dir="ltr" type="password" autoComplete="off" value={c.eco.token || ""} onChange={e => set("eco", "token", e.target.value)} /></div>
+    </div>
+    <div className="row" style={{ marginTop: 14 }}><button type="button" className="btn" onClick={save} disabled={busy}><Icon name="check" size={18} />{busy ? "..." : "حفظ المفاتيح"}</button>{msg && <span className="ok" style={{ margin: 0 }}>{msg}</span>}</div>
+    {err && <div className="err">{err}</div>}
+    <p className="small mute" style={{ marginTop: 10 }}>ملاحظة: الربط مع هاد الشركات مبني على الوثائق تاعهم وما تجربش بحساب حقيقي. جرب بطلبية وحدة أولا، وإذا طلعلك خطأ صورهولي.</p>
+  </div>;
 }
