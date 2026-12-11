@@ -199,6 +199,8 @@ export default function Designer() {
       </Group>
       <Group title="الأقسام">
         <Toggle {...P} k="pp_mini" label="شارات التوصيل والدفع" />
+        <Toggle {...P} k="pp_related" label="منتجات مشابهة تحت المنتج" />
+        <Toggle {...P} k="cart" label="سلة المشتريات" hint="الزبون يزيد عدة منتجات للسلة ويطلبهم مرة وحدة" />
         <Toggle {...P} k="pp_features" label="المميزات" />
         <Toggle {...P} k="pp_reviews" label="آراء الزبائن" />
         <Toggle {...P} k="pp_faq" label="الأسئلة الشائعة" />

@@ -5,6 +5,7 @@ import { supabase, dzd } from "@/lib/supabase";
 import { WILAYAS, wName } from "@/lib/wilayas";
 import { label, ph, shown, swatch, req, isHalf } from "@/lib/form";
 import { track, trackingMeta } from "@/lib/pixel";
+import { addToCart } from "@/lib/cart";
 import Icon from "./Icon";
 
 function Timer({ minutes, text, color }) {
@@ -20,6 +21,7 @@ function Timer({ minutes, text, color }) {
 }
 
 export default function OrderForm({ store, p, fees = {}, communes, form: F0, preview = false, onDone, abForce, onImg }) {
+  const [added, setAdded] = useState(false);
   const [abv, setAbv] = useState(abForce || "A");
   useEffect(() => {
     if (abForce) { setAbv(abForce); return; }
@@ -196,6 +198,12 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F0, pre
       {store.free_ship_over != null && !freeShip && <div className="small" style={{ marginTop: 8, textAlign: "center" }}><Icon name="truck" size={15} style={{ verticalAlign: -3 }} /> {tr("أضف")} {dzd(store.free_ship_over - (subtotal - disc))} {tr("واحصل على توصيل مجاني")}</div>}
       <button className={"btn block obtn anim-" + (F.btn_anim || "none")} style={{ background: F.btn_grad ? `linear-gradient(135deg, ${btnColor}, color-mix(in srgb, ${btnColor} 55%, #ec4899))` : btnColor, color: F.btn_text_color || "#fff", borderRadius: F.btn_radius ?? 14, minHeight: bsz, fontSize: bsz > 60 ? 20 : bsz < 50 ? 16 : 18 }} disabled={busy}>
         {F.btn_icon && <Icon name={F.btn_ic || "bag"} size={20} />}<span className="ob-t"><span>{busy ? tr("جاري الإرسال...") : btn}{F.btn_price && !busy ? " — " + dzd(total) : ""}</span>{F.btn_sub && <small>{F.btn_sub}</small>}</span></button>
+      {store.theme?.cart && !preview && !off && <button type="button" className="btn block light of-cart" onClick={() => {
+        if (variants.some(v => v.req !== false && !f.vars[v.name])) { setErr(tr("اختر") + " " + variants.filter(v => v.req !== false && !f.vars[v.name]).map(v => v.name).join(" " + tr("و") + " ")); return; }
+        addToCart(store.slug, { product: p.id, name: p.name, img: p.image_url, price: unit, qty: f.qty, variant: variantText || "" }); setErr(""); setAdded(true); setTimeout(() => setAdded(false), 2500);
+        track("AddToCart", { value: unit * f.qty, content_ids: [p.id], content_name: p.name, content_type: "product" });
+      }}><Icon name={added ? "check" : "cart"} size={19} />{added ? tr("تمت الإضافة للسلة") : tr("أضف للسلة")}</button>}
+      {added && <a className="of-go" href={"/s/" + store.slug + "/cart"}>{tr("إتمام الطلب")} ←</a>}
       {err && <div className="err">{err}</div>}
       {F.trust && <div className="trust">{(F.trust_items || []).filter(Boolean).map((t, i) => <span key={i}><Icon name={["cash", "truck", "repeat", "shield", "check"][i % 5]} size={18} />{t}</span>)}</div>}
     </form>

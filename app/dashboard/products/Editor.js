@@ -141,6 +141,12 @@ export default function Editor({ initial, store, user, categories, onClose }) {
           </Sec>
 
           <Sec id="pe-off" icon="gift" title="عروض الكمية" desc="شجع الزبون يشري أكثر: 2 قطع بثمن خاص...">
+            {price > 0 && <div className="off-tpl"><span className="small mute">قوالب جاهزة:</span>{[
+              ["2+1 مجانا", [{ qty: 3, price: price * 2, label: "اشري 2 والثالثة مجانا 🎁" }]],
+              ["1+1 بنص الثمن", [{ qty: 2, price: Math.round(price * 1.5), label: "الثانية بنص الثمن" }]],
+              ["تخفيض بالكمية", [{ qty: 2, price: Math.round(price * 1.85 / 50) * 50, label: "قطعتين" }, { qty: 3, price: Math.round(price * 2.6 / 50) * 50, label: "3 قطع — الأكثر طلبا" }, { qty: 5, price: Math.round(price * 4 / 50) * 50, label: "5 قطع — للعائلة" }]],
+              ["3+2 مجانا", [{ qty: 5, price: price * 3, label: "اشري 3 وخوذ 2 مجانا" }]],
+            ].map(([t, o]) => <button key={t} type="button" className="chip" onClick={() => set("offers", [...(f.offers || []), ...o])}><Icon name="gift" size={14} />{t}</button>)}</div>}
             {(f.offers || []).map((o, i) => {
               const upd = (k, val) => set("offers", f.offers.map((x, j) => j === i ? { ...x, [k]: val } : x));
               return <div key={i} className="off-row">

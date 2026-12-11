@@ -1,7 +1,7 @@
 "use client";
 import { usePathname } from "next/navigation";
 import Icon from "./Icon";
-const PH = { orders: ["orders", "#0891b2"], abandoned: ["bag", "#e11d48"], products: ["box", "#d97706"], stats: ["chart", "#059669"], form: ["receipt", "#9333ea"], coupons: ["tag", "#db2777"],
+const PH = { inventory: ["layers", "#d97706"], reviews: ["star", "#ca8a04"], finance: ["wallet", "#16a34a"], pages: ["note", "#db2777"], domain: ["globe", "#2563eb"], team: ["team", "#ea580c"], orders: ["orders", "#0891b2"], abandoned: ["bag", "#e11d48"], products: ["box", "#d97706"], stats: ["chart", "#059669"], form: ["receipt", "#9333ea"], coupons: ["tag", "#db2777"],
   marketing: ["megaphone", "#2563eb"], integrations: ["plug", "#0d9488"], settings: ["brush", "#7c3aed"], design: ["palette", "#db2777"], landing: ["rocket", "#ea580c"], delivery: ["truck", "#ea580c"], protection: ["shield", "#16a34a"], billing: ["card", "#ca8a04"], admin: ["crown", "#6c47ff"], tracking: ["truck", "#111"], apps: ["grid", "#111"] };
 export default function PageHead({ title, sub, children, icon, color }) {
   const seg = (usePathname() || "").split("/").filter(Boolean).pop();

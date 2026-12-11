@@ -40,6 +40,7 @@ export default function Product() {
     if (!store) return;
     supabase.from("products").select("*").eq("id", id).eq("store_id", store.id).eq("active", true).maybeSingle().then(({ data }) => {
       setP(data || null);
+      if (data) supabase.from("reviews").select("name,wilaya,stars,text,photo").eq("product_id", data.id).eq("approved", true).order("created_at", { ascending: false }).limit(50).then(({ data: rv }) => rv?.length && setP(x => x && ({ ...x, reviews: [...rv, ...(x.reviews || [])] })));
       if (data) supabase.from("products").select("*").eq("store_id", store.id).eq("active", true).neq("id", data.id).limit(24).then(({ data: r }) => setRel((r || []).sort((a, b) => (b.category === data.category) - (a.category === data.category)).slice(0, 4)));
       if (data) track("ViewContent", { content_ids: [data.id], content_name: data.name, content_type: "product", value: data.price });
     });
@@ -97,7 +98,7 @@ export default function Product() {
     <div className="wrap" style={{ display: "grid", gap: 18, marginTop: 10 }}>
       {p.reviews?.length > 0 && <section className="pp-revs"><h2 className="sx-h">{tr("آراء الزبائن")} <span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={16} />)}</span> <span className="small mute">({p.reviews.length})</span></h2>
         <div className="revs">{p.reviews.map((r, i) => <div key={i} className="card rev"><div className="row between"><b>{r.name}</b><span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={14} style={{ opacity: n <= (r.stars || 5) ? 1 : .2 }} />)}</span></div>
-          {r.wilaya && <div className="small mute">{r.wilaya} · <Icon name="check" size={12} stroke={3} style={{ color: "#0a7a59", verticalAlign: -1 }} /> {tr("طلب مؤكد")}</div>}<p style={{ margin: "8px 0 0" }}>{r.text}</p></div>)}</div></section>}
+          {r.wilaya && <div className="small mute">{r.wilaya} · <Icon name="check" size={12} stroke={3} style={{ color: "#0a7a59", verticalAlign: -1 }} /> {tr("طلب مؤكد")}</div>}<p style={{ margin: "8px 0 0" }}>{r.text}</p>{r.photo && <img className="rev-ph" src={r.photo} alt="" loading="lazy" />}</div>)}</div><a className="rev-add" href={"/s/" + slug + "/review?p=" + p.id}><Icon name="star" size={15} />{tr("اكتب رأيك")}</a></section>}
       {p.faq?.length > 0 && <section className="pp-faq"><h2 className="sx-h">{tr("أسئلة شائعة")}</h2>{p.faq.map((x, i) => <details key={i} className="faq"><summary>{x.q}</summary><p className="mute" style={{ margin: "10px 0 0", whiteSpace: "pre-wrap" }}>{x.a}</p></details>)}</section>}
     </div>);
   const form = <OrderForm store={store} p={p} fees={fees} communes={communes} form={F} onDone={finish} onImg={u => { const k = pics.indexOf(u); if (k >= 0) setImg(k); }} />;

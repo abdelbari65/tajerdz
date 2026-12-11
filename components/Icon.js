@@ -1,5 +1,5 @@
 "use client";
-import { SnapchatLogo, PaperPlaneTilt, Robot, PhoneX, FacebookLogo, InstagramLogo, TiktokLogo, YoutubeLogo, Desktop, ArrowCounterClockwise, TextAa, Layout, SquaresFour, Swatches, Code, Image as ImageIcon, Moon,
+import { Info, LinkSimple, ShoppingCart, Camera, SnapchatLogo, PaperPlaneTilt, Robot, PhoneX, FacebookLogo, InstagramLogo, TiktokLogo, YoutubeLogo, Desktop, ArrowCounterClockwise, TextAa, Layout, SquaresFour, Swatches, Code, Image as ImageIcon, Moon,
   House, ClipboardText, Package, ChartLineUp, Truck, Megaphone, ShieldCheck, Palette, CreditCard, GearSix, Crown, SignOut, Storefront,
   Phone, Copy, ArrowSquareOut, Plus, DownloadSimple, Check, Lightning, User, Tag, MapPin, DeviceMobile, List, Trash, Prohibit, PencilSimple,
   Eye, MagnifyingGlass, ArrowsClockwise, LockSimple, WhatsappLogo, Gift, Money, Buildings, X, Note, WarningCircle, ArrowsCounterClockwise,
@@ -13,7 +13,7 @@ const M = {
   plus: Plus, download: DownloadSimple, upload: UploadSimple, check: Check, zap: Lightning, users: User, team: Users, tag: Tag, map: MapPin,
   mobile: DeviceMobile, menu: List, trash: Trash, ban: Prohibit, edit: PencilSimple, eye: Eye, search: MagnifyingGlass, refresh: ArrowsClockwise,
   lock: LockSimple, whatsapp: WhatsappLogo, mail: EnvelopeSimple, gift: Gift, cash: Money, building: Buildings, x: X, note: Note, alert: WarningCircle,
-  repeat: ArrowsCounterClockwise, sparkles: Sparkle, sparkle: Sparkle, send: PaperPlaneTilt, robot: Robot, phoneX: PhoneX, user: User, bag: ShoppingBag, globe: Globe, wallet: Wallet, bell: Bell, rocket: RocketLaunch, layers: Stack,
+  info: Info, link: LinkSimple, cart: ShoppingCart, camera: Camera, repeat: ArrowsCounterClockwise, sparkles: Sparkle, sparkle: Sparkle, send: PaperPlaneTilt, robot: Robot, phoneX: PhoneX, user: User, bag: ShoppingBag, globe: Globe, wallet: Wallet, bell: Bell, rocket: RocketLaunch, layers: Stack,
   headset: Headset, star: Star, trend: TrendUp, receipt: Receipt, filter: Funnel, caret: CaretLeft, down: CaretDown, pie: ChartPie, clock: Clock,
   fire: Fire, plug: PlugsConnected, target: Target, brush: PaintBrush, snapchat: SnapchatLogo, facebook: FacebookLogo, instagram: InstagramLogo, tiktok: TiktokLogo, youtube: YoutubeLogo, desktop: Desktop, undo: ArrowCounterClockwise, text: TextAa, layout: Layout, grid: SquaresFour, swatch: Swatches, code: Code, image: ImageIcon, moon: Moon,
 };

@@ -8,24 +8,27 @@ import Icon from "@/components/Icon";
 import Logo from "@/components/Logo";
 import Assistant from "@/components/Assistant";
 
-const NC = { "/dashboard/customers": "#f472b6", "/dashboard/print": "#94a3b8", "/dashboard/tracking": "#38bdf8", "/dashboard/apps": "#c084fc", "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
+const NC = { "/dashboard/inventory": "#fbbf24", "/dashboard/reviews": "#facc15", "/dashboard/finance": "#4ade80", "/dashboard/pages": "#f472b6", "/dashboard/domain": "#60a5fa", "/dashboard/team": "#fb923c", "/dashboard/customers": "#f472b6", "/dashboard/print": "#94a3b8", "/dashboard/tracking": "#38bdf8", "/dashboard/apps": "#c084fc", "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
   "/dashboard/form": "#c084fc", "/dashboard/coupons": "#f472b6", "/dashboard/marketing": "#60a5fa", "/dashboard/integrations": "#2dd4bf",
   "/dashboard/settings": "#a78bfa", "/dashboard/landing": "#fb923c", "/dashboard/design": "#f472b6", "/dashboard/delivery": "#fb923c", "/dashboard/protection": "#4ade80", "/dashboard/billing": "#facc15" };
 // sidebar tree: [title, icon, color, children[[href, label, icon]]] or a single link [href, label, icon]
 const MENU = [
   ["/dashboard", "الرئيسية", "home"],
   ["الطلبيات", "orders", "#22d3ee", [["/dashboard/orders", "كل الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/customers", "الزبائن", "users"]]],
-  ["المنتجات", "box", "#fbbf24", [["/dashboard/products", "كل المنتجات", "box"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"]]],
-  ["/dashboard/stats", "الإحصائيات", "chart"],
+  ["المنتجات", "box", "#fbbf24", [["/dashboard/products", "كل المنتجات", "box"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/inventory", "المخزون", "layers"], ["/dashboard/reviews", "آراء الزبائن", "star"]]],
+  ["الإحصائيات", "chart", "#34d399", [["/dashboard/stats", "إحصائيات المبيعات", "chart"], ["/dashboard/finance", "المالية والأرباح", "wallet"]]],
   ["البيع والتسويق", "megaphone", "#60a5fa", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/protection", "الحماية من الوهمي", "shield"]]],
   ["التطبيقات", "grid", "#c084fc", [["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
-  ["تصميم المتجر", "palette", "#f472b6", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/design?tab=lang", "لغات المتجر", "globe"], ["/dashboard/settings", "إعدادات المتجر", "brush"]]],
-  ["الإعدادات", "settings", "#fb923c", [["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/billing", "الاشتراك", "card"]]],
+  ["تصميم المتجر", "palette", "#f472b6", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/design?tab=lang", "لغات المتجر", "globe"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/pages", "صفحات المتجر", "note"], ["/dashboard/domain", "دومين خاص و SEO", "globe"]]],
+  ["الإعدادات", "settings", "#fb923c", [["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/team", "الفريق", "team"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];
+const STAFF_OK = ["/dashboard", "/dashboard/orders", "/dashboard/tracking", "/dashboard/abandoned", "/dashboard/customers", "/dashboard/print", "/dashboard/products", "/dashboard/inventory", "/dashboard/reviews", "/dashboard/stats"];
+const menuFor = role => !role || role === "owner" ? MENU : MENU.map(m => typeof m[3] === "object" ? [m[0], m[1], m[2], m[3].filter(k => STAFF_OK.includes(k[0]))] : STAFF_OK.includes(m[0]) ? m : null).filter(m => m && (typeof m[3] !== "object" || m[3].length));
 const NAV = [
+  ["المزيد", [["/dashboard/inventory", "المخزون", "layers"], ["/dashboard/reviews", "آراء الزبائن", "star"], ["/dashboard/finance", "المالية والأرباح", "wallet"], ["/dashboard/pages", "صفحات المتجر", "note"], ["/dashboard/domain", "دومين خاص و SEO", "globe"], ["/dashboard/team", "الفريق", "team"]]],
   ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/customers", "الزبائن", "users"], ["/dashboard/print", "الطباعة", "orders"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
   ["البيع", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
-  ["الإعدادات", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/billing", "الاشتراك", "card"]]],
+  ["الإعدادات", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/team", "الفريق", "team"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];
 
 export default function DashLayout({ children }) {
@@ -40,8 +43,10 @@ export default function DashLayout({ children }) {
       supabase.from("stores").select("*").eq("owner_id", user.id).maybeSingle(),
       supabase.from("admins").select("user_id").eq("user_id", user.id).maybeSingle(),
     ]);
-    setStore(s || null); setAdmin(!!a);
-    if (s) { const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", s.id).eq("status", "pending"); setPending(count || 0); }
+    let st = s;
+    if (!st) { const { data: sid } = await supabase.rpc("my_store_id"); if (sid) { const { data: x } = await supabase.from("stores").select("*").eq("id", sid).maybeSingle(); const { data: role } = await supabase.rpc("my_role"); if (x) st = { ...x, _role: role || "agent" }; } }
+    setStore(st || null); setAdmin(!!a);
+    if (st) { const s = st; const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", s.id).eq("status", "pending"); setPending(count || 0); }
   }
   useEffect(() => { load(); }, []);
   useEffect(() => {
@@ -75,7 +80,7 @@ export default function DashLayout({ children }) {
             <div><b>{store.name}</b><small dir="ltr">/s/{store.slug}</small></div><Icon name="external" size={16} />
           </a>
           <nav className="side-nav">
-            {MENU.map(m => typeof m[3] === "object" ? <Branch key={m[0]} m={m} path={path} pending={pending} /> :
+            {menuFor(store?._role).map(m => typeof m[3] === "object" ? <Branch key={m[0]} m={m} path={path} pending={pending} /> :
               <Link key={m[0]} href={m[0]} className={"l" + (path === m[0] ? " on" : "")} style={{ "--c": NC[m[0]] || "#a78bfa" }}><Icon name={m[2]} size={20} weight={path === m[0] ? "fill" : "duotone"} />{m[1]}</Link>)}
             {admin && <><div className="grp">الإدارة</div><Link className="l" href="/admin" style={{ "--c": "#facc15" }}><Icon name="crown" size={20} />لوحة الأدمين</Link></>}
           </nav>
