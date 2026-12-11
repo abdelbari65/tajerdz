@@ -30,7 +30,7 @@ function Card({ icon, color, title, desc, on, children }) {
       <span className={"pill " + (on ? "p-ship" : "")} style={on ? {} : { background: "#eef0f6", color: "var(--mute)" }}>{on ? "● مربوط" : "غير مربوط"}</span></div>
     {children}</div>;
 }
-const Steps = ({ items }) => <ol className="steps-l">{items.map((t, i) => <li key={i}>{t}</li>)}</ol>;
+const Steps = ({ items }) => <ol className="steps-l">{items.map((t, i) => <li key={i}><span className="st-t">{t}</span></li>)}</ol>;
 
 export default function Integrations() {
   const { store } = useStore();
@@ -63,16 +63,16 @@ export default function Integrations() {
 
     <div className="integ-grid">
       <Card icon="layers" color="linear-gradient(135deg,#0f9d58,#34d399)" title="Google Sheets" desc="كل طلبية جديدة تتزاد سطر في الجدول، والحالة تتبدل وحدها." on={!!v.sheets_url}>
-        <Steps items={[<>افتح <b>sheets.new</b> في Chrome باش تنشئ جدول جديد.</>, <>من القائمة: <b>Extensions ← Apps Script</b>.</>,
+        <Steps items={[<>افتح <bdi className="ltr-k">sheets.new</bdi> في Chrome باش تنشئ جدول جديد.</>, <>من القائمة: <bdi className="ltr-k">Extensions ← Apps Script</bdi>.</>,
           <>امسح كلش والصق هاد الكود: <button className="btn soft sm" onClick={copy} style={{ marginInlineStart: 6 }}><Icon name="copy" size={15} />{copied ? "تنسخ!" : "انسخ الكود"}</button></>,
-          <>اضغط <b>Deploy ← New deployment</b>، اختار النوع <b>Web app</b>، وفي <b>Who has access</b> اختار <b>Anyone</b>.</>,
-          <>اضغط Deploy، وافق على الصلاحيات، وانسخ <b>Web app URL</b> والصقو هنا:</>]} />
+          <>اضغط <bdi className="ltr-k">Deploy ← New deployment</bdi>، اختار النوع <bdi className="ltr-k">Web app</bdi>، وفي <bdi className="ltr-k">Who has access</bdi> اختار <bdi className="ltr-k">Anyone</bdi>.</>,
+          <>اضغط Deploy، وافق على الصلاحيات، وانسخ <bdi className="ltr-k">Web app URL</bdi> والصقو هنا:</>]} />
         <input dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value={v.sheets_url || ""} onChange={e => set("sheets_url", e.target.value)} />
       </Card>
 
       <Card icon="bell" color="linear-gradient(135deg,#229ed9,#5ac8fa)" title="إشعارات تيليغرام" desc="توصلك رسالة في التليفون مع كل طلبية جديدة." on={!!(v.tg_token && v.tg_chat)}>
         <Steps items={[<>في تيليغرام، ابحث على <b dir="ltr">@BotFather</b> واكتب <b dir="ltr">/newbot</b>، اختار اسم، ينطيك <b>توكن</b>.</>,
-          <>افتح البوت تاعك واضغط <b>Start</b>.</>, <>ابحث على <b dir="ltr">@userinfobot</b> واضغط Start، ينطيك <b>Id</b> تاعك (أرقام).</>]} />
+          <>افتح البوت تاعك واضغط <bdi className="ltr-k">Start</bdi>.</>, <>ابحث على <b dir="ltr">@userinfobot</b> واضغط Start، ينطيك <bdi className="ltr-k">Id</bdi> تاعك (أرقام).</>]} />
         <label>توكن البوت</label><input dir="ltr" placeholder="123456789:AA..." value={v.tg_token || ""} onChange={e => set("tg_token", e.target.value)} />
         <label>Chat ID</label><input dir="ltr" placeholder="123456789" value={v.tg_chat || ""} onChange={e => set("tg_chat", e.target.value)} />
         <label className="check"><input type="checkbox" checked={!!v.tg_status} onChange={e => set("tg_status", e.target.checked)} />بعثلي حتى كي تتبدل حالة طلبية</label>
@@ -80,14 +80,14 @@ export default function Integrations() {
 
       <Card icon="megaphone" color="linear-gradient(135deg,#1877f2,#7c3aed)" title="Facebook Conversions API" desc="يبعث Purchase من السيرفر مباشرة لفيسبوك، حتى إذا الزبون عندو مانع إعلانات. يحسّن نتائج الإعلانات." on={!!v.fb_capi_token && !!store.fb_pixel}>
         {!store.fb_pixel && <div className="notice"><Icon name="alert" size={18} />حط Pixel ID أولا في صفحة <a href="/dashboard/marketing">التسويق والبيكسل</a>.</div>}
-        <Steps items={[<>ادخل <b>Meta Events Manager</b> واختار البيكسل تاعك.</>, <>روح لـ <b>Settings</b> ← <b>Conversions API</b> ← <b>Generate access token</b>.</>, <>انسخ التوكن والصقو هنا.</>]} />
+        <Steps items={[<>ادخل <bdi className="ltr-k">Meta Events Manager</bdi> واختار البيكسل تاعك.</>, <>روح لـ <bdi className="ltr-k">Settings</bdi> ← <bdi className="ltr-k">Conversions API</bdi> ← <bdi className="ltr-k">Generate access token</bdi>.</>, <>انسخ التوكن والصقو هنا.</>]} />
         <label>Access Token</label><input dir="ltr" type="password" autoComplete="off" placeholder="EAAG..." value={v.fb_capi_token || ""} onChange={e => set("fb_capi_token", e.target.value)} />
         <label>Test event code <span className="mute small">(اختياري، للتجربة فقط — امسحو من بعد)</span></label><input dir="ltr" placeholder="TEST12345" value={v.fb_test_code || ""} onChange={e => set("fb_test_code", e.target.value)} />
       </Card>
 
       <Card icon="sparkles" color="linear-gradient(135deg,#111,#fe2c55 60%,#25f4ee)" title="TikTok Events API" desc="يبعث PlaceAnOrder من السيرفر لتيك توك باش يتعلم الإعلان على الزبائن الحقيقيين." on={!!v.tt_token && !!store.tiktok_pixel}>
         {!store.tiktok_pixel && <div className="notice"><Icon name="alert" size={18} />حط TikTok Pixel ID أولا في صفحة <a href="/dashboard/marketing">التسويق والبيكسل</a>.</div>}
-        <Steps items={[<>ادخل <b>TikTok Ads Manager ← Tools ← Events</b> واختار البيكسل.</>, <>روح لـ <b>Settings</b> ← <b>Events API</b> ← <b>Generate Access Token</b>.</>, <>انسخ التوكن والصقو هنا.</>]} />
+        <Steps items={[<>ادخل <bdi className="ltr-k">TikTok Ads Manager ← Tools ← Events</bdi> واختار البيكسل.</>, <>روح لـ <bdi className="ltr-k">Settings</bdi> ← <bdi className="ltr-k">Events API</bdi> ← <bdi className="ltr-k">Generate Access Token</bdi>.</>, <>انسخ التوكن والصقو هنا.</>]} />
         <label>Access Token</label><input dir="ltr" type="password" autoComplete="off" value={v.tt_token || ""} onChange={e => set("tt_token", e.target.value)} />
         <label>Test event code <span className="mute small">(اختياري)</span></label><input dir="ltr" value={v.tt_test_code || ""} onChange={e => set("tt_test_code", e.target.value)} />
       </Card>

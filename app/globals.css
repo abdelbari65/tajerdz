@@ -620,3 +620,49 @@ input:focus,select:focus,textarea:focus{border-color:var(--g)!important;box-shad
 .bl-hist{display:grid;gap:4px}.bl-row{display:flex;gap:12px;align-items:center;padding:10px 4px;border-bottom:1px solid #f4f2f9}.bl-row:last-child{border:0}.bl-row b,.bl-row small{display:block}
 @media(max-width:800px){.bl-grid{grid-template-columns:1fr}.bl-plans{grid-template-columns:1fr 1fr}.bl-perks{grid-template-columns:1fr}.ph2{padding:16px}.ph2 h1{font-size:22px}.ph-ic{width:46px;height:46px}}
 td input,td select{min-height:40px!important;padding:7px 12px!important}
+
+/* ===== MOBILE POLISH ===== */
+.seg{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:4px;background:#f2f0f8;border-radius:14px}
+.seg::-webkit-scrollbar{display:none}
+.seg button{flex:none;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;padding:9px 14px;border:0;border-radius:10px;background:transparent;font:inherit;font-weight:600;font-size:14px;color:#6b7089;cursor:pointer}
+.seg button.on{background:#fff;color:var(--g);box-shadow:0 2px 8px -2px rgba(20,17,43,.15)}
+@media(max-width:700px){
+ .dwrap{padding:14px 12px 110px!important}
+ .ph2{gap:12px;padding:16px;border-radius:18px}
+ .ph2>div[style]{flex:1 1 calc(100% - 64px)!important}
+ .ph2 h1{font-size:21px;line-height:1.35}.ph2 p{font-size:13.5px;line-height:1.7}
+ .ph2>.row{width:100%;display:flex;flex-wrap:wrap;gap:8px}.ph2>.row>*{flex:1 1 calc(50% - 8px);justify-content:center;min-width:0}
+ .stats{grid-template-columns:1fr 1fr!important;gap:10px}
+ .stat-c{padding:14px!important}.stat-v{font-size:22px!important}.stat-l{font-size:12.5px}.stat-ic{width:34px;height:34px}
+ .card{padding:16px!important;border-radius:18px}
+ .ch h2{font-size:16.5px}.ch .desc{font-size:13px;line-height:1.7}
+ .row{gap:8px}.row>.f,.row>div[style*="flex: 0 0"]{flex:1 1 100%!important}
+ label{font-size:13.5px}
+ input,select,textarea{font-size:16px}
+ .btn{min-height:44px}
+ .savebar{position:sticky;bottom:0;z-index:15;margin:12px -16px -16px;padding:12px 16px;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-top:1px solid #ece9f5}
+ .savebar .btn{width:100%;justify-content:center}
+ table{font-size:13.5px}th,td{padding:8px}
+ .o-tab{padding:8px 12px;font-size:13.5px}
+ .o-tools select{flex:1 1 45%}
+ .topbar{padding-inline:12px!important}
+ .ai-fab{bottom:14px;left:14px}
+ .tabs{display:flex;overflow-x:auto}
+ .bl-days b{font-size:52px}
+ .integ .row.between{flex-wrap:wrap}
+}
+@media(max-width:380px){.stats{grid-template-columns:1fr!important}}
+.ltr-k{direction:ltr;unicode-bidi:isolate;display:inline-block;font-weight:700;background:#f2f0f8;color:#14112b;padding:0 7px;border-radius:6px;font-size:.92em;margin:1px 2px}
+/* auth */
+.au{min-height:100vh;display:grid;grid-template-columns:1fr 1.1fr;background:#faf9fd}
+.au-side{position:relative;overflow:hidden;padding:48px;color:#fff;display:flex;flex-direction:column;gap:18px;justify-content:center;background:radial-gradient(500px 300px at 100% 0,rgba(236,72,153,.35),transparent),radial-gradient(500px 300px at 0 100%,rgba(0,214,143,.25),transparent),linear-gradient(160deg,#14112b,#2a1d5c 60%,#6c47ff)}
+.au-side h2{font-size:34px;margin:10px 0 0;line-height:1.3}.au-side p{opacity:.8;line-height:1.9;margin:0}
+.au-side ul{list-style:none;padding:0;margin:6px 0;display:grid;gap:12px}.au-side li{display:flex;gap:10px;align-items:center;font-weight:600}
+.au-side li span{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:rgba(255,255,255,.14)}
+.au-q{margin-top:10px;padding:16px;border-radius:16px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);line-height:1.8}.au-q small{display:block;opacity:.7;margin-top:4px}
+.au-side a,.au-side *{color:#fff}
+.au-main{display:grid;place-items:center;padding:32px 18px}
+.au-card{width:min(440px,100%);background:#fff;border:1px solid #ece9f5;border-radius:24px;padding:34px;box-shadow:0 30px 60px -30px rgba(20,17,43,.3)}
+.au-card h1{font-size:28px}.au-card input{min-height:50px}.au-logo{display:none}
+@media(max-width:860px){.au{grid-template-columns:1fr}.au-side{display:none}.au-logo{display:block}.au-card{padding:24px 20px;border-radius:20px}}
+.st-t{flex:1;min-width:0;display:block;line-height:1.9}

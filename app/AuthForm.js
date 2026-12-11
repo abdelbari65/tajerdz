@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, errMsg } from "@/lib/supabase";
 import Logo from "@/components/Logo";
+import Icon from "@/components/Icon";
 
 export default function AuthForm({ mode }) {
   const signup = mode === "signup";
@@ -25,9 +26,17 @@ export default function AuthForm({ mode }) {
     } catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   }
   return (
-    <div className="wrap"><div className="card auth">
+    <div className="au">
+    <aside className="au-side">
       <Logo />
-      <h1 style={{ marginTop: 20 }}>{signup ? "أنشئ حسابك" : "مرحبا بعودتك"}</h1>
+      <h2>{signup ? "ابدا تبيع أونلاين اليوم" : "متجرك يستناك"}</h2>
+      <p>منصة جزائرية كاملة: متجر، فورم طلب، توصيل لـ 58 ولاية، ومساعد ذكي يخدم بلاصتك.</p>
+      <ul>{[["truck", "ربط مع Yalidine وشركات التوصيل"], ["shield", "حماية من الطلبيات المزيفة"], ["sparkle", "مساعد ذكي يدير كلش بالدارجة"], ["chart", "إحصائيات وأرباح بالتفصيل"]].map(([i, t]) => <li key={t}><span><Icon name={i} size={18} weight="fill" /></span>{t}</li>)}</ul>
+      <div className="au-q">«من نهار بديت بـ TajerDZ الطلبيات تضاعفو والمرتجعات نقصو.»<small>— تاجر من وهران</small></div>
+    </aside>
+    <div className="au-main"><div className="auth au-card">
+      <div className="au-logo"><Logo /></div>
+      <h1 style={{ marginTop: 8 }}>{signup ? "أنشئ حسابك" : "مرحبا بعودتك"}</h1>
       <p className="mute">{signup ? "7 أيام تجربة مجانية، بدون بطاقة بنكية." : "سجّل الدخول للوحة التحكم ديال متجرك."}</p>
       <form onSubmit={submit}>
         <label htmlFor="em">البريد الإلكتروني</label>
@@ -43,6 +52,6 @@ export default function AuthForm({ mode }) {
         {signup ? <>عندك حساب؟ <Link href="/login">سجل الدخول</Link></> : <>ما عندكش حساب؟ <Link href="/signup">أنشئ حسابا</Link></>}
       </p>
       {signup && <p className="hint" style={{ textAlign: "center" }}>بالتسجيل، أنت توافق على <Link href="/terms">شروط الاستخدام</Link> و<Link href="/privacy">سياسة الخصوصية</Link>.</p>}
-    </div></div>
+    </div></div></div>
   );
 }
