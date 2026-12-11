@@ -30,7 +30,7 @@ export default function Billing() {
     if (error) setErr(errMsg(error)); else { setMsg("تم إرسال الدفعة. نفعّلو اشتراكك بعد المراجعة."); setRef(""); setFile(null); load(); }
   }
   const copy = (t) => { navigator.clipboard?.writeText(t); setCp(t); setTimeout(() => setCp(""), 1500); };
-  const ACC = [["CCP", process.env.NEXT_PUBLIC_CCP], ["BaridiMob RIP", process.env.NEXT_PUBLIC_BARIDIMOB], ["RedotPay", process.env.NEXT_PUBLIC_REDOTPAY]].filter(([k, v]) => v || k !== "RedotPay");
+  const ACC = [["CCP", process.env.NEXT_PUBLIC_CCP], ["BaridiMob RIP", process.env.NEXT_PUBLIC_BARIDIMOB], ...(process.env.NEXT_PUBLIC_REDOTPAY || "").split("|").map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf(":"); return i > 0 ? ["RedotPay " + x.slice(0, i).trim(), x.slice(i + 1).trim()] : ["RedotPay", x]; })];
   return (
     <>
       <PageHead title="الاشتراك" sub={`${dzd(PRICE)} في الشهر — كل المزايا مشمولة، بلا عمولة على المبيعات.`} />
