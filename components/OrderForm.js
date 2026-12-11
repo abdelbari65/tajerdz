@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase, dzd } from "@/lib/supabase";
 import { WILAYAS, wName } from "@/lib/wilayas";
-import { label, ph, shown } from "@/lib/form";
+import { label, ph, shown, swatch } from "@/lib/form";
 import { track, trackingMeta } from "@/lib/pixel";
 import Icon from "./Icon";
 
@@ -90,7 +90,7 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F, prev
 
       {variants.map(v => (
         <div key={v.name}><label>{v.name} <span style={{ color: "var(--r)" }}>*</span></label>
-          <div className="chipset">{v.values.map(val => <button type="button" key={val} className={"chip" + (f.vars[v.name] === val ? " on" : "")} onClick={() => set("vars", { ...f.vars, [v.name]: val })}>{val}</button>)}</div></div>))}
+          <div className="chipset">{v.values.map(val => <button type="button" key={val} className={"chip" + (f.vars[v.name] === val ? " on" : "")} onClick={() => set("vars", { ...f.vars, [v.name]: val })}>{swatch(val) && <i className="sw-dot" style={{ background: swatch(val) }} />}{val}</button>)}</div></div>))}
       {offers.length > 0 && (<>
         <label>اختر العرض</label>
         <div className={"opt" + (f.offer == null ? " on" : "")} onClick={() => set("offer", null)}>

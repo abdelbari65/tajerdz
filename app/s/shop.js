@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { supabase } from "@/lib/supabase";
+import { supabase, dzd } from "@/lib/supabase";
 import { initPixels } from "@/lib/pixel";
 
-const COLS = "id,name,slug,phone,description,color,logo_url,banner_url,whatsapp,button_text,require_address,show_note,fb_pixel,tiktok_pixel";
+const COLS = "*";
 
 export function useShop(slug) {
   const [store, setStore] = useState(undefined);
@@ -17,17 +17,45 @@ export function useShop(slug) {
   return store;
 }
 
-export function ShopHeader({ store, big }) {
-  return (
-    <header style={{ background: store.color, color: "#fff" }}>
-      <div className="wrap" style={{ paddingBlock: 14, display: "flex", alignItems: "center", gap: 12 }}>
-        {store.logo_url && <img src={store.logo_url} alt="" style={{ width: 48, height: 48, borderRadius: 12, objectFit: "cover", background: "#fff" }} />}
-        <Link href={"/s/" + store.slug} style={{ color: "#fff", textDecoration: "none" }}><h1 style={{ margin: 0, fontSize: 24 }}>{store.name}</h1></Link>
+import Icon from "@/components/Icon";
+const wa = store => { const n = (store.whatsapp || "").replace(/\D/g, ""); return n.length < 9 ? null : "https://wa.me/" + (n.startsWith("213") ? n : "213" + n.replace(/^0/, "")); };
+
+export function ShopHeader({ store }) {
+  const w = wa(store);
+  return (<>
+    <div className="s-ann" style={{ background: store.color }}><div className="s-ann-in">
+      {[...Array(2)].map((_, k) => <span key={k}><Icon name="truck" size={15} />توصيل لـ 58 ولاية<i />  <Icon name="cash" size={15} />الدفع عند الاستلام<i />  <Icon name="shield" size={15} />جودة مضمونة<i />  <Icon name="phone" size={15} />نتصلو بيك لتأكيد الطلب<i /></span>)}
+    </div></div>
+    <header className="s-head">
+      <div className="wrap s-head-in">
+        <Link href={"/s/" + store.slug} className="s-brand">
+          {store.logo_url ? <img src={store.logo_url} alt="" /> : <span className="s-mono" style={{ background: store.color }}>{(store.name || "?").trim()[0]}</span>}
+          <b>{store.name}</b></Link>
+        <nav className="s-icons">
+          {store.phone && <a href={"tel:" + store.phone} aria-label="اتصل"><Icon name="phone" size={20} /></a>}
+          {w && <a href={w} target="_blank" rel="noopener" aria-label="واتساب"><Icon name="mail" size={20} /></a>}
+          <Link href={"/s/" + store.slug} aria-label="المتجر"><Icon name="bag" size={20} /></Link>
+        </nav>
       </div>
-      {big && store.banner_url && <img src={store.banner_url} alt="" style={{ width: "100%", maxHeight: 360, objectFit: "cover", display: "block" }} />}
-      {big && store.description && <div className="wrap" style={{ paddingBlock: 10, opacity: .95 }}>{store.description}</div>}
-    </header>
-  );
+    </header></>);
+}
+
+export function TrustBar({ color }) {
+  return <div className="s-trust">{[["truck", "توصيل سريع", "لكل الولايات"], ["cash", "الدفع عند الاستلام", "خلّص كي توصلك"], ["repeat", "استبدال سهل", "إذا كان فيه مشكل"], ["headset", "خدمة الزبائن", "نجاوبوك بسرعة"]].map(([ic, t, d]) =>
+    <div key={t}><span style={{ background: `color-mix(in srgb, ${color} 12%, #fff)`, color }}><Icon name={ic} size={22} /></span><div><b>{t}</b><small>{d}</small></div></div>)}</div>;
+}
+
+export function ShopFooter({ store }) {
+  const w = wa(store);
+  return <footer className="s-foot"><div className="wrap">
+    <div className="s-foot-g">
+      <div><div className="s-brand" style={{ color: "#fff" }}>{store.logo_url ? <img src={store.logo_url} alt="" /> : <span className="s-mono" style={{ background: store.color }}>{(store.name || "?").trim()[0]}</span>}<b>{store.name}</b></div>
+        {store.description && <p style={{ opacity: .7, marginTop: 10 }}>{store.description}</p>}</div>
+      <div><h4>تواصل معنا</h4>{store.phone && <a href={"tel:" + store.phone} dir="ltr"><Icon name="phone" size={16} />{store.phone}</a>}{w && <a href={w} target="_blank" rel="noopener"><Icon name="mail" size={16} />واتساب</a>}</div>
+      <div><h4>التوصيل والدفع</h4><span><Icon name="truck" size={16} />58 ولاية</span><span><Icon name="cash" size={16} />الدفع عند الاستلام</span></div>
+    </div>
+    <div className="s-foot-b">© {new Date().getFullYear()} {store.name} · متجر مصنوع بـ <a href="/">TajerDZ</a></div>
+  </div></footer>;
 }
 
 export function WhatsAppButton({ store, text }) {
@@ -37,10 +65,36 @@ export function WhatsAppButton({ store, text }) {
   const href = `https://wa.me/${intl}${text ? "?text=" + encodeURIComponent(text) : ""}`;
   return (
     <a href={href} target="_blank" rel="noopener" aria-label="واتساب"
-      style={{ position: "fixed", bottom: 18, left: 18, width: 58, height: 58, borderRadius: "50%", background: "#25d366", display: "grid", placeItems: "center", boxShadow: "0 6px 18px rgba(0,0,0,.25)", zIndex: 20 }}>
+      className="s-wa">
       <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1-.7.8-.8 1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6a2.7 2.7 0 0 0 1.8-1.3 2.2 2.2 0 0 0 .2-1.3c-.1-.1-.3-.2-.5-.3z"/></svg>
     </a>
   );
 }
 
-export const Closed = () => <div className="wrap" style={{ textAlign: "center", paddingTop: 80 }}><h2>هذا المتجر غير متوفر حاليا</h2><p className="mute">ربما الرابط غير صحيح أو المتجر مغلق.</p></div>;
+export const Closed = () => <div className="wrap" style={{ textAlign: "center", paddingTop: 80 }}><div className="s-mono" style={{ background: "#c7c9d9", width: 72, height: 72, margin: "0 auto 14px", fontSize: 30 }}>!</div><h2>هذا المتجر غير متوفر حاليا</h2><p className="mute">ربما الرابط غير صحيح أو المتجر مغلق.</p></div>;
+
+export function Stars({ list, size = 14 }) {
+  if (!list?.length) return null;
+  const avg = list.reduce((a, r) => a + (r.stars || 5), 0) / list.length;
+  return <span className="s-rate"><span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={size} style={{ opacity: n <= Math.round(avg) ? 1 : .25 }} />)}</span><small>({list.length})</small></span>;
+}
+
+export function ProductCard({ p, slug, color }) {
+  const disc = p.compare_price > p.price ? Math.round(100 - p.price * 100 / p.compare_price) : 0;
+  const out = p.stock === 0;
+  return (
+    <Link href={`/s/${slug}/p/${p.id}`} className="s-card">
+      <div className="s-img">{p.image_url ? <img src={p.image_url} alt={p.name} loading="lazy" /> : <Icon name="bag" size={40} stroke={1.3} />}
+        {p.images?.[0] && <img className="alt" src={p.images[0]} alt="" loading="lazy" />}
+        <div className="s-tags">{disc > 0 && <span className="pdisc" style={{ position: "static" }}>-{disc}%</span>}{p.badge && <span className="pbadge" style={{ position: "static", background: color }}>{p.badge}</span>}</div>
+        {out && <span className="poff">نفدت الكمية</span>}</div>
+      <div className="s-body">
+        {p.category && <small className="mute">{p.category}</small>}
+        <h3>{p.name}</h3>
+        <Stars list={p.reviews} size={13} />
+        <div className="s-pr"><b style={{ color }}>{dzd(p.price)}</b>{disc > 0 && <s>{dzd(p.compare_price)}</s>}</div>
+        <span className="s-buy" style={{ background: color }}><Icon name="bag" size={17} />اطلب الآن</span>
+      </div>
+    </Link>);
+}
+

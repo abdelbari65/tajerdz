@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { supabase, dzd } from "@/lib/supabase";
 import OrderForm from "@/components/OrderForm";
 import { formOf, fill } from "@/lib/form";
-import { useShop, ShopHeader, Closed, WhatsAppButton } from "../../../shop";
+import { useShop, ShopHeader, ShopFooter, TrustBar, Stars, Closed, WhatsAppButton } from "../../../shop";
 import { track } from "@/lib/pixel";
 import Icon from "@/components/Icon";
 
@@ -45,20 +45,25 @@ export default function Product() {
       </div></div></div>
   );
   const yt = ((p.video_url || "").match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
+  const go = d => setImg(i => (i + d + pics.length) % pics.length);
   const gallery = (
-    <div>
-      <div className="pimg" style={{ position: "relative" }}>{pics.length ? <img src={pics[img] || pics[0]} alt={p.name} /> : <Icon name="bag" size={64} stroke={1.2} />}
-        {save > 0 && <span className="pdisc" style={{ fontSize: 14 }}>-{save}%</span>}{p.badge && <span className="pbadge" style={{ background: color }}>{p.badge}</span>}</div>
-      {pics.length > 1 && (
-        <div className="row" style={{ marginTop: 8, flexWrap: "nowrap", overflowX: "auto" }}>
-          {pics.map((u, i) => <button key={u} type="button" onClick={() => setImg(i)} aria-label={"صورة " + (i + 1)}
-            style={{ padding: 0, border: i === img ? `2px solid ${color}` : "2px solid transparent", borderRadius: 10, background: "none", cursor: "pointer", flex: "0 0 64px" }}>
-            <img src={u} alt="" style={{ width: 60, height: 60, objectFit: "cover", borderRadius: 8, display: "block" }} /></button>)}
-        </div>)}
-      <h1 style={{ marginTop: 16, fontSize: 26 }}>{p.name}</h1>
-      <div><span className="price" style={{ color, fontSize: 28 }}>{dzd(p.price)}</span>{p.compare_price > p.price ? <span className="old">{dzd(p.compare_price)}</span> : null}</div>
-      <div className="row small mute" style={{ marginTop: 10, gap: 14 }}><span className="row" style={{ gap: 6 }}><Icon name="truck" size={18} />توصيل لـ 58 ولاية</span><span className="row" style={{ gap: 6 }}><Icon name="cash" size={18} />الدفع عند الاستلام</span></div>
-      {p.description && <p style={{ whiteSpace: "pre-wrap", marginTop: 14 }}>{p.description}</p>}
+    <div className="s-gal">
+      <div className="s-main">{pics.length ? <img key={img} src={pics[img] || pics[0]} alt={p.name} /> : <Icon name="bag" size={64} stroke={1.2} />}
+        <div className="s-tags">{save > 0 && <span className="pdisc" style={{ position: "static", fontSize: 14 }}>-{save}%</span>}{p.badge && <span className="pbadge" style={{ position: "static", background: color }}>{p.badge}</span>}</div>
+        {pics.length > 1 && <><button className="s-arr r" onClick={() => go(-1)} aria-label="السابقة">›</button><button className="s-arr l" onClick={() => go(1)} aria-label="التالية">‹</button>
+          <div className="s-dots">{pics.map((_, i) => <i key={i} className={i === img ? "on" : ""} />)}</div></>}
+      </div>
+      {pics.length > 1 && <div className="s-thumbs">{pics.map((u, i) => <button key={u} type="button" className={i === img ? "on" : ""} onClick={() => setImg(i)} aria-label={"صورة " + (i + 1)}><img src={u} alt="" /></button>)}</div>}
+    </div>);
+  const info = (
+    <div className="s-info">
+      <nav className="s-crumb"><a href={"/s/" + slug}>الرئيسية</a><span>/</span>{p.category && <><span>{p.category}</span><span>/</span></>}<b>{p.name}</b></nav>
+      <h1>{p.name}</h1>
+      <Stars list={p.reviews} size={16} />
+      <div className="s-price"><b style={{ color }}>{dzd(p.price)}</b>{p.compare_price > p.price && <><s>{dzd(p.compare_price)}</s><span className="s-save">وفّر {dzd(p.compare_price - p.price)}</span></>}</div>
+      {p.stock != null && p.stock > 0 && p.stock < 10 && <div className="s-low"><span className="live" />بقات غير {p.stock} قطع في المخزون</div>}
+      <div className="s-mini">{[["truck", "توصيل 58 ولاية"], ["cash", "الدفع عند الاستلام"], ["shield", "جودة مضمونة"]].map(([ic, t]) => <span key={t}><Icon name={ic} size={18} style={{ color }} />{t}</span>)}</div>
+      {p.description && <div className="s-desc">{p.description}</div>}
       {p.features?.length > 0 && <ul className="feat">{p.features.map((x, i) => <li key={i}><span style={{ background: color }}><Icon name="check" size={13} stroke={3} /></span>{x.t}</li>)}</ul>}
       {yt ? <div className="vid"><iframe src={"https://www.youtube.com/embed/" + yt} title={p.name} allow="accelerometer; encrypted-media; picture-in-picture" allowFullScreen loading="lazy" /></div>
         : /^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(p.video_url || "") ? <video className="vid" src={p.video_url} controls playsInline preload="metadata" /> : null}
@@ -74,10 +79,13 @@ export default function Product() {
   return (
     <div style={{ "--sc": color }}>
       <ShopHeader store={store} />
-      <div className={"wrap pgrid" + (F.position === "top" ? " ftop" : "")}>
-        {gallery}{form}
+      <div className={"wrap s-pg" + (F.position === "top" ? " ftop" : "")}>
+        <div className="s-left">{gallery}{info}</div>
+        <div className="s-right">{form}</div>
       </div>
       {extras}
+      <div className="wrap"><TrustBar color={color} /></div>
+      <ShopFooter store={store} />
       {F.sticky && <a href="#order" className="btn buybar" style={{ background: F.btn_color || color }}><Icon name="bag" size={18} />{btn} — {dzd(p.price)}</a>}
       <WhatsAppButton store={store} text={"السلام عليكم، حاب نسقسي على: " + p.name} />
     </div>

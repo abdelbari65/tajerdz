@@ -3,10 +3,9 @@ import { useRef, useState } from "react";
 import { supabase, dzd, errMsg } from "@/lib/supabase";
 import { CardHead } from "@/components/PageHead";
 import Icon from "@/components/Icon";
+import { swatch } from "@/lib/form";
 
 const BADGES = ["", "الأكثر مبيعا", "جديد", "عرض محدود", "تخفيض", "حصري"];
-const COLORS = { "أسود": "#111", "أبيض": "#fff", "أحمر": "#e11d48", "أزرق": "#2563eb", "أخضر": "#16a34a", "أصفر": "#facc15", "وردي": "#ec4899", "بني": "#92400e", "رمادي": "#9ca3af", "بيج": "#e7d5b5", "ذهبي": "#d4a017", "فضي": "#c0c0c0", "برتقالي": "#f97316", "بنفسجي": "#8b5cf6", "كحلي": "#1e3a8a" };
-export const swatch = v => COLORS[v.trim()] || (/^#[0-9a-f]{3,6}$/i.test(v.trim()) ? v.trim() : null);
 
 function Sec({ id, icon, title, desc, children, right }) {
   return <section className="card pe-sec" id={id}><div className="row between" style={{ alignItems: "flex-start" }}><div style={{ flex: 1 }}><CardHead icon={icon} title={title} desc={desc} /></div>{right}</div>{children}</section>;
