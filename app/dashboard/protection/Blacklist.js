@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { supabase, errMsg } from "@/lib/supabase";
+import { CardHead } from "@/components/PageHead";
 
 export const normPhone = (p) => { let n = (p || "").replace(/\D/g, ""); if (n.startsWith("213")) n = "0" + n.slice(3); return n; };
 
@@ -17,9 +18,8 @@ export default function Blacklist({ store }) {
   }
   async function del(p) { await supabase.from("blacklist").delete().eq("store_id", store.id).eq("phone", p); load(); }
   return (
-    <div className="card" style={{ marginTop: 14 }}>
-      <h2>🚫 الأرقام المحظورة</h2>
-      <p className="mute small">الأرقام هنا ما تقدرش تطلب من متجرك. تقدر تحظر رقم مباشرة من صفحة الطلبيات.</p>
+    <div className="card">
+      <CardHead icon="ban" title="الأرقام المحظورة" desc="الأرقام هنا ما تقدرش تطلب من متجرك. تقدر تحظر رقم مباشرة من صفحة الطلبيات." />
       <form className="row" onSubmit={add}>
         <input className="f" dir="ltr" placeholder="0555123456" value={phone} onChange={e => setPhone(e.target.value)} aria-label="الرقم" />
         <input className="f" placeholder="السبب (اختياري)" value={reason} onChange={e => setReason(e.target.value)} aria-label="السبب" />

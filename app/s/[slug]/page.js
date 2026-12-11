@@ -29,7 +29,7 @@ export default function Shop() {
         )}
       </div>
       <WhatsAppButton store={store} />
-      <footer className="mute small" style={{ textAlign: "center", padding: 24 }}>متجر مصنوع بـ <a href="/">TajerDZ</a></footer>
+      <footer className="mute small" style={{ textAlign: "center", padding: 24 }}>🚚 توصيل لـ 58 ولاية · 💵 الدفع عند الاستلام<br />متجر مصنوع بـ <a href="/">TajerDZ</a></footer>
     </>
   );
 }

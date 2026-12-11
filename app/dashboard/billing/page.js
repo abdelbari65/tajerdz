@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { supabase, dzd, daysLeft, PRICE, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
+import PageHead from "@/components/PageHead";
 
 const ST = { pending: ["قيد المراجعة", "#b45309"], approved: ["مقبول", "#047857"], rejected: ["مرفوض", "#b91c1c"] };
 
@@ -20,13 +21,13 @@ export default function Billing() {
   }
   return (
     <>
-      <h1>الاشتراك</h1>
+      <PageHead title="الاشتراك" sub="2000 دج في الشهر — كل المزايا مشمولة." />
       <div className="card">
         <div className="mute small">حالة الاشتراك</div>
         <div className="stat" style={{ color: left > 0 ? "#047857" : "#d21034" }}>{left > 0 ? `نشط — بقي ${left} يوم` : "منتهي"}</div>
         <div className="mute small">ينتهي في {new Date(store.paid_until).toLocaleDateString("ar-DZ")}</div>
       </div>
-      <div className="card" style={{ marginTop: 14 }}>
+      <div className="card">
         <h2>جدد اشتراكك — {dzd(PRICE)} / شهر</h2>
         <ol style={{ lineHeight: 2 }}>
           <li>حوّل المبلغ إلى:
@@ -49,7 +50,7 @@ export default function Billing() {
         {msg && <div className="ok">{msg}</div>}{err && <div className="err">{err}</div>}
       </div>
       {list.length > 0 && (
-        <div className="card scroll" style={{ marginTop: 14 }}>
+        <div className="card scroll">
           <h3>الدفعات السابقة</h3>
           <table><thead><tr><th>التاريخ</th><th>المدة</th><th>المبلغ</th><th>المرجع</th><th>الحالة</th></tr></thead>
             <tbody>{list.map(p => (

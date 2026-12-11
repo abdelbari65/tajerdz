@@ -43,3 +43,4 @@ insert into public.admins (user_id) select id from auth.users where email = 'EMA
 ## التحديثات
 - **update-1.sql**: Facebook/TikTok Pixel، الحماية من الطلبيات الوهمية (حد يومي لكل رقم + أرقام محظورة + تاريخ الزبون)، تخصيص فورم الطلب، اللوغو والبانر وزر واتساب، صور متعددة للمنتج.
   شغّلو فـ Supabase ← SQL Editor ← Run (بعد schema.sql).
+- **update-2.sql**: عروض الكمية، المتغيرات (المقاس/اللون)، ربط Yalidine، رقم التتبع. شغّلو بعد update-1.sql.

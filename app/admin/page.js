@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase, dzd, daysLeft, errMsg } from "@/lib/supabase";
+import Logo from "@/components/Logo";
 
 export default function Admin() {
   const r = useRouter();
@@ -38,14 +39,14 @@ export default function Admin() {
   const shown = stores.filter(s => !q || (s.name + s.slug + (s.phone || "")).toLowerCase().includes(q.toLowerCase()));
   return (
     <>
-      <div className="nav"><div className="wrap"><Link href="/admin" className="logo">Tajer<b>DZ</b> أدمين</Link><Link href="/dashboard" className="l">لوحة التاجر</Link></div></div>
+      <div className="nav"><div className="wrap"><Logo href="/admin" /><span className="badge" style={{ background: "#d21034", marginInlineEnd: "auto" }}>أدمين</span><Link href="/dashboard" className="btn light sm">لوحة التاجر</Link></div></div>
       <div className="wrap">
         {err && <div className="err">{err}</div>}
         <div className="grid">
           {[["كل المتاجر", stores.length], ["متاجر نشطة", active], ["دفعات تنتظر", pending.length], ["المداخيل المقبولة", dzd(income)]].map(([t, v]) => (
             <div className="card" key={t}><div className="mute small">{t}</div><div className="stat">{v}</div></div>))}
         </div>
-        <div className="card scroll" style={{ marginTop: 14 }}>
+        <div className="card scroll" style={{ marginTop: 16 }}>
           <h2>دفعات تنتظر المراجعة</h2>
           {pending.length === 0 ? <p className="mute">لا شيء.</p> : (
             <table><thead><tr><th>المتجر</th><th>المدة</th><th>المبلغ</th><th>المرجع</th><th>التاريخ</th><th></th></tr></thead>
@@ -55,7 +56,7 @@ export default function Admin() {
                   <td className="row"><button className="btn sm" onClick={() => review(p.id, true)}>قبول</button><button className="btn red sm" onClick={() => review(p.id, false)}>رفض</button></td></tr>
               ))}</tbody></table>)}
         </div>
-        <div className="card scroll" style={{ marginTop: 14 }}>
+        <div className="card scroll" style={{ marginTop: 16 }}>
           <div className="row" style={{ justifyContent: "space-between" }}><h2 style={{ margin: 0 }}>المتاجر</h2>
             <input style={{ maxWidth: 260 }} placeholder="بحث..." value={q} onChange={e => setQ(e.target.value)} /></div>
           <table><thead><tr><th>المتجر</th><th>الهاتف</th><th>الاشتراك</th><th>تاريخ التسجيل</th><th></th></tr></thead>

@@ -1,11 +1,16 @@
 import "./globals.css";
-export const metadata = { title: "TajerDZ - أنشئ متجرك الإلكتروني", description: "منصة جزائرية لإنشاء متجر إلكتروني بالدفع عند الاستلام" };
+export const metadata = {
+  title: { default: "TajerDZ — أنشئ متجرك الإلكتروني في الجزائر", template: "%s | TajerDZ" },
+  description: "منصة جزائرية لإنشاء متجر إلكتروني بالدفع عند الاستلام: منتجات، طلبيات، توصيل لـ 58 ولاية، بيكسل فيسبوك وتيك توك.",
+};
+export const viewport = { themeColor: "#0b6e4f" };
 export default function RootLayout({ children }) {
   return (
     <html lang="ar" dir="rtl">
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
+        <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body>{children}</body>
     </html>

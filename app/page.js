@@ -1,48 +1,111 @@
 import Link from "next/link";
+import Icon from "@/components/Icon";
+import { SiteNav, SiteFooter } from "@/components/SiteNav";
+
 const FEATURES = [
-  ["🛍️", "متجر جاهز في دقائق", "رابط خاص بمتجرك تشاركه في فيسبوك وإنستغرام وتيك توك."],
-  ["📦", "الدفع عند الاستلام", "الزبون يطلب بالاسم والهاتف والولاية، وأنت تؤكد الطلبية."],
-  ["🚚", "أسعار التوصيل لكل ولاية", "حدد سعر التوصيل للمنزل وللمكتب في الـ 58 ولاية."],
-  ["📊", "لوحة تحكم بسيطة", "المنتجات، الطلبيات، الحالات والأرباح في مكان واحد."],
-  ["📱", "مناسب للهاتف", "متجرك ولوحة التحكم يعملان بشكل ممتاز على الهاتف."],
-  ["💬", "تواصل سريع", "اتصل بالزبون أو راسله على واتساب بضغطة واحدة."],
+  ["store", "متجر جاهز في دقائق", "رابط خاص بمتجرك، لوغو وألوان على ذوقك."],
+  ["orders", "طلبيات بالدفع عند الاستلام", "فورم طلب سريع: الاسم، الهاتف، الولاية والبلدية."],
+  ["truck", "58 ولاية و1541 بلدية", "سعر توصيل للمنزل وللمكتب لكل ولاية، وربط مع Yalidine."],
+  ["megaphone", "بيكسل فيسبوك وتيك توك", "تتبع المبيعات من الإعلانات أوتوماتيكيا."],
+  ["shield", "حماية من الطلبيات الوهمية", "حد يومي لكل رقم، أرقام محظورة، وتاريخ كل زبون."],
+  ["gift", "عروض ومتغيرات", "خذ 2 بثمن أقل، والمقاسات والألوان."],
+  ["chart", "إحصائيات واضحة", "نسبة التأكيد والتسليم والمرتجع، وأحسن المنتجات."],
+  ["download", "تصدير Excel", "صدّر الطلبيات بضغطة وحدة."],
 ];
+const STEPS = [["سجّل", "أنشئ حسابك ومتجرك في أقل من دقيقة."], ["أضف منتجاتك", "الصور، الأسعار، العروض وأسعار التوصيل."], ["ابدأ تبيع", "شارك الرابط في إعلاناتك واستقبل الطلبيات."]];
+const FAQ = [
+  ["واش نحتاج نعرف البرمجة؟", "لا. كلشي بالضغط: تزيد المنتج، تحدد الثمن، وتشارك الرابط."],
+  ["كيفاش نخلص الاشتراك؟", "عبر CCP ولا بريدي موب. تكتب رقم العملية فلوحة التحكم ونفعّلو اشتراكك."],
+  ["واش كاين التزام؟", "لا. تخلص شهر بشهر، وتقدر توقف وقتما بغيتي."],
+  ["واش نقدر نجرب قبل ما نخلص؟", "إيه، 7 أيام مجانا بكل المزايا."],
+  ["شنو يصرا ملي يسالي الاشتراك؟", "المتجر يتخبى على الزبائن حتى تجدد. المنتجات والطلبيات ديالك يبقاو محفوظين."],
+];
+
+function PhoneMock() {
+  return (
+    <div style={{ width: 260, maxWidth: "70vw", margin: "auto", background: "#0e1a15", borderRadius: 36, padding: 10, boxShadow: "0 30px 60px rgba(0,0,0,.35)" }}>
+      <div style={{ background: "#fff", borderRadius: 28, overflow: "hidden", color: "#14201a" }}>
+        <div style={{ background: "#0b6e4f", color: "#fff", padding: "14px 14px 10px", fontWeight: 700 }}>متجر الأناقة</div>
+        <div style={{ padding: 12 }}>
+          <div style={{ aspectRatio: "1.3", borderRadius: 14, background: "linear-gradient(135deg,#f6d9c4,#e9a77f)", display: "grid", placeItems: "center", fontSize: 54 }}>👜</div>
+          <div style={{ fontWeight: 700, marginTop: 8 }}>حقيبة جلد أصلي</div>
+          <div><b style={{ color: "#0b6e4f" }}>4 500 دج</b> <s style={{ color: "#8a968f", fontSize: 13 }}>6 000 دج</s></div>
+          <div style={{ border: "2px solid #0b6e4f", borderRadius: 10, padding: 8, marginTop: 8, fontSize: 13, display: "flex", justifyContent: "space-between" }}><span>2 قطع 🔥</span><b>8 000 دج</b></div>
+          <div style={{ background: "#f2f5f3", borderRadius: 8, height: 30, marginTop: 8 }} />
+          <div style={{ background: "#f2f5f3", borderRadius: 8, height: 30, marginTop: 6 }} />
+          <div style={{ background: "#0b6e4f", color: "#fff", borderRadius: 10, padding: 10, textAlign: "center", fontWeight: 700, marginTop: 8, fontSize: 14 }}>اطلب الآن — الدفع عند الاستلام</div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   return (
     <>
-      <div className="nav"><div className="wrap">
-        <Link href="/" className="logo">Tajer<b>DZ</b></Link>
-        <Link href="/login" className="l">دخول</Link>
-        <Link href="/signup" className="btn sm">ابدأ مجانا</Link>
-      </div></div>
-      <section style={{ background: "linear-gradient(160deg,#0b6e4f,#064433)", color: "#fff" }}>
-        <div className="wrap" style={{ padding: "64px 16px", textAlign: "center" }}>
-          <h1 style={{ fontSize: "clamp(32px,6vw,54px)" }}>متجرك الإلكتروني في الجزائر<br />بدون تعقيد</h1>
-          <p style={{ fontSize: 18, opacity: .9, maxWidth: 620, margin: "0 auto 24px" }}>
-            أنشئ متجرك، أضف منتجاتك، واستقبل الطلبيات بالدفع عند الاستلام من كل الولايات.
-          </p>
-          <Link href="/signup" className="btn" style={{ background: "#fff", color: "#0b6e4f", fontSize: 18, minHeight: 52 }}>جرّب 7 أيام مجانا</Link>
+      <SiteNav />
+      <section style={{ background: "radial-gradient(ellipse at 80% 0%,#12895f 0,#0b6e4f 35%,#063d2c 100%)", color: "#fff", overflow: "hidden" }}>
+        <div className="wrap" style={{ display: "grid", gap: 40, gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,420px),1fr))", alignItems: "center", paddingBlock: "clamp(40px,7vw,84px)" }}>
+          <div>
+            <span className="badge" style={{ background: "rgba(255,255,255,.14)", fontSize: 13, padding: "5px 12px" }}>🇩🇿 مصمم للتجارة في الجزائر</span>
+            <h1 style={{ fontSize: "clamp(34px,5vw,52px)", margin: "16px 0 14px", lineHeight: 1.15 }}>متجرك الإلكتروني،<br />جاهز يبيع اليوم</h1>
+            <p style={{ fontSize: 18, opacity: .9, maxWidth: 520 }}>أنشئ متجرك، أضف منتجاتك، واستقبل طلبيات بالدفع عند الاستلام من الـ 58 ولاية، مع بيكسل فيسبوك وحماية من الطلبيات الوهمية.</p>
+            <div className="row" style={{ marginTop: 22 }}>
+              <Link href="/signup" className="btn" style={{ background: "#fff", color: "#0b6e4f", fontSize: 17, minHeight: 52, padding: "0 26px" }}>جرّب 7 أيام مجانا</Link>
+              <a href="#features" className="btn" style={{ background: "transparent", border: "1px solid rgba(255,255,255,.4)", minHeight: 52 }}>اكتشف المزايا</a>
+            </div>
+            <div className="row small" style={{ marginTop: 18, opacity: .85, gap: 18 }}><span>✓ بدون بطاقة بنكية</span><span>✓ بدون برمجة</span><span>✓ 2000 دج/شهر</span></div>
+          </div>
+          <PhoneMock />
         </div>
       </section>
-      <section className="wrap" style={{ paddingBlock: 48 }}>
-        <div className="grid">
-          {FEATURES.map(([i, t, d]) => (
-            <div className="card" key={t}><div style={{ fontSize: 28 }}>{i}</div><h3>{t}</h3><p className="mute" style={{ margin: 0 }}>{d}</p></div>
-          ))}
+
+      <section className="wrap" style={{ paddingBlock: 56 }}>
+        <h2 style={{ textAlign: "center", fontSize: 28 }}>3 خطوات وتبدا تبيع</h2>
+        <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))", marginTop: 24 }}>
+          {STEPS.map(([t, d], i) => (
+            <div className="card" key={t}><div style={{ width: 40, height: 40, borderRadius: 12, background: "#0b6e4f", color: "#fff", display: "grid", placeItems: "center", fontWeight: 700, fontSize: 18 }}>{i + 1}</div>
+              <h3 style={{ marginTop: 12 }}>{t}</h3><p className="mute" style={{ margin: 0 }}>{d}</p></div>))}
         </div>
       </section>
-      <section className="wrap" style={{ paddingBottom: 64 }}>
-        <div className="card" style={{ maxWidth: 440, margin: "auto", textAlign: "center", borderColor: "#0b6e4f", borderWidth: 2 }}>
-          <h2>اشتراك واحد، كل شيء مشمول</h2>
-          <div className="stat" style={{ fontSize: 44, color: "#0b6e4f" }}>2000 دج <span className="mute small">/ شهر</span></div>
-          <ul style={{ textAlign: "start", lineHeight: 2 }}>
-            <li>منتجات وطلبيات بلا حدود</li><li>رابط خاص بمتجرك</li><li>أسعار التوصيل لـ 58 ولاية</li><li>7 أيام تجربة مجانية</li>
-          </ul>
-          <Link href="/signup" className="btn" style={{ width: "100%" }}>أنشئ متجرك الآن</Link>
-          <p className="mute small">الدفع عبر CCP أو بريدي موب</p>
+
+      <section id="features" style={{ background: "#fff", borderBlock: "1px solid var(--line)" }}>
+        <div className="wrap" style={{ paddingBlock: 56 }}>
+          <h2 style={{ textAlign: "center", fontSize: 28 }}>كلشي اللي يحتاجو التاجر الجزائري</h2>
+          <p className="mute" style={{ textAlign: "center", maxWidth: 560, margin: "0 auto 28px" }}>من أول منتج حتى التوصيل، في مكان واحد.</p>
+          <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))" }}>
+            {FEATURES.map(([ic, t, d]) => (
+              <div key={t} style={{ padding: 18, borderRadius: 14, border: "1px solid var(--line)" }}>
+                <span style={{ width: 44, height: 44, borderRadius: 12, background: "var(--g-soft)", color: "var(--g)", display: "grid", placeItems: "center" }}><Icon name={ic} size={22} /></span>
+                <h3 style={{ marginTop: 12 }}>{t}</h3><p className="mute small" style={{ margin: 0 }}>{d}</p></div>))}
+          </div>
         </div>
       </section>
-      <footer className="mute small" style={{ textAlign: "center", padding: 24 }}>© TajerDZ</footer>
+
+      <section id="pricing" className="wrap" style={{ paddingBlock: 56 }}>
+        <div className="card" style={{ maxWidth: 460, margin: "auto", textAlign: "center", border: "2px solid #0b6e4f", padding: 30 }}>
+          <span className="badge" style={{ background: "#d21034" }}>7 أيام مجانا</span>
+          <h2 style={{ marginTop: 12 }}>اشتراك واحد، كلشي مشمول</h2>
+          <div style={{ fontSize: 48, fontWeight: 700, color: "#0b6e4f", letterSpacing: "-.02em" }}>2000 <span style={{ fontSize: 20 }}>دج</span><span className="mute" style={{ fontSize: 16, fontWeight: 400 }}> / شهر</span></div>
+          <div style={{ textAlign: "start", display: "grid", gap: 10, margin: "20px 0" }}>
+            {["منتجات وطلبيات بلا حدود", "بيكسل فيسبوك وتيك توك", "58 ولاية + ربط Yalidine", "حماية من الطلبيات الوهمية", "عروض، متغيرات، إحصائيات وExcel"].map(t =>
+              <div key={t} className="row" style={{ flexWrap: "nowrap" }}><Icon name="check" size={18} stroke={2.6} style={{ color: "#0b6e4f" }} />{t}</div>)}
+          </div>
+          <Link href="/signup" className="btn block" style={{ minHeight: 52, fontSize: 17 }}>أنشئ متجرك الآن</Link>
+          <p className="mute small" style={{ marginTop: 10 }}>الدفع عبر CCP أو بريدي موب</p>
+        </div>
+      </section>
+
+      <section id="faq" style={{ background: "#fff", borderTop: "1px solid var(--line)" }}>
+        <div className="wrap" style={{ paddingBlock: 56, maxWidth: 760 }}>
+          <h2 style={{ textAlign: "center", fontSize: 28 }}>أسئلة متكررة</h2>
+          {FAQ.map(([q, a]) => (
+            <details key={q} style={{ borderBottom: "1px solid var(--line)", padding: "14px 4px" }}>
+              <summary style={{ fontWeight: 600, cursor: "pointer", fontSize: 17 }}>{q}</summary><p className="mute" style={{ margin: "10px 0 0" }}>{a}</p></details>))}
+          <div style={{ textAlign: "center", marginTop: 32 }}><Link href="/signup" className="btn" style={{ minHeight: 52, padding: "0 28px" }}>ابدأ تجربتك المجانية</Link></div>
+        </div>
+      </section>
+      <SiteFooter />
     </>
   );
 }
