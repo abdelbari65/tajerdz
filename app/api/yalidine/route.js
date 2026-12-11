@@ -1,3 +1,4 @@
+import { arErr } from "@/lib/ship";
 import { createClient } from "@supabase/supabase-js";
 import COMMUNES from "@/lib/communes.json";
 import { WILAYAS_FR } from "@/lib/wilayas_fr";
@@ -63,7 +64,7 @@ export async function POST(req) {
     if (r.success && r.tracking) {
       await sb.from("orders").update({ carrier: "yalidine", tracking: r.tracking, status: "shipped" }).eq("id", o.id);
       results.push({ id: o.id, ok: true, tracking: r.tracking, label: r.label || null });
-    } else results.push({ id: o.id, ok: false, message: r.message || "رفضت Yalidine هذا الطرد" });
+    } else results.push({ id: o.id, ok: false, message: arErr(r.message || "") });
   }
   return Response.json({ results });
 }

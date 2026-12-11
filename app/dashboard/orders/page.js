@@ -67,26 +67,20 @@ export default function Orders() {
     setBlocked(s => new Set([...s, o.phone]));
     if (o.status === "pending") setStatus(o, "cancelled");
   }
-  async function sendCarrier(carrier) {
+  async function send(carrier) {
     setShip("..."); setShipErr("");
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch("/api/ship", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ carrier, orderIds: [...sel] }) });
+    const res = await fetch(carrier === "yalidine" ? "/api/yalidine" : "/api/ship", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ carrier, orderIds: [...sel] }) });
     const body = await res.json().catch(() => ({}));
-    if (!res.ok) { setShip(""); setShipErr(body.error || "خطأ"); return; }
+    if (!res.ok) { setShip(""); setShipErr(body.error || "تعذّر الإرسال، أعد المحاولة"); return; }
     const ok = body.results.filter(r => r.ok).length, bad = body.results.filter(r => !r.ok);
-    setShip(`تم إرسال ${ok} طرد`); if (bad.length) setShipErr(bad.map(b => b.message).join(" — "));
-    setSel(new Set()); load();
+    setShip(ok ? `تم إرسال ${ok} ${ok === 1 ? "طرد" : "طرود"} بنجاح` : "");
+    if (bad.length) setShipErr(`لم يُرسل ${bad.length}: ` + bad.map(b => (b.name || (list || []).find(o => o.id === b.id)?.customer_name || "") + " — " + b.message).join(" · "));
+    if (ok) setSel(new Set(bad.map(b => b.id))); load();
   }
-  async function sendYalidine() {
-    setShip("..."); setShipErr("");
-    const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch("/api/yalidine", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ orderIds: [...sel] }) });
-    const body = await res.json().catch(() => ({}));
-    if (!res.ok) { setShip(""); setShipErr(body.error || "خطأ"); return; }
-    const ok = body.results.filter(r => r.ok).length, bad = body.results.filter(r => !r.ok);
-    setShip(`تم إرسال ${ok} طرد`); if (bad.length) setShipErr(bad.map(b => b.message).join(" — "));
-    setSel(new Set()); load();
-  }
+  const [carriers, setCarriers] = useState(null);
+  useEffect(() => { (async () => { const { data: { session } } = await supabase.auth.getSession(); if (!session) return;
+    const r = await fetch("/api/ship", { headers: { Authorization: "Bearer " + session.access_token } }).then(r => r.json()).catch(() => ({})); setCarriers(r.ready || []); })(); }, []);
   const base = useMemo(() => (list || []).filter(o => (range === "all" || Date.now() - new Date(o.created_at) < Number(range) * 864e5) && (!wil || String(o.wilaya) === wil) && (!mine || o.assigned_to === myEmail) &&
     (!q || (o.customer_name + o.phone + (o.phone2 || "") + o.commune + o.product_name + (o.tracking || "")).toLowerCase().includes(q.toLowerCase()))), [list, range, wil, q, mine, myEmail]);
   const shown = base.filter(o => filter === "all" || o.status === filter);
@@ -132,16 +126,15 @@ export default function Orders() {
       </div>
 
       {sel.size > 0 && <div className="o-bulk">
-        <b><Icon name="check" size={18} /> {sel.size} محددة</b>
-        <button className="btn sm" onClick={() => bulk("confirmed")}>تأكيد الكل</button>
-        <button className="btn sm light" onClick={sendYalidine} disabled={ship === "..."}><Icon name="truck" size={16} />{ship === "..." ? "جارٍ الإرسال..." : "إرسال لـ Yalidine"}</button>
-        <button className="btn sm light" onClick={() => sendCarrier("zr")} disabled={ship === "..."}><Icon name="truck" size={16} />ZR Express</button>
-        <button className="btn sm light" onClick={() => sendCarrier("eco")} disabled={ship === "..."}><Icon name="truck" size={16} />Ecotrack</button>
-        {[["noest", "Noest"], ["maystro", "Maystro"], ["guepex", "Guepex"]].map(([k, t]) => <button key={k} className="btn sm light" onClick={() => sendCarrier(k)} disabled={ship === "..."}><Icon name="truck" size={16} />{t}</button>)}
-        <a className="btn sm light" href={"/dashboard/print?ids=" + [...sel].join(",")} target="_blank" rel="noopener"><Icon name="receipt" size={16} />طباعة</a>
-        <button className="btn sm light" onClick={() => bulk("shipped")}>تم الشحن</button>
-        <button className="btn sm light" onClick={() => bulk("cancelled")} style={{ color: "#e11d48" }}>إلغاء</button>
-        <button className="btn sm light" onClick={() => setSel(new Set())}>إلغاء التحديد</button>
+        <div className="ob-top"><b><Icon name="check" size={18} /> {sel.size} {sel.size === 1 ? "طلب محدد" : "طلبات محددة"}</b><button className="ob-x" onClick={() => setSel(new Set())}>إلغاء التحديد</button></div>
+        <div className="ob-act">
+          <button className="btn sm" onClick={() => bulk("confirmed")}><Icon name="check" size={16} />تأكيد</button>
+          {carriers === null ? null : carriers.length === 0 ? <a className="btn sm light" href="/dashboard/delivery"><Icon name="truck" size={16} />اربط شركة توصيل</a>
+            : carriers.length === 1 ? <button className="btn sm light" onClick={() => send(carriers[0].key)} disabled={ship === "..."}><Icon name="truck" size={16} />{ship === "..." ? "جارٍ الإرسال..." : "إرسال إلى " + carriers[0].name}</button>
+            : <select className="ob-sel" value="" disabled={ship === "..."} onChange={e => e.target.value && send(e.target.value)} aria-label="إرسال إلى شركة التوصيل"><option value="">{ship === "..." ? "جارٍ الإرسال..." : "إرسال إلى شركة التوصيل"}</option>{carriers.map(c => <option key={c.key} value={c.key}>{c.name}</option>)}</select>}
+          <a className="btn sm light" href={"/dashboard/print?ids=" + [...sel].join(",")} target="_blank" rel="noopener"><Icon name="receipt" size={16} />طباعة</a>
+          <select className="ob-sel" value="" onChange={e => { const v = e.target.value; if (v && (v !== "cancelled" || confirm("إلغاء " + sel.size + " طلب؟"))) bulk(v); }} aria-label="تغيير الحالة"><option value="">تغيير الحالة</option><option value="shipped">تم الشحن</option><option value="delivered">تم التسليم</option><option value="returned">مرتجع</option><option value="cancelled">إلغاء</option></select>
+        </div>
       </div>}
       {ship && ship !== "..." && <div className="ok">{ship}</div>}{shipErr && <div className="err">{shipErr}</div>}
 
