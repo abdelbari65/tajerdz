@@ -55,11 +55,11 @@ export default function Editor({ initial, store, user, categories, onClose }) {
 
   const [aiBusy, setAiBusy] = useState(false), [aiOut, setAiOut] = useState(""), [aiErr, setAiErr] = useState("");
   async function aiWrite() {
-    if (!f.name?.trim()) { setAiErr("اكتب اسم المنتج قبل"); return; }
-    if ((f.description || "").trim() && !confirm("نبدّل الوصف الحالي؟")) return;
+    if (!f.name?.trim()) { setAiErr("اكتب اسم المنتج أولًا"); return; }
+    if ((f.description || "").trim() && !confirm("هل تستبدل الوصف الحالي؟")) return;
     setAiBusy(true); setAiErr("");
     const { data: { session } } = await supabase.auth.getSession();
-    const r = await fetch("/api/ai/write", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session?.access_token }, body: JSON.stringify({ name: f.name, price: f.price, notes: f.description, image: pics[0] }) }).then(r => r.json()).catch(() => ({ error: "صرا مشكل" }));
+    const r = await fetch("/api/ai/write", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session?.access_token }, body: JSON.stringify({ name: f.name, price: f.price, notes: f.description, image: pics[0] }) }).then(r => r.json()).catch(() => ({ error: "حدثت مشكلة" }));
     setAiBusy(false);
     if (r.error) return setAiErr(r.error);
     setF(x => ({ ...x, description: r.description, features: (x.features || []).length ? x.features : (r.features || []).map(t => ({ t })), faq: (x.faq || []).length ? x.faq : r.faq || [] }));
@@ -69,7 +69,7 @@ export default function Editor({ initial, store, user, categories, onClose }) {
     e?.preventDefault(); setErr("");
     if (!f.name.trim()) return setErr("اكتب اسم المنتج");
     if (!(price >= 0) || f.price === "") return setErr("اكتب السعر");
-    if (cmp && cmp <= price) return setErr("السعر القديم لازم يكون أكبر من السعر الحالي");
+    if (cmp && cmp <= price) return setErr("يجب أن يكون السعر القديم أكبر من السعر الحالي");
     setBusy(true);
     const num = v => v === "" || v == null ? null : Math.max(0, parseInt(v) || 0);
     const row = { store_id: store.id, name: f.name.trim().slice(0, 120), description: f.description || null, price, compare_price: num(f.compare_price),
@@ -83,7 +83,7 @@ export default function Editor({ initial, store, user, categories, onClose }) {
       reviews: (f.reviews || []).filter(x => x.name?.trim() && x.text?.trim()).map(x => ({ name: x.name.trim(), text: x.text.trim(), stars: x.stars || 5, wilaya: (x.wilaya || "").trim() })) };
     const { error } = f.id ? await supabase.from("products").update(row).eq("id", f.id) : await supabase.from("products").insert(row);
     setBusy(false);
-    if (error) return setErr(/cost_price|features|category|schema cache/.test(error.message) ? "شغّل ملف update-5.sql في Supabase أولا" : errMsg(error));
+    if (error) return setErr(/cost_price|features|category|schema cache/.test(error.message) ? "شغّل ملف update-5.sql في Supabase أولًا" : errMsg(error));
     onClose(true);
   }
   const offPrice = o => Number(o.price) || 0, offSave = o => price * (Number(o.qty) || 0) - offPrice(o);
@@ -95,7 +95,7 @@ export default function Editor({ initial, store, user, categories, onClose }) {
         <button type="button" className="btn light sm" onClick={() => onClose(false)}><Icon name="x" size={16} />رجوع</button>
         <h1 style={{ margin: 0, fontSize: 22, flex: 1 }}>{f.id ? "تعديل: " + (f.name || "") : "منتج جديد"}</h1>
         {f.id && <a className="btn light sm" target="_blank" rel="noopener" href={`/s/${store.slug}/p/${f.id}`}><Icon name="eye" size={16} />معاينة</a>}
-        <button className="btn" disabled={busy || up}><Icon name="check" size={18} />{busy ? "جاري الحفظ..." : "حفظ المنتج"}</button>
+        <button className="btn" disabled={busy || up}><Icon name="check" size={18} />{busy ? "جارٍ الحفظ..." : "حفظ المنتج"}</button>
       </div>
       <nav className="pe-nav">{NAVS.map(([h, t]) => <a key={h} href={"#" + h}>{t}</a>)}</nav>
       {err && <div className="err" style={{ marginBottom: 12 }}>{err}</div>}
@@ -109,7 +109,7 @@ export default function Editor({ initial, store, user, categories, onClose }) {
               <button type="button" className="btn soft sm" disabled={aiBusy} onClick={aiWrite}><Icon name="sparkle" size={15} />{aiBusy ? "يكتب..." : "اكتب بالذكاء الاصطناعي"}</button></div>
             {aiOut && <div className="ai-out"><b>نص إعلان جاهز:</b><p>{aiOut}</p><button type="button" className="btn light sm" onClick={() => navigator.clipboard?.writeText(aiOut)}><Icon name="copy" size={14} />نسخ</button></div>}
             {aiErr && <div className="err">{aiErr}</div>}
-            <textarea id="pd" rows={7} placeholder={"اشرح المنتج: المميزات، المقاسات، المادة، طريقة الاستعمال...\nكل سطر يبان في سطر وحدو."} value={f.description || ""} onChange={e => set("description", e.target.value)} />
+            <textarea id="pd" rows={7} placeholder={"اشرح المنتج: المميزات، المقاسات، المادة، طريقة الاستعمال...\nكل سطر يظهر منفصلًا."} value={f.description || ""} onChange={e => set("description", e.target.value)} />
             <div className="row">
               <div className="f"><label htmlFor="pc">التصنيف</label><input id="pc" list="cats" placeholder="مثال: ساعات" value={f.category || ""} onChange={e => set("category", e.target.value)} />
                 <datalist id="cats">{categories.map(c => <option key={c} value={c} />)}</datalist></div>
@@ -117,11 +117,11 @@ export default function Editor({ initial, store, user, categories, onClose }) {
             </div>
           </Sec>
 
-          <Sec id="pe-media" icon="layers" title="الصور والفيديو" desc="حتى 10 صور. الأولى هي الرئيسية. رتبهم بالأسهم.">
+          <Sec id="pe-media" icon="layers" title="الصور والفيديو" desc="حتى 10 صور. الأولى هي الرئيسية. رتّبها بالأسهم.">
             <div className={"drop" + (drag ? " on" : "")} onClick={() => fileRef.current?.click()} onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
               onDrop={e => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}>
               <span className="drop-ic"><Icon name="upload" size={26} /></span>
-              <b>{up ? "جاري الرفع..." : "اسحب الصور هنا أو اضغط للاختيار"}</b>
+              <b>{up ? "جارٍ الرفع..." : "اسحب الصور هنا أو اضغط للاختيار"}</b>
               <span className="small mute">JPG، PNG، WEBP — حتى 3 ميغا للصورة</span>
               <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" hidden onChange={e => { upload(e.target.files); e.target.value = ""; }} />
             </div>
@@ -141,26 +141,26 @@ export default function Editor({ initial, store, user, categories, onClose }) {
           <Sec id="pe-price" icon="cash" title="السعر والمخزون">
             <div className="row">
               <div className="f"><label htmlFor="pp">سعر البيع (دج) <span style={{ color: "var(--r)" }}>*</span></label><input id="pp" type="number" min="0" required value={f.price} onChange={e => set("price", e.target.value)} /></div>
-              <div className="f"><label htmlFor="pcp">السعر القديم (مشطوب)</label><input id="pcp" type="number" min="0" value={f.compare_price ?? ""} onChange={e => set("compare_price", e.target.value)} />{disc > 0 && <div className="hint" style={{ color: "#0a7a59" }}>تخفيض {disc}% يبان للزبون</div>}</div>
-              <div className="f"><label htmlFor="pco">سعر الشراء (التكلفة)</label><input id="pco" type="number" min="0" value={f.cost_price ?? ""} onChange={e => set("cost_price", e.target.value)} /><div className="hint">ما يبانش للزبون.</div></div>
+              <div className="f"><label htmlFor="pcp">السعر القديم (مشطوب)</label><input id="pcp" type="number" min="0" value={f.compare_price ?? ""} onChange={e => set("compare_price", e.target.value)} />{disc > 0 && <div className="hint" style={{ color: "#0a7a59" }}>تخفيض {disc}% يظهر للزبون</div>}</div>
+              <div className="f"><label htmlFor="pco">سعر المشترياتء (التكلفة)</label><input id="pco" type="number" min="0" value={f.cost_price ?? ""} onChange={e => set("cost_price", e.target.value)} /><div className="hint">لا يظهر للزبون.</div></div>
             </div>
             {margin != null && <div className="profit"><div><span className="small mute">الربح في القطعة</span><b style={{ color: price - cost >= 0 ? "#0a7a59" : "var(--r)" }}>{dzd(price - cost)}</b></div><div><span className="small mute">هامش الربح</span><b>{margin}%</b></div>
               <div className="bar"><i style={{ width: Math.max(0, Math.min(100, margin)) + "%" }} /></div></div>}
             <div className="row" style={{ marginTop: 6 }}>
-              <div className="f"><label htmlFor="pst">الكمية في المخزون</label><input id="pst" type="number" min="0" placeholder="فارغ = بلا حد" value={f.stock ?? ""} onChange={e => set("stock", e.target.value)} /><div className="hint">تنقص وحدها مع كل طلبية، والمنتج يتوقف كي تخلاص.</div></div>
+              <div className="f"><label htmlFor="pst">الكمية في المخزون</label><input id="pst" type="number" min="0" placeholder="فارغ = بدون حد" value={f.stock ?? ""} onChange={e => set("stock", e.target.value)} /><div className="hint">تنقص تلقائيًا مع كل طلب، ويتوقف المنتج عند نفاده.</div></div>
             </div>
           </Sec>
 
-          <Sec id="pe-var" icon="tag" title="المتغيرات" desc="المقاس، اللون، الموديل… كل متغير تختار كيفاش يبان (أزرار، ألوان، صور، قائمة)، وكل خيار تقدر تزيدلو لون، صورة، سعر ومخزون.">
+          <Sec id="pe-var" icon="tag" title="المتغيرات" desc="المقاس، اللون، الطراز… تختار لكل متغير طريقة ظهوره (أزرار، ألوان، صور، قائمة)، ويمكنك أن تضيف لكل خيار لونًا وصورة وسعرًا ومخزونًا.">
             <VariantEditor variants={f.variants || []} onChange={x => set("variants", x)} pics={pics} price={price} dzd={dzd} />
           </Sec>
 
-          <Sec id="pe-off" icon="gift" title="عروض الكمية" desc="شجع الزبون يشري أكثر: 2 قطع بثمن خاص...">
+          <Sec id="pe-off" icon="gift" title="عروض الكمية" desc="شجّع الزبون على شراء المزيد: قطعتان بثمن خاص...">
             {price > 0 && <div className="off-tpl"><span className="small mute">قوالب جاهزة:</span>{[
-              ["2+1 مجانا", [{ qty: 3, price: price * 2, label: "اشري 2 والثالثة مجانا 🎁" }]],
-              ["1+1 بنص الثمن", [{ qty: 2, price: Math.round(price * 1.5), label: "الثانية بنص الثمن" }]],
+              ["2+1 مجانًا", [{ qty: 3, price: price * 2, label: "اشترِ قطعتين والثالثة مجانًا 🎁" }]],
+              ["1+1 بنصف الثمن", [{ qty: 2, price: Math.round(price * 1.5), label: "الثانية بنصف الثمن" }]],
               ["تخفيض بالكمية", [{ qty: 2, price: Math.round(price * 1.85 / 50) * 50, label: "قطعتين" }, { qty: 3, price: Math.round(price * 2.6 / 50) * 50, label: "3 قطع — الأكثر طلبا" }, { qty: 5, price: Math.round(price * 4 / 50) * 50, label: "5 قطع — للعائلة" }]],
-              ["3+2 مجانا", [{ qty: 5, price: price * 3, label: "اشري 3 وخوذ 2 مجانا" }]],
+              ["3+2 مجانًا", [{ qty: 5, price: price * 3, label: "اشترِ 3 واحصل على 2 مجانًا" }]],
             ].map(([t, o]) => <button key={t} type="button" className="chip" onClick={() => set("offers", [...(f.offers || []), ...o])}><Icon name="gift" size={14} />{t}</button>)}</div>}
             {(f.offers || []).map((o, i) => {
               const upd = (k, val) => set("offers", f.offers.map((x, j) => j === i ? { ...x, [k]: val } : x));
@@ -168,36 +168,36 @@ export default function Editor({ initial, store, user, categories, onClose }) {
                 <div className="off-q"><input type="number" min="1" value={o.qty} onChange={e => upd("qty", e.target.value)} aria-label="الكمية" /><span>قطع</span></div>
                 <div className="f"><input type="number" min="0" placeholder="الثمن الإجمالي" value={o.price} onChange={e => upd("price", e.target.value)} aria-label="الثمن" /></div>
                 <div className="f"><input placeholder="العنوان: الأكثر طلبا" value={o.label || ""} onChange={e => upd("label", e.target.value)} aria-label="العنوان" /></div>
-                {o.price !== "" && price > 0 && <span className={"pill " + (offSave(o) > 0 ? "p-ship" : "")}>{offSave(o) > 0 ? "يوفر " + dzd(offSave(o)) : "بلا توفير"}</span>}
+                {o.price !== "" && price > 0 && <span className={"pill " + (offSave(o) > 0 ? "p-ship" : "")}>{offSave(o) > 0 ? "يوفر " + dzd(offSave(o)) : "بدون توفير"}</span>}
                 <button type="button" className="btn light sm" onClick={() => set("offers", f.offers.filter((_, j) => j !== i))} aria-label="حذف"><Icon name="trash" size={16} /></button>
               </div>;
             })}
             <div className="row">
               <button type="button" className="btn soft sm" onClick={() => set("offers", [...(f.offers || []), { qty: (f.offers?.length || 0) + 2, price: "", label: "" }])}><Icon name="plus" size={16} />إضافة عرض</button>
-              {price > 0 && !(f.offers || []).length && <button type="button" className="btn light sm" onClick={() => set("offers", [{ qty: 2, price: Math.round(price * 1.8 / 100) * 100, label: "قطعتين — الأكثر طلبا" }, { qty: 3, price: Math.round(price * 2.5 / 100) * 100, label: "3 قطع — أحسن عرض" }])}><Icon name="sparkles" size={16} />اقتراح عروض أوتوماتيكيا</button>}
+              {price > 0 && !(f.offers || []).length && <button type="button" className="btn light sm" onClick={() => set("offers", [{ qty: 2, price: Math.round(price * 1.8 / 100) * 100, label: "قطعتين — الأكثر طلبا" }, { qty: 3, price: Math.round(price * 2.5 / 100) * 100, label: "3 قطع — أفضل عرض" }])}><Icon name="sparkles" size={16} />اقتراح عروض تلقائيًا</button>}
             </div>
           </Sec>
 
-          <Sec id="pe-land" icon="rocket" title="صفحة البيع (Landing)" desc="أقسام تزيد ثقة الزبون وتبان تحت المنتج.">
+          <Sec id="pe-land" icon="rocket" title="صفحة البيع (Landing)" desc="أقسام تزيد ثقة الزبون وتظهر أسفل المنتج.">
             <h3 className="sub-h"><Icon name="check" size={17} />المميزات</h3>
-            <ListEditor items={f.features || []} onChange={v => set("features", v)} fields={[["t", "مثال: مقاومة للماء 50 متر"]]} addLabel="إضافة ميزة" empty="نقاط قصيرة تبان بعلامة ✓." />
+            <ListEditor items={f.features || []} onChange={v => set("features", v)} fields={[["t", "مثال: مقاومة للماء 50 متر"]]} addLabel="إضافة ميزة" empty="نقاط قصيرة تظهر بعلامة ✓." />
             <h3 className="sub-h"><Icon name="star" size={17} />آراء الزبائن</h3>
-            <ListEditor items={f.reviews || []} onChange={v => set("reviews", v)} fields={[["name", "اسم الزبون"], ["wilaya", "الولاية (اختياري)"], ["stars", "", "stars"], ["text", "رأي الزبون", "area"]]} addLabel="إضافة رأي" max={20} empty="حط آراء حقيقية تاع زبائنك." />
+            <ListEditor items={f.reviews || []} onChange={v => set("reviews", v)} fields={[["name", "اسم الزبون"], ["wilaya", "الولاية (اختياري)"], ["stars", "", "stars"], ["text", "رأي الزبون", "area"]]} addLabel="إضافة رأي" max={20} empty="ضع آراء حقيقية لزبائنك." />
             <h3 className="sub-h"><Icon name="note" size={17} />أسئلة وأجوبة</h3>
-            <ListEditor items={f.faq || []} onChange={v => set("faq", v)} fields={[["q", "السؤال: واش كاين ضمان؟"], ["a", "الجواب", "area"]]} addLabel="إضافة سؤال" empty="جاوب على الأسئلة اللي يسقسوها الزبائن بزاف." />
+            <ListEditor items={f.faq || []} onChange={v => set("faq", v)} fields={[["q", "السؤال: هل يوجد ضمان؟"], ["a", "الجواب", "area"]]} addLabel="إضافة سؤال" empty="أجب عن الأسئلة التي يطرحها الزبائن كثيرًا." />
           </Sec>
         </div>
 
         <aside className="pe-side">
           <div className="card">
             <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>الحالة</h3>
-            <label className="tg"><span><b>{f.active ? "ظاهر في المتجر" : "مخفي"}</b><span className="small mute" style={{ display: "block" }}>{f.active ? "الزبائن يقدرو يطلبوه" : "ما يبانش للزبائن"}</span></span>
+            <label className="tg"><span><b>{f.active ? "ظاهر في المتجر" : "مخفي"}</b><span className="small mute" style={{ display: "block" }}>{f.active ? "يمكن للزبائن طلبه" : "لا يظهر للزبائن"}</span></span>
               <input type="checkbox" checked={f.active} onChange={e => set("active", e.target.checked)} /><i /></label>
             <label>شارة على الصورة</label>
             <div className="bdg-grid">{BADGES.map(([b, t, ic]) => <button type="button" key={b} className={"bdg-opt" + ((f.badge || "") === b ? " on" : "")} onClick={() => set("badge", b)}><Icon name={ic} size={16} /><span>{t}</span></button>)}</div>
           </div>
           <div className="card pv-card">
-            <div className="small mute" style={{ marginBottom: 8 }}>كيفاش يبان في المتجر</div>
+            <div className="small mute" style={{ marginBottom: 8 }}>كيف يظهر في المتجر</div>
             <div className="pimg" style={{ position: "relative" }}>{pics[0] ? <img src={pics[0]} alt="" /> : <Icon name="bag" size={42} stroke={1.2} />}
               {f.badge && <span className="pbadge">{f.badge}</span>}{disc > 0 && <span className="pdisc">-{disc}%</span>}</div>
             <b style={{ display: "block", marginTop: 8 }}>{f.name || "اسم المنتج"}</b>

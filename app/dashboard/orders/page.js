@@ -11,7 +11,7 @@ import { riskOf, RISK_UI, wilayaRates } from "@/lib/risk";
 const CARRIERS = ["Yalidine", "ZR Express", "Ecotrack", "Maystro Delivery", "Noest Express", "Procolis", "Guepex", "DHD", "World Express", "Anderson", "E-com Delivery", "Speedmail", "أخرى"];
 const TABS = ["all", "pending", "no_answer", "postponed", "confirmed", "shipped", "delivered", "returned", "cancelled"];
 const SI = { all: "layers", pending: "clock", no_answer: "phoneX", postponed: "repeat", confirmed: "check", shipped: "truck", delivered: "gift", returned: "alert", cancelled: "x" };
-const DEF_TAGS = [{ n: "عاجل", c: "#e11d48" }, { n: "يعيط غدوة", c: "#f59e0b" }, { n: "ما ردّش مرتين", c: "#a855f7" }, { n: "زبون VIP", c: "#059669" }];
+const DEF_TAGS = [{ n: "عاجل", c: "#e11d48" }, { n: "يتصل غدًا", c: "#f59e0b" }, { n: "لم يرد مرتين", c: "#a855f7" }, { n: "زبون VIP", c: "#059669" }];
 const RANGES = [["all", "كل الأوقات"], ["1", "اليوم"], ["7", "آخر 7 أيام"], ["30", "آخر 30 يوم"]];
 const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 6e4); return m < 1 ? "الآن" : m < 60 ? `قبل ${m} د` : m < 1440 ? `قبل ${Math.round(m / 60)} سا` : `قبل ${Math.round(m / 1440)} يوم`; };
 const initials = (n = "") => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("");
@@ -50,10 +50,10 @@ export default function Orders() {
   async function attempt(o) {
     const n = (o.attempts || 0) + 1, status = o.status === "pending" ? "no_answer" : o.status;
     const { error } = await supabase.from("orders").update({ attempts: n, status }).eq("id", o.id);
-    if (error) alert("شغّل ملف update-3.sql في Supabase أولا"); else patch(o.id, { attempts: n, status });
+    if (error) alert("شغّل ملف update-3.sql في Supabase أولًا"); else patch(o.id, { attempts: n, status });
   }
   async function staffNote(o) {
-    const t = prompt("ملاحظة داخلية (ما يشوفهاش الزبون):", o.staff_note || ""); if (t == null) return;
+    const t = prompt("ملاحظة داخلية (لا يراها الزبون):", o.staff_note || ""); if (t == null) return;
     await supabase.from("orders").update({ staff_note: t.trim() || null }).eq("id", o.id); patch(o.id, { staff_note: t.trim() || null });
   }
   async function manualShip(o) {
@@ -63,7 +63,7 @@ export default function Orders() {
     if (error) alert(error.message); else patch(o.id, { carrier: carrier.trim(), tracking: tracking.trim(), status: "shipped" });
   }
   async function block(o) {
-    await supabase.from("blacklist").upsert({ store_id: store.id, phone: o.phone, reason: "من الطلبية: " + o.customer_name });
+    await supabase.from("blacklist").upsert({ store_id: store.id, phone: o.phone, reason: "من الطلب: " + o.customer_name });
     setBlocked(s => new Set([...s, o.phone]));
     if (o.status === "pending") setStatus(o, "cancelled");
   }
@@ -101,18 +101,18 @@ export default function Orders() {
   }
   const wa = (p) => "https://wa.me/213" + p.replace(/^0/, "");
   const FM = formOf(store);
-  const waMsg = (o, tpl) => waLink(o.phone, fill(tpl, { name: o.customer_name, store: store.name, product: o.product_name + (o.variant ? " (" + o.variant + ")" : ""), qty: o.qty, total: o.total, wilaya: wName(o.wilaya), commune: o.commune, tracking: o.tracking || "—", link: location.origin + "/s/" + store.slug + "/c/" + o.id, code: o.back_code || "" }) + (["pending", "no_answer", "postponed"].includes(o.status) && !/\{link\}/.test(tpl || "") ? "\n\n👇 أكّد ولا ألغي طلبيتك من هنا:\n" + location.origin + "/s/" + store.slug + "/c/" + o.id : "") + (o.back_code && !/\{code\}/.test(tpl || "") && o.status === "delivered" ? "\n\n🎁 كود تخفيض لطلبيتك الجاية: " + o.back_code : ""));
+  const waMsg = (o, tpl) => waLink(o.phone, fill(tpl, { name: o.customer_name, store: store.name, product: o.product_name + (o.variant ? " (" + o.variant + ")" : ""), qty: o.qty, total: o.total, wilaya: wName(o.wilaya), commune: o.commune, tracking: o.tracking || "—", link: location.origin + "/s/" + store.slug + "/c/" + o.id, code: o.back_code || "" }) + (["pending", "no_answer", "postponed"].includes(o.status) && !/\{link\}/.test(tpl || "") ? "\n\n👇 أكّد طلبك أو ألغِه من هنا:\n" + location.origin + "/s/" + store.slug + "/c/" + o.id : "") + (o.back_code && !/\{code\}/.test(tpl || "") && o.status === "delivered" ? "\n\n🎁 كود تخفيض لطلبك القادم: " + o.back_code : ""));
   const toggle = (id) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const allSel = shown.length > 0 && shown.every(o => sel.has(o.id));
   const rctx = useMemo(() => { const l = list || []; return { hist, net, blocked, wrate: wilayaRates(l), avgTotal: l.length ? l.reduce((a, o) => a + o.total, 0) / l.length : 0 }; }, [list, hist, net, blocked]);
   const cur = open && (list || []).find(o => o.id === open);
-  const risk = (o) => { const h = hist[o.phone]; if (blocked.has(o.phone)) return ["محظور", "#111827"]; if (h?.returned > 0) return [`${h.returned} مرتجع`, "#e11d48"]; if (h?.delivered > 0) return ["موثوق", "#059669"]; if (h?.total > 1) return [`${h.total} طلبيات`, "#7c3aed"]; return null; };
+  const risk = (o) => { const h = hist[o.phone]; if (blocked.has(o.phone)) return ["محظور", "#111827"]; if (h?.returned > 0) return [`${h.returned} مرتجع`, "#e11d48"]; if (h?.delivered > 0) return ["موثوق", "#059669"]; if (h?.total > 1) return [`${h.total} طلبات`, "#7c3aed"]; return null; };
 
   return (
     <>
-      <PageHead title="الطلبيات" sub="أكّد، اشحن وتابع كل طلبية من بلاصة وحدة.">
+      <PageHead title="الطلبات" sub="أكّد واشحن وتابع كل طلب من مكان واحد.">
         <button className="btn light" onClick={() => window.dispatchEvent(new Event("open-assistant"))}><Icon name="sparkle" size={18} />اطلب من المساعد</button>
-        {store._role && store._role !== "owner" && <button className={"btn " + (mine ? "" : "light")} onClick={() => setMine(m => !m)}><Icon name="user" size={18} />طلبياتي برك</button>}
+        {store._role && store._role !== "owner" && <button className={"btn " + (mine ? "" : "light")} onClick={() => setMine(m => !m)}><Icon name="user" size={18} />طلباتي فقط</button>}
         <button className="btn light" onClick={load}><Icon name="refresh" size={18} />تحديث</button>
         <button className="btn" onClick={exportCsv} disabled={!shown.length}><Icon name="download" size={18} />تصدير Excel</button>
       </PageHead>
@@ -128,13 +128,13 @@ export default function Orders() {
         <div className="o-search"><Icon name="search" size={18} /><input placeholder="ابحث بالاسم، الهاتف، البلدية، المنتج أو رقم التتبع..." value={q} onChange={e => setQ(e.target.value)} /></div>
         <select value={range} onChange={e => setRange(e.target.value)} aria-label="الفترة">{RANGES.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select>
         <select value={wil} onChange={e => setWil(e.target.value)} aria-label="الولاية"><option value="">كل الولايات</option>{WILAYAS.map((w, i) => <option key={i} value={i + 1}>{i + 1} - {w}</option>)}</select>
-        <div className="o-sum"><span>{shown.length} طلبية</span><b>{dzd(sum)}</b></div>
+        <div className="o-sum"><span>{shown.length} طلب</span><b>{dzd(sum)}</b></div>
       </div>
 
       {sel.size > 0 && <div className="o-bulk">
         <b><Icon name="check" size={18} /> {sel.size} محددة</b>
         <button className="btn sm" onClick={() => bulk("confirmed")}>تأكيد الكل</button>
-        <button className="btn sm light" onClick={sendYalidine} disabled={ship === "..."}><Icon name="truck" size={16} />{ship === "..." ? "جاري الإرسال..." : "إرسال لـ Yalidine"}</button>
+        <button className="btn sm light" onClick={sendYalidine} disabled={ship === "..."}><Icon name="truck" size={16} />{ship === "..." ? "جارٍ الإرسال..." : "إرسال لـ Yalidine"}</button>
         <button className="btn sm light" onClick={() => sendCarrier("zr")} disabled={ship === "..."}><Icon name="truck" size={16} />ZR Express</button>
         <button className="btn sm light" onClick={() => sendCarrier("eco")} disabled={ship === "..."}><Icon name="truck" size={16} />Ecotrack</button>
         {[["noest", "Noest"], ["maystro", "Maystro"], ["guepex", "Guepex"]].map(([k, t]) => <button key={k} className="btn sm light" onClick={() => sendCarrier(k)} disabled={ship === "..."}><Icon name="truck" size={16} />{t}</button>)}
@@ -145,7 +145,7 @@ export default function Orders() {
       </div>}
       {ship && ship !== "..." && <div className="ok">{ship}</div>}{shipErr && <div className="err">{shipErr}</div>}
 
-      {!list ? <div className="o-table">{[0, 1, 2, 3, 4].map(i => <div key={i} className="o-row sk" />)}</div> : shown.length === 0 ? <div className="card"><Empty icon="orders" title="لا توجد طلبيات هنا">{filter === "pending" && <p className="mute">كي توصلك طلبية جديدة تبان هنا مباشرة، مع صوت وإشعار.</p>}</Empty></div> : (
+      {!list ? <div className="o-table">{[0, 1, 2, 3, 4].map(i => <div key={i} className="o-row sk" />)}</div> : shown.length === 0 ? <div className="card"><Empty icon="orders" title="لا توجد طلبات هنا">{filter === "pending" && <p className="mute">عندما يصلك طلب جديد يظهر هنا مباشرة، مع صوت وإشعار.</p>}</Empty></div> : (
         <div className="o-table">
           <div className="o-row o-hd">
             <input type="checkbox" checked={allSel} onChange={() => setSel(allSel ? new Set() : new Set(shown.map(o => o.id)))} aria-label="تحديد الكل" />
@@ -157,7 +157,7 @@ export default function Orders() {
               <div className="o-cust">
                 <span className="o-av" style={{ "--c": sc }}>{initials(o.customer_name)}</span>
                 <div><b>{o.customer_name}</b><small dir="ltr">{o.phone}</small>
-                  <div className="o-tags">{["pending", "no_answer", "postponed", "confirmed"].includes(o.status) && (() => { const k = riskOf(o, rctx); return <i className="rk" style={{ "--c": RISK_UI[k.level][1] }} title={k.why.map(w => w[1]).join(" · ")}>{k.score}% مرتجع</i>; })()}{r && <i style={{ "--c": r[1] }}>{r[0]}</i>}{o.attempts > 0 && <i style={{ "--c": "#db2777" }}>{o.attempts} اتصال</i>}{o.source && <i style={{ "--c": "#0284c7" }}>{o.source}</i>}{net[o.phone]?.returned > 0 && <i style={{ "--c": "#b91c1c" }} title="رجّع عند متاجر أخرى في TajerDZ">⚠ رجّع {net[o.phone].returned} عند غيرك</i>}{o.tag && <i style={{ "--c": (store.theme?.tags || []).find(t => t.n === o.tag)?.c || "#52525b" }}>{o.tag}</i>}{o.assigned_to && <i style={{ "--c": "#64748b" }}>👤 {o.assigned_to.split("@")[0]}</i>}</div></div>
+                  <div className="o-tags">{["pending", "no_answer", "postponed", "confirmed"].includes(o.status) && (() => { const k = riskOf(o, rctx); return <i className="rk" style={{ "--c": RISK_UI[k.level][1] }} title={k.why.map(w => w[1]).join(" · ")}>{k.score}% مرتجع</i>; })()}{r && <i style={{ "--c": r[1] }}>{r[0]}</i>}{o.attempts > 0 && <i style={{ "--c": "#db2777" }}>{o.attempts} اتصال</i>}{o.source && <i style={{ "--c": "#0284c7" }}>{o.source}</i>}{net[o.phone]?.returned > 0 && <i style={{ "--c": "#b91c1c" }} title="أرجع طلبات لدى متاجر أخرى في TajerDZ">⚠ أرجع {net[o.phone].returned} لدى غيرك</i>}{o.tag && <i style={{ "--c": (store.theme?.tags || []).find(t => t.n === o.tag)?.c || "#52525b" }}>{o.tag}</i>}{o.assigned_to && <i style={{ "--c": "#64748b" }}>👤 {o.assigned_to.split("@")[0]}</i>}</div></div>
               </div>
               <div className="o-prod"><b>{o.product_name}</b><small>{o.variant && <>{o.variant} · </>}× {o.qty}{o.offer_label && <> · <em>{o.offer_label}</em></>}</small></div>
               <div className="o-addr"><b>{wName(o.wilaya)}</b><small>{o.commune} · {o.delivery_type === "home" ? "منزل" : "مكتب"}</small></div>
@@ -193,12 +193,12 @@ export default function Orders() {
           </div>
           <div className="o-bill"><div><span>التوصيل</span><b>{dzd(cur.delivery_fee)}</b></div><div className="t"><span>المجموع</span><b>{dzd(cur.total)}</b></div></div>
           {cur.staff_note && <div className="o-note"><Icon name="edit" size={16} /> {cur.staff_note}</div>}
-          {hist[cur.phone] && <div className="o-hist"><b>تاريخ هذا الرقم:</b> {hist[cur.phone].total} طلبيات · {hist[cur.phone].delivered || 0} مستلمة · {hist[cur.phone].returned || 0} مرتجعة/ملغاة</div>}
+          {hist[cur.phone] && <div className="o-hist"><b>تاريخ هذا الرقم:</b> {hist[cur.phone].total} طلبات · {hist[cur.phone].delivered || 0} مستلمة · {hist[cur.phone].returned || 0} مرتجعة/ملغاة</div>}
           {(() => { const k = riskOf(cur, rctx); return <div className="rk-box" style={{ "--c": RISK_UI[k.level][1] }}><div className="rk-h"><b>احتمال المرتجع: {k.score}%</b><span>{RISK_UI[k.level][0]}</span></div><div className="rk-bar"><i style={{ width: k.score + "%" }} /></div>{k.why.length > 0 && <ul>{k.why.slice(0, 5).map(([n, t]) => <li key={t} className={n < 0 ? "g" : ""}>{n < 0 ? "−" : "+"} {t}</li>)}</ul>}</div>; })()}
           {net[cur.phone] && <div className="o-hist" style={{ background: net[cur.phone].returned ? "#fff1f2" : undefined }}><b>في متاجر TajerDZ الأخرى:</b> طلب من {net[cur.phone].stores} متجر · {net[cur.phone].delivered} مستلمة · {net[cur.phone].returned} مرتجعة</div>}
           <label className="o-lbl">تصنيف</label>
           <div className="o-tagset">{[...(store.theme?.tags || DEF_TAGS)].map(t => <button key={t.n} className={cur.tag === t.n ? "on" : ""} style={{ "--c": t.c }} onClick={async () => { const tag = cur.tag === t.n ? null : t.n; patch(cur.id, { tag }); await supabase.from("orders").update({ tag }).eq("id", cur.id); }}>{t.n}</button>)}</div>
-          {cur.ip && <div className="small mute" style={{ margin: "8px 0" }}>IP: <span dir="ltr">{cur.ip}</span> <button className="lnk" onClick={async () => { if (!confirm("نحظر هذا الـ IP؟ أي طلبية منو تتبلوكا.")) return; const { error } = await supabase.from("blocked_ips").insert({ store_id: store.id, ip: cur.ip }); alert(error ? error.message : "تم حظر الـ IP"); }}>حظر IP</button></div>}
+          {cur.ip && <div className="small mute" style={{ margin: "8px 0" }}>IP: <span dir="ltr">{cur.ip}</span> <button className="lnk" onClick={async () => { if (!confirm("هل تحظر هذا الـ IP؟ سيُمنع أي طلب منه.")) return; const { error } = await supabase.from("blocked_ips").insert({ store_id: store.id, ip: cur.ip }); alert(error ? error.message : "تم حظر الـ IP"); }}>حظر IP</button></div>}
           <label className="o-lbl">تغيير الحالة</label>
           <div className="o-stgrid">{Object.entries(STATUS).map(([k, [t, c]]) => <button key={k} className={cur.status === k ? "on" : ""} style={{ "--c": c }} onClick={() => setStatus(cur, k)}>{t}</button>)}</div>
           <div className="o-dact">

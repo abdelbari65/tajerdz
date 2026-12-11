@@ -14,7 +14,7 @@ export default function Confirm() {
   useEffect(() => { document.body.classList.add("shop"); return () => document.body.classList.remove("shop"); }, []);
   useEffect(() => { if (/^[0-9a-f-]{36}$/i.test(id)) supabase.rpc("order_public", { p_id: id }).then(({ data }) => setO(data?.[0] || null)); else setO(null); }, [id]);
   async function act(ok) {
-    if (!ok && !confirm(tr("متأكد تحب تلغي الطلبية؟"))) return;
+    if (!ok && !confirm(tr("هل أنت متأكد من إلغاء الطلب؟"))) return;
     setBusy(true); setErr("");
     const { data, error } = await supabase.rpc("customer_confirm", { p_id: id, p_ok: ok });
     setBusy(false); if (error) setErr(error.message); else setRes(data);
@@ -25,19 +25,19 @@ export default function Confirm() {
   return (<div style={{ "--sc": color }}>
     <ShopHeader store={store} />
     <main className="wrap trk">
-      {!o ? <div className="trk-empty"><Icon name="search" size={28} /><b>{tr("ما لقينا حتى طلبية بهذا الرقم")}</b></div> : <>
+      {!o ? <div className="trk-empty"><Icon name="search" size={28} /><b>{tr("لم نجد أي طلب بهذا الرقم")}</b></div> : <>
         <div className="trk-h"><span className="trk-ic"><Icon name={st === "cancelled" ? "x" : open ? "receipt" : "check"} size={26} /></span>
-          <h1>{open ? tr("أكّد طلبيتك") : st === "cancelled" ? tr("الطلبية ملغاة.") : tr("تم تأكيد طلبيتك ✅")}</h1>
+          <h1>{open ? tr("أكّد طلبك") : st === "cancelled" ? tr("الطلب ملغى.") : tr("تم تأكيد طلبك ✅")}</h1>
           <p>{o.customer_name}</p></div>
         <div className="card cf-box">
           <div className="cart-s"><span>{tr("المنتج")}</span><b>{o.product_name}{o.variant ? " — " + o.variant : ""} ×{o.qty}</b></div>
           <div className="cart-s"><span>{tr("العنوان")}</span><b>{wName(o.wilaya)} — {o.commune}</b></div>
           <div className="cart-s tot"><span>{tr("المجموع")}</span><b style={{ color }}>{dzd(o.total)}</b></div>
           {open && <div className="cf-act">
-            <button className="btn block" style={{ background: color }} disabled={busy} onClick={() => act(true)}><Icon name="check" size={20} />{tr("نعم، أكّد الطلبية")}</button>
-            <button className="btn block light" disabled={busy} onClick={() => act(false)}>{tr("إلغاء الطلبية")}</button>
+            <button className="btn block" style={{ background: color }} disabled={busy} onClick={() => act(true)}><Icon name="check" size={20} />{tr("نعم، أكّد الطلب")}</button>
+            <button className="btn block light" disabled={busy} onClick={() => act(false)}>{tr("إلغاء الطلب")}</button>
           </div>}
-          {!open && st !== "cancelled" && <p className="small mute" style={{ textAlign: "center" }}>{tr("شكرا! راح نبعثولك الطلبية في أقرب وقت 🚚")}</p>}
+          {!open && st !== "cancelled" && <p className="small mute" style={{ textAlign: "center" }}>{tr("شكرًا! سنرسل لك الطلب في أقرب وقت 🚚")}</p>}
           {err && <div className="err">{err}</div>}
         </div>
       </>}

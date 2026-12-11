@@ -14,20 +14,20 @@ const NC = { "/dashboard/call": "#4ade80", "/dashboard/cod": "#facc15", "/dashbo
 // sidebar tree: [title, icon, color, children[[href, label, icon]]] or a single link [href, label, icon]
 const MENU = [
   ["/dashboard", "الرئيسية", "home"],
-  ["الطلبيات", "orders", "#22d3ee", [["/dashboard/orders", "كل الطلبيات", "orders"], ["/dashboard/call", "مركز الاتصال", "headset"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/customers", "الزبائن", "users"]]],
+  ["الطلبات", "orders", "#22d3ee", [["/dashboard/orders", "كل الطلبات", "orders"], ["/dashboard/call", "مركز الاتصال", "headset"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/customers", "الزبائن", "users"]]],
   ["المنتجات", "box", "#fbbf24", [["/dashboard/products", "كل المنتجات", "box"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/inventory", "المخزون", "layers"], ["/dashboard/reviews", "آراء الزبائن", "star"]]],
-  ["الإحصائيات", "chart", "#34d399", [["/dashboard/stats", "إحصائيات المبيعات", "chart"], ["/dashboard/finance", "المالية والأرباح", "wallet"], ["/dashboard/cod", "تحصيل الدراهم", "cash"]]],
-  ["البيع والتسويق", "megaphone", "#60a5fa", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/protection", "الحماية من الوهمي", "shield"], ["/dashboard/growth", "أدوات النمو", "rocket"], ["/dashboard/ads", "إحصائيات الإشهار", "chart"]]],
+  ["الإحصائيات", "chart", "#34d399", [["/dashboard/stats", "إحصائيات المبيعات", "chart"], ["/dashboard/finance", "المالية والأرباح", "wallet"], ["/dashboard/cod", "تحصيل الأموال", "cash"]]],
+  ["البيع والتسويق", "megaphone", "#60a5fa", [["/dashboard/form", "نموذج الطلب", "receipt"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/protection", "الحماية من الطلبات الوهمية", "shield"], ["/dashboard/growth", "أدوات النمو", "rocket"], ["/dashboard/ads", "إحصائيات الإعلانات", "chart"]]],
   ["التطبيقات", "grid", "#c084fc", [["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
-  ["تصميم المتجر", "palette", "#f472b6", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/design?tab=lang", "لغات المتجر", "globe"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/pages", "صفحات المتجر", "note"], ["/dashboard/domain", "دومين خاص و SEO", "globe"]]],
+  ["تصميم المتجر", "palette", "#f472b6", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/design?tab=lang", "لغات المتجر", "globe"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/pages", "صفحات المتجر", "note"], ["/dashboard/domain", "نطاق خاص و SEO", "globe"]]],
   ["الإعدادات", "settings", "#fb923c", [["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/team", "الفريق", "team"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];
 const STAFF_OK = ["/dashboard", "/dashboard/orders", "/dashboard/call", "/dashboard/tracking", "/dashboard/abandoned", "/dashboard/customers", "/dashboard/print", "/dashboard/products", "/dashboard/inventory", "/dashboard/reviews", "/dashboard/stats"];
 const menuFor = role => !role || role === "owner" ? MENU : MENU.map(m => typeof m[3] === "object" ? [m[0], m[1], m[2], m[3].filter(k => STAFF_OK.includes(k[0]))] : STAFF_OK.includes(m[0]) ? m : null).filter(m => m && (typeof m[3] !== "object" || m[3].length));
 const NAV = [
-  ["المزيد", [["/dashboard/call", "مركز الاتصال", "headset"], ["/dashboard/cod", "تحصيل الدراهم", "cash"], ["/dashboard/inventory", "المخزون", "layers"], ["/dashboard/reviews", "آراء الزبائن", "star"], ["/dashboard/finance", "المالية والأرباح", "wallet"], ["/dashboard/pages", "صفحات المتجر", "note"], ["/dashboard/domain", "دومين خاص و SEO", "globe"], ["/dashboard/team", "الفريق", "team"], ["/dashboard/growth", "أدوات النمو", "rocket"], ["/dashboard/ads", "إحصائيات الإشهار", "chart"]]],
-  ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/customers", "الزبائن", "users"], ["/dashboard/print", "الطباعة", "orders"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
-  ["البيع", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
+  ["المزيد", [["/dashboard/call", "مركز الاتصال", "headset"], ["/dashboard/cod", "تحصيل الأموال", "cash"], ["/dashboard/inventory", "المخزون", "layers"], ["/dashboard/reviews", "آراء الزبائن", "star"], ["/dashboard/finance", "المالية والأرباح", "wallet"], ["/dashboard/pages", "صفحات المتجر", "note"], ["/dashboard/domain", "نطاق خاص و SEO", "globe"], ["/dashboard/team", "الفريق", "team"], ["/dashboard/growth", "أدوات النمو", "rocket"], ["/dashboard/ads", "إحصائيات الإعلانات", "chart"]]],
+  ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/customers", "الزبائن", "users"], ["/dashboard/print", "الطباعة", "orders"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
+  ["البيع", [["/dashboard/form", "نموذج الطلب", "receipt"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
   ["الإعدادات", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/team", "الفريق", "team"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];
 
@@ -57,7 +57,7 @@ export default function DashLayout({ children }) {
       if (last != null && count > last) {
         try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.type = "sine";
           [880, 1320].forEach((f, i) => o.frequency.setValueAtTime(f, c.currentTime + i * .15)); g.gain.setValueAtTime(.2, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.start(); o.stop(c.currentTime + .5); } catch {}
-        try { if (Notification.permission === "granted") { const o = { body: (count - last) + " طلبية جديدة في " + store.name, icon: "/icon.svg", tag: "order" }; navigator.serviceWorker?.ready.then(r => r.showNotification("طلبية جديدة! 🛒", o)).catch(() => new Notification("طلبية جديدة!", o)); } } catch {}
+        try { if (Notification.permission === "granted") { const o = { body: (count - last) + " طلب جديد في " + store.name, icon: "/icon.svg", tag: "order" }; navigator.serviceWorker?.ready.then(r => r.showNotification("طلب جديد! 🛒", o)).catch(() => new Notification("طلب جديد!", o)); } } catch {}
         setPending(x => x + (count - last));
       }
       last = count;
@@ -66,7 +66,7 @@ export default function DashLayout({ children }) {
   }, [store?.id]);
   useEffect(() => { setOpen(false); }, [path]);
   async function logout() { await supabase.auth.signOut(); r.replace("/login"); }
-  if (store === undefined) return <div className="wrap mute">جاري التحميل...</div>;
+  if (store === undefined) return <div className="wrap mute">جارٍ التحميل...</div>;
   if (!store) return <CreateStore onDone={load} />;
   const left = daysLeft(store.paid_until);
   return (
@@ -97,7 +97,7 @@ export default function DashLayout({ children }) {
             <div className="tb-title"><small>{(NAV.find(([, it]) => it.some(([h]) => h === path)) || ["لوحة التحكم"])[0]}</small><b>{(NAV.flatMap(([, it]) => it).find(([h]) => h === path) || [, "لوحة التحكم"])[1]}</b></div>
             <div className="tb-act">
               <a className="btn light sm tb-shop" href={"/s/" + store.slug} target="_blank" rel="noopener"><Icon name="store" size={18} />عرض المتجر</a>
-              <Link href="/dashboard/orders" className="tb-btn" aria-label="الطلبيات الجديدة"><Icon name="bell" size={20} />{pending > 0 && <span className="tb-dot">{pending}</span>}</Link>
+              <Link href="/dashboard/orders" className="tb-btn" aria-label="الطلبات الجديدة"><Icon name="bell" size={20} />{pending > 0 && <span className="tb-dot">{pending}</span>}</Link>
               <span className="tb-av" title={user?.email}>{(user?.email || "?")[0].toUpperCase()}</span>
             </div>
           </header>
@@ -143,7 +143,7 @@ function CreateStore({ onDone }) {
     <div className="wrap"><div className="card auth">
       <Logo />
       <h1 style={{ marginTop: 18 }}>أنشئ متجرك</h1>
-      <p className="mute">عندك 7 أيام تجربة مجانية، بدون أي دفع.</p>
+      <p className="mute">لديك 7 أيام تجربة مجانية، دون أي دفع.</p>
       <form onSubmit={submit}>
         <label htmlFor="n">اسم المتجر</label>
         <input id="n" required placeholder="مثال: متجر الأناقة" value={name} onChange={e => setName(e.target.value)} />

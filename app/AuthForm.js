@@ -19,16 +19,16 @@ export default function AuthForm({ mode }) {
   async function google() {
     setErr("");
     const { error } = await supabase.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/dashboard" } });
-    if (error) setErr(/not enabled|Unsupported provider/i.test(error.message) ? "الدخول بـ Google ما زال ما تفعّلش في المنصة." : errMsg(error));
+    if (error) setErr(/not enabled|Unsupported provider/i.test(error.message) ? "الدخول عبر Google غير مفعّل في المنصة بعد." : errMsg(error));
   }
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [info, setInfo] = useState("");
   async function submit(e) {
     e.preventDefault(); setBusy(true); setErr(""); setInfo("");
     try {
       if (signup) {
-        if (pw !== pw2) throw new Error("كلمتا السر ماشي كيف كيف");
+        if (pw !== pw2) throw new Error("كلمتا السر غير متطابقتين");
         if (!/^0[567]\d{8}$/.test(p.phone.replace(/\s/g, ""))) throw new Error("رقم الهاتف غير صحيح (مثال: 0555123456)");
-        if (p.birth_date && (Date.now() - new Date(p.birth_date)) / 31557600000 < 18) throw new Error("لازم يكون عمرك 18 سنة أو أكثر");
+        if (p.birth_date && (Date.now() - new Date(p.birth_date)) / 31557600000 < 18) throw new Error("يجب أن يكون عمرك 18 سنة أو أكثر");
         const { agree, ...meta } = p;
         const { data, error } = await supabase.auth.signUp({ email, password: pw, options: { data: { ...meta, phone: p.phone.replace(/\s/g, ""), full_name: `${p.first_name} ${p.last_name}`.trim(), wilaya: Number(p.wilaya) || null } } });
         if (error) throw error;
@@ -44,15 +44,15 @@ export default function AuthForm({ mode }) {
     <div className="au">
     <aside className="au-side">
       <Logo />
-      <h2>{signup ? "ابدا تبيع أونلاين اليوم" : "متجرك يستناك"}</h2>
-      <p>منصة جزائرية كاملة: متجر، فورم طلب، توصيل لـ 58 ولاية، ومساعد ذكي يخدم بلاصتك.</p>
-      <ul>{[["truck", "ربط مع Yalidine وشركات التوصيل"], ["shield", "حماية من الطلبيات المزيفة"], ["sparkle", "مساعد ذكي يدير كلش بالدارجة"], ["chart", "إحصائيات وأرباح بالتفصيل"]].map(([i, t]) => <li key={t}><span><Icon name={i} size={18} weight="fill" /></span>{t}</li>)}</ul>
-      <div className="au-q">«من نهار بديت بـ TajerDZ الطلبيات تضاعفو والمرتجعات نقصو.»<small>— تاجر من وهران</small></div>
+      <h2>{signup ? "ابدأ البيع عبر الإنترنت اليوم" : "متجرك في انتظارك"}</h2>
+      <p>منصة جزائرية متكاملة: متجر، ونموذج طلب، وتوصيل إلى 58 ولاية، ومساعد ذكي يعمل نيابةً عنك.</p>
+      <ul>{[["truck", "ربط مع Yalidine وشركات التوصيل"], ["shield", "حماية من الطلبات المزيفة"], ["sparkle", "مساعد ذكي ينفّذ كل شيء بالعربية"], ["chart", "إحصائيات وأرباح بالتفصيل"]].map(([i, t]) => <li key={t}><span><Icon name={i} size={18} weight="fill" /></span>{t}</li>)}</ul>
+      <div className="au-q">«منذ أن بدأت مع TajerDZ تضاعفت الطلبات وقلّت المرتجعات.»<small>— تاجر من وهران</small></div>
     </aside>
     <div className="au-main"><div className="auth au-card">
       <div className="au-logo"><Logo /></div>
-      <h1 style={{ marginTop: 8 }}>{signup ? "أنشئ حسابك" : "مرحبا بعودتك"}</h1>
-      <p className="mute">{signup ? "7 أيام تجربة مجانية، بدون بطاقة بنكية." : "سجّل الدخول للوحة التحكم ديال متجرك."}</p>
+      <h1 style={{ marginTop: 8 }}>{signup ? "أنشئ حسابك" : "مرحبًا بعودتك"}</h1>
+      <p className="mute">{signup ? "7 أيام تجربة مجانية، بدون بطاقة بنكية." : "سجّل الدخول إلى لوحة تحكم متجرك."}</p>
       <button type="button" className="au-g" onClick={google}><G />{signup ? "التسجيل بحساب Google" : "الدخول بحساب Google"}</button>
       <div className="au-or"><span>أو {signup ? "سجّل بالبريد الإلكتروني" : "بالبريد الإلكتروني"}</span></div>
       <form onSubmit={submit} className="au-f">
@@ -70,7 +70,7 @@ export default function AuthForm({ mode }) {
             <div><label htmlFor="ph">رقم الهاتف</label><input id="ph" type="tel" required dir="ltr" inputMode="tel" value={p.phone} onChange={up("phone")} placeholder="0555 12 34 56" autoComplete="tel" /></div>
             <div><label htmlFor="wl">الولاية</label><select id="wl" required value={p.wilaya} onChange={up("wilaya")}><option value="">اختر الولاية</option>{WILAYAS.map((w, i) => <option key={i} value={i + 1}>{String(i + 1).padStart(2, "0")} - {w}</option>)}</select></div>
           </div>
-          <div><label htmlFor="bz">واش تبيع؟ <span className="mute">(اختياري)</span></label><input id="bz" value={p.business} onChange={up("business")} placeholder="ملابس، إلكترونيات، مستحضرات تجميل..." /></div>
+          <div><label htmlFor="bz">ماذا تبيع؟ <span className="mute">(اختياري)</span></label><input id="bz" value={p.business} onChange={up("business")} placeholder="ملابس، إلكترونيات، مستحضرات تجميل..." /></div>
           <div className="au-sec">معلومات الحساب</div>
         </>}
         <div><label htmlFor="em">البريد الإلكتروني</label>
@@ -89,7 +89,7 @@ export default function AuthForm({ mode }) {
       {err && <div className="err">{err}</div>}
       {info && <div className="ok">{info}</div>}
       <p className="small" style={{ textAlign: "center", marginTop: 16 }}>
-        {signup ? <>عندك حساب؟ <Link href="/login">سجل الدخول</Link></> : <>ما عندكش حساب؟ <Link href="/signup">أنشئ حسابا</Link></>}
+        {signup ? <>لديك حساب؟ <Link href="/login">سجل الدخول</Link></> : <>ليس لديك حساب؟ <Link href="/signup">أنشئ حسابا</Link></>}
       </p>
     </div></div></div>
   );

@@ -18,14 +18,14 @@ function Upsell({ store, F, done }) {
   if (!U.on || !up || !done.oid || st === "no" || up.name === done.product) return null;
   const price = U.price ? Number(U.price) : up.price, old = Math.max(up.price, up.compare_price || 0);
   async function add() { setSt("busy"); const { error } = await supabase.rpc("add_upsell", { p_order: done.oid }); if (error) { setSt(""); setMsg(error.message); } else { setSt("ok"); track("Purchase", { value: price, content_ids: [up.id], content_name: up.name, content_type: "product", num_items: 1 }); } }
-  if (st === "ok") return <div className="ups ok"><Icon name="check" size={28} stroke={3} /><div><b>{tr("تمت الإضافة!")}</b><p>{up.name} {tr("يجيك مع نفس الطلبية، بلا مصاريف توصيل زايدة.")}</p></div></div>;
+  if (st === "ok") return <div className="ups ok"><Icon name="check" size={28} stroke={3} /><div><b>{tr("تمت الإضافة!")}</b><p>{up.name} {tr("يصلك مع الطلب نفسه، دون مصاريف توصيل إضافية.")}</p></div></div>;
   return <div className="ups" style={{ "--c": store.color }}>
-    <div className="ups-h"><Icon name="gift" size={20} />{U.title || tr("عرض خاص غير ليك!")}<span dir="ltr">{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</span></div>
+    <div className="ups-h"><Icon name="gift" size={20} />{U.title || tr("عرض خاص لك وحدك!")}<span dir="ltr">{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</span></div>
     <div className="ups-b">{up.image_url ? <img src={up.image_url} alt="" /> : <span className="ups-ph"><Icon name="bag" size={34} /></span>}
-      <div><b>{up.name}</b><p>{U.text || tr("زيدو لطلبيتك بسعر خاص، ويجيك في نفس الكولي بلا توصيل زايد.")}</p>
+      <div><b>{up.name}</b><p>{U.text || tr("أضفه إلى طلبك بسعر خاص، ويصلك في الطرد نفسه دون تكلفة توصيل إضافية.")}</p>
         <div className="ups-p"><b>{dzd(price)}</b>{old > price && <s>{dzd(old)}</s>}{old > price && <em>-{Math.round(100 - price * 100 / old)}%</em>}</div></div></div>
     {msg && <div className="err">{msg}</div>}
-    <button type="button" className="btn block ups-btn" disabled={st === "busy" || !left} onClick={add}><Icon name="plus" size={19} stroke={2.6} />{st === "busy" ? tr("جاري الإضافة...") : (U.btn || tr("إيه، زيدو لطلبيتي"))}</button>
+    <button type="button" className="btn block ups-btn" disabled={st === "busy" || !left} onClick={add}><Icon name="plus" size={19} stroke={2.6} />{st === "busy" ? tr("جارٍ الإضافة...") : (U.btn || tr("نعم، أضفه إلى طلبي"))}</button>
     <button type="button" className="ups-no" onClick={() => setSt("no")}>{tr("لا شكرا")}</button>
   </div>;
 }
@@ -54,7 +54,7 @@ export default function Product() {
   const pics = [p.image_url, ...(p.images || [])].filter(Boolean);
   const btn = F.sticky_text || store.button_text || tr("اطلب الآن");
   const save = p.compare_price > p.price ? Math.round(100 - (p.price / p.compare_price) * 100) : 0;
-  const finish = d => { setDone(d); window.scrollTo(0, 0); if (F.thanks_whatsapp && store.whatsapp && !F.upsell?.on) setTimeout(() => { location.href = "https://wa.me/" + store.whatsapp.replace(/\D/g, "").replace(/^0/, "213") + "?text=" + encodeURIComponent(`السلام عليكم، طلبت: ${d.product}${d.variant ? " (" + d.variant + ")" : ""} ×${d.qty}\nالاسم: ${d.name}\nالمجموع: ${dzd(d.total)}`); }, 2500); };
+  const finish = d => { setDone(d); window.scrollTo(0, 0); if (F.thanks_whatsapp && store.whatsapp && !F.upsell?.on) setTimeout(() => { location.href = "https://wa.me/" + store.whatsapp.replace(/\D/g, "").replace(/^0/, "213") + "?text=" + encodeURIComponent(`السلام عليكم، طلبتُ: ${d.product}${d.variant ? " (" + d.variant + ")" : ""} ×${d.qty}\nالاسم: ${d.name}\nالمجموع: ${dzd(d.total)}`); }, 2500); };
   if (done) return (
     <div style={{ "--sc": color }}><ShopHeader store={store} />
       <div className="wrap"><div className="card thanks">
@@ -65,8 +65,8 @@ export default function Product() {
           <div className="row between"><span>{done.product}{done.qty > 1 ? ` ×${done.qty}` : ""}</span>{done.variant && <span className="mute small">{done.variant}</span>}</div>
           <div className="row between tot"><span>{tr("المجموع (الدفع عند الاستلام)")}</span><span style={{ color }}>{dzd(done.total)}</span></div></div>}
         <Upsell store={store} F={F} done={done} />
-        {F.thanks_whatsapp && store.whatsapp && F.upsell?.on && <a className="btn light" style={{ marginTop: 10 }} href={"https://wa.me/" + store.whatsapp.replace(/\D/g, "").replace(/^0/, "213") + "?text=" + encodeURIComponent(`السلام عليكم، طلبت: ${done.product}${done.variant ? " (" + done.variant + ")" : ""} ×${done.qty}\nالاسم: ${done.name}\nالمجموع: ${dzd(done.total)}`)} target="_blank" rel="noopener"><Icon name="whatsapp" size={18} />{tr("أكّد طلبك على واتساب")}</a>}
-        {F.thanks_whatsapp && store.whatsapp && !F.upsell?.on && <p className="small mute" style={{ marginTop: 12 }}>{tr("جاري تحويلك لواتساب لتأكيد طلبك...")}</p>}
+        {F.thanks_whatsapp && store.whatsapp && F.upsell?.on && <a className="btn light" style={{ marginTop: 10 }} href={"https://wa.me/" + store.whatsapp.replace(/\D/g, "").replace(/^0/, "213") + "?text=" + encodeURIComponent(`السلام عليكم، طلبتُ: ${done.product}${done.variant ? " (" + done.variant + ")" : ""} ×${done.qty}\nالاسم: ${done.name}\nالمجموع: ${dzd(done.total)}`)} target="_blank" rel="noopener"><Icon name="whatsapp" size={18} />{tr("أكّد طلبك على واتساب")}</a>}
+        {F.thanks_whatsapp && store.whatsapp && !F.upsell?.on && <p className="small mute" style={{ marginTop: 12 }}>{tr("جارٍ تحويلك إلى واتساب لتأكيد طلبك...")}</p>}
         <a className="btn" style={{ background: color, marginTop: 14 }} href={"/s/" + slug}>{F.thanks_btn || tr("متابعة التسوق")}</a>
       </div></div></div>
   );
@@ -87,7 +87,7 @@ export default function Product() {
       <h1>{p.name}</h1>
       <Stars list={p.reviews} size={16} />
       <div className="s-price"><b style={{ color }}>{dzd(p.price)}</b>{p.compare_price > p.price && <><s>{dzd(p.compare_price)}</s><span className="s-save">{tr("وفّر")} {dzd(p.compare_price - p.price)}</span></>}</div>
-      {p.stock != null && p.stock > 0 && p.stock < 10 && <div className="s-low"><span className="live" />{tr("بقات غير")} {p.stock} {tr("قطع في المخزون")}</div>}
+      {p.stock != null && p.stock > 0 && p.stock < 10 && <div className="s-low"><span className="live" />{tr("لم يبقَ إلا")} {p.stock} {tr("قطع في المخزون")}</div>}
       <div className="s-mini">{[["truck", tr("توصيل 58 ولاية")], ["cash", tr("الدفع عند الاستلام")], ["shield", tr("جودة مضمونة")]].map(([ic, t]) => <span key={t}><Icon name={ic} size={18} style={{ color }} />{t}</span>)}</div>
       {p.description && <div className="s-desc">{p.description}</div>}
       {p.features?.length > 0 && <ul className="feat">{p.features.map((x, i) => <li key={i}><span style={{ background: color }}><Icon name="check" size={13} stroke={3} /></span>{x.t}</li>)}</ul>}
@@ -117,7 +117,7 @@ export default function Product() {
       <div className="wrap pp-trust"><TrustBar color={color} store={store} /></div>
       <ShopFooter store={store} />
       {F.sticky && <a href="#order" className="btn buybar" style={{ background: F.btn_color || color }}><Icon name="bag" size={18} />{btn} — {dzd(p.price)}</a>}
-      <WhatsAppButton store={store} text={tr("السلام عليكم، حاب نسقسي على:") + " " + p.name} />
+      <WhatsAppButton store={store} text={tr("السلام عليكم، أودّ الاستفسار عن:") + " " + p.name} />
     </div>
   );
 }

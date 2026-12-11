@@ -49,7 +49,7 @@ export function ShopHeader({ store }) {
         <nav className="s-icons">
           {store.phone && <a href={"tel:" + store.phone} aria-label={tr("اتصل")}><Icon name="phone" size={20} /></a>}
           {w && <a href={w} target="_blank" rel="noopener" aria-label={tr("واتساب")}><Icon name="whatsapp" size={20} /></a>}
-          <Link href={"/s/" + store.slug + "/track"} aria-label={tr("تتبع طلبيتك")} title={tr("تتبع طلبيتك")}><Icon name="truck" size={20} /></Link>
+          <Link href={"/s/" + store.slug + "/track"} aria-label={tr("تتبع طلبك")} title={tr("تتبع طلبك")}><Icon name="truck" size={20} /></Link>
           {T(store).cart ? <CartLink slug={store.slug} /> : <Link href={"/s/" + store.slug} aria-label={tr("المتجر")}><Icon name="bag" size={20} /></Link>}
           {T(store).lang_switch && <select className="s-lang" aria-label="Language" value={getLang()} onChange={e => chooseLang(store.slug, e.target.value)}>{LANGS.map(([k, n, s]) => <option key={k} value={k}>{s}</option>)}</select>}
         </nav>
@@ -65,7 +65,7 @@ function CartLink({ slug }) {
 const PAGE_KEYS = [["about", "من نحن"], ["returns", "سياسة الاستبدال والإرجاع"], ["privacy", "سياسة الخصوصية"], ["terms", "شروط الاستعمال"]];
 const TICS = ["truck", "cash", "repeat", "headset", "shield", "star"];
 export function TrustBar({ color, store }) {
-  const items = store ? list(T(store).trust_items).map((x, i) => [TICS[i % TICS.length], ...x.split(":").map(y => y.trim()), ""]) : [["truck", tr("توصيل سريع"), tr("لكل الولايات")], ["cash", tr("الدفع عند الاستلام"), tr("خلّص كي توصلك")], ["repeat", tr("استبدال سهل"), tr("إذا كان فيه مشكل")], ["headset", tr("خدمة الزبائن"), tr("نجاوبوك بسرعة")]];
+  const items = store ? list(T(store).trust_items).map((x, i) => [TICS[i % TICS.length], ...x.split(":").map(y => y.trim()), ""]) : [["truck", tr("توصيل سريع"), tr("لكل الولايات")], ["cash", tr("الدفع عند الاستلام"), tr("ادفع عند الاستلام")], ["repeat", tr("استبدال سهل"), tr("إذا كان فيه عيب")], ["headset", tr("خدمة الزبائن"), tr("نجيبك بسرعة")]];
   return <div className="s-trust">{items.map(([ic, t, d]) =>
     <div key={t}><span style={{ background: `color-mix(in srgb, ${color} 12%, #fff)`, color }}><Icon name={ic} size={22} /></span><div><b>{t}</b><small>{d}</small></div></div>)}</div>;
 }
@@ -78,7 +78,7 @@ export function ShopFooter({ store }) {
         {(T(store).foot_about || store.description) && <p style={{ opacity: .7, marginTop: 10 }}>{T(store).foot_about || store.description}</p>}
         <div className="s-soc">{[["fb", "facebook"], ["ig", "instagram"], ["tt", "tiktok"], ["yt", "youtube"]].filter(([k]) => T(store)[k]).map(([k, ic]) => <a key={k} href={T(store)[k]} target="_blank" rel="noopener" aria-label={ic}><Icon name={ic} size={18} /></a>)}</div></div>
       <div><h4>{tr("تواصل معنا")}</h4>{store.phone && <a href={"tel:" + store.phone} dir="ltr"><Icon name="phone" size={16} />{store.phone}</a>}{w && <a href={w} target="_blank" rel="noopener"><Icon name="whatsapp" size={16} />{tr("واتساب")}</a>}</div>
-      <div><h4>{tr("التوصيل والدفع")}</h4><Link href={"/s/" + store.slug + "/track"}><Icon name="search" size={16} />{tr("تتبع طلبيتك")}</Link><span><Icon name="truck" size={16} />{tr("58 ولاية")}</span><span><Icon name="cash" size={16} />{tr("الدفع عند الاستلام")}</span></div>
+      <div><h4>{tr("التوصيل والدفع")}</h4><Link href={"/s/" + store.slug + "/track"}><Icon name="search" size={16} />{tr("تتبع طلبك")}</Link><span><Icon name="truck" size={16} />{tr("58 ولاية")}</span><span><Icon name="cash" size={16} />{tr("الدفع عند الاستلام")}</span></div>
       {PAGE_KEYS.some(([k]) => store.pages?.[k]?.on) && <div><h4>{tr("معلومات")}</h4>{PAGE_KEYS.filter(([k]) => store.pages?.[k]?.on).map(([k, t]) => <Link key={k} href={"/s/" + store.slug + "/page/" + k}>{store.pages[k].title && getLang() === "ar" ? store.pages[k].title : tr(t)}</Link>)}</div>}
     </div>
     <div className="s-foot-b">© {new Date().getFullYear()} {store.name}{T(store).foot_note && <> · {T(store).foot_note}</>}<span className="s-pow"> · {tr("متجر مصنوع بـ")} <a href="/">TajerDZ</a></span></div>

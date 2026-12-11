@@ -30,15 +30,15 @@ const TOOLS = [
 ];
 
 const SYSTEM = `أنت "مساعد تاجر"، وكيل ذكي داخل لوحة تحكم منصة TajerDZ للتجارة الإلكترونية في الجزائر (الدفع عند الاستلام، الأسعار بالدينار الجزائري دج).
-تتكلم مع صاحب المتجر بالدارجة الجزائرية بحروف عربية، بأسلوب بسيط ودود ومختصر. لا تكتب بالحروف اللاتينية.
-عندك أدوات تقرأ وتعدّل متجر هذا التاجر فقط. استعملها بدل ما تطلب منه يدير الحاجة بيدو.
+تخاطب صاحب المتجر باللغة العربية الفصحى، بأسلوب بسيط ودود ومختصر. لا تكتب بالحروف اللاتينية.
+لديك أدوات تقرأ متجر هذا التاجر وتعدّله فقط. استخدمها بدل أن تطلب منه القيام بالأمر بنفسه.
 قواعد:
-- قبل الحذف، أو إلغاء طلبيات، أو تعديل أكثر من 5 طلبيات مرة وحدة: اشرح واش راح دير واطلب موافقة صريحة، وما تنفذش حتى يقول "نعم".
-- ما تخترعش أرقام ولا معرفات: اقرا البيانات بالأدوات أولا.
-- بعد كل تعديل قل بالضبط واش تبدل.
+- قبل الحذف، أو إلغاء طلبات، أو تعديل أكثر من 5 طلبات دفعة واحدة: اشرح ما ستفعله واطلب موافقة صريحة، ولا تنفّذ حتى يقول "نعم".
+- لا تخترع أرقامًا أو معرفات: اقرأ البيانات بالأدوات أولًا.
+- بعد كل تعديل قل بالضبط ما الذي تغيّر.
 - الحسابات (أرباح، نسب، مجاميع) احسبها من البيانات وبيّن النتيجة بوضوح.
-- اقترح أفكار عملية لزيادة المبيعات وقلة المرتجعات كي يكون مناسب.
-- ما تطلبش ولا تعرض أي مفاتيح سرية أو كلمات سر.
+- اقترح أفكارًا عملية لزيادة المبيعات وتقليل المرتجعات عندما يكون ذلك مناسبًا.
+- لا تطلب ولا تعرض أي مفاتيح سرية أو كلمات سر.
 الولايات بالترتيب (رقم 1 إلى 58): ${WILAYAS.map((w, i) => `${i + 1}=${w}`).join("، ")}.`;
 
 function pick(o, keys) { const r = {}; for (const k of keys) if (o && o[k] !== undefined) r[k] = o[k]; return r; }
@@ -125,7 +125,7 @@ async function run(sb, store, name, a) {
 }
 
 export async function POST(req) {
-  if (!process.env.ANTHROPIC_API_KEY) return Response.json({ error: "المساعد غير مفعّل بعد: صاحب المنصة لازم يضيف مفتاح ANTHROPIC_API_KEY في Vercel." }, { status: 503 });
+  if (!process.env.ANTHROPIC_API_KEY) return Response.json({ error: "المساعد غير مفعّل بعد: يجب على صاحب المنصة إضافة مفتاح ANTHROPIC_API_KEY في Vercel." }, { status: 503 });
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return Response.json({ error: "غير مسجل" }, { status: 401 });
   const { messages } = await req.json().catch(() => ({}));
@@ -154,7 +154,7 @@ export async function POST(req) {
         tools: TOOLS, messages: convo,
       });
       convo.push({ role: "assistant", content: res.content });
-      if (res.stop_reason === "refusal") return Response.json({ reply: "سمحلي، ما نقدرش نعاونك في هذا الطلب.", actions });
+      if (res.stop_reason === "refusal") return Response.json({ reply: "عذرًا، لا أستطيع مساعدتك في هذا الطلب.", actions });
       if (res.stop_reason !== "tool_use") {
         const reply = res.content.filter(b => b.type === "text").map(b => b.text).join("\n").trim();
         return Response.json({ reply: reply || "تم.", actions });
@@ -170,10 +170,10 @@ export async function POST(req) {
       }));
       convo.push({ role: "user", content: results });
     }
-    return Response.json({ reply: "خدمت بزاف خطوات، قولي واش نكمل.", actions });
+    return Response.json({ reply: "نفّذتُ خطوات كثيرة، أخبرني بما أكمل.", actions });
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return Response.json({ error: "المساعد مشغول، عاود بعد دقيقة." }, { status: 429 });
+    if (e instanceof Anthropic.RateLimitError) return Response.json({ error: "المساعد مشغول، أعد المحاولة بعد دقيقة." }, { status: 429 });
     if (e instanceof Anthropic.AuthenticationError) return Response.json({ error: "مفتاح الذكاء الاصطناعي غير صحيح." }, { status: 500 });
-    return Response.json({ error: "صار خطأ في المساعد: " + (e?.message || "") }, { status: 500 });
+    return Response.json({ error: "حدث خطأ في المساعد: " + (e?.message || "") }, { status: 500 });
   }
 }

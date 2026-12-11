@@ -13,7 +13,7 @@ export default function Stats() {
   const { store } = useStore();
   const [all, setAll] = useState(null), [days, setDays] = useState(30);
   useEffect(() => { supabase.from("orders").select("status,total,delivery_fee,created_at,product_name,wilaya,qty").eq("store_id", store.id).limit(5000).then(({ data }) => setAll(data || [])); }, []);
-  if (!all) return <p className="mute">جاري التحميل...</p>;
+  if (!all) return <p className="mute">جارٍ التحميل...</p>;
   const since = Date.now() - days * 864e5;
   const o = all.filter(x => new Date(x.created_at) >= since);
   const by = s => o.filter(x => x.status === s);
@@ -33,26 +33,26 @@ export default function Stats() {
   let acc = 0;
   return (
     <>
-      <PageHead title="الإحصائيات" sub="كيفاش ماشي متجرك.">
+      <PageHead title="الإحصائيات" sub="كيف يسير متجرك.">
         <select value={days} onChange={e => setDays(Number(e.target.value))} style={{ width: "auto" }} aria-label="الفترة">{RANGES.map(([d, t]) => <option key={d} value={d}>{t}</option>)}</select>
       </PageHead>
-      {o.length === 0 ? <div className="card"><Empty icon="chart" title="ما كاين حتى طلبية فهاد الفترة" /></div> : <>
+      {o.length === 0 ? <div className="card"><Empty icon="chart" title="لا توجد طلبات في هذه الفترة" /></div> : <>
         <div className="stats">
-          <Stat icon="bag" label="الطلبيات" value={o.length} color="#6c47ff" data={series.map(x => x.c)} sub={`آخر ${n} يوم`} />
-          <Stat icon="wallet" label="المبيعات (مسلّمة)" value={dzd(revenue)} color="#00b37e" sub={`${done.length} طلبية مسلّمة`} />
+          <Stat icon="bag" label="الطلبات" value={o.length} color="#6c47ff" data={series.map(x => x.c)} sub={`آخر ${n} يوم`} />
+          <Stat icon="wallet" label="المبيعات (مسلّمة)" value={dzd(revenue)} color="#00b37e" sub={`${done.length} طلب مُسلَّم`} />
           <Stat icon="check" label="نسبة التأكيد" value={pct(conf.length, o.length) + "%"} color="#0ea5e9" sub={`${conf.length} مؤكدة`} />
           <Stat icon="truck" label="نسبة التسليم" value={pct(done.length, conf.length) + "%"} color="#a855f7" sub="من المؤكدة" />
           <Stat icon="repeat" label="نسبة المرتجع" value={pct(by("returned").length, conf.length) + "%"} color="#f43f5e" sub={`${by("returned").length} مرتجع`} />
         </div>
         <div className="card">
-          <div className="row between"><CardHead icon="chart" title="الطلبيات اليومية" /><span className="pill" style={{ background: "#f0edff", color: "var(--g)" }}>المجموع: {series.reduce((a, x) => a + x.c, 0)}</span></div>
+          <div className="row between"><CardHead icon="chart" title="الطلبات اليومية" /><span className="pill" style={{ background: "#f0edff", color: "var(--g)" }}>المجموع: {series.reduce((a, x) => a + x.c, 0)}</span></div>
           <div className="area"><Spark data={series.map(x => x.c)} color="#6c47ff" h={180} />
             <div className="area-x">{series.filter((_, i) => i % Math.ceil(n / 6) === 0).map((x, i) => <span key={i}>{x.d.toLocaleDateString("ar-DZ", { day: "numeric", month: "short" })}</span>)}</div></div>
         </div>
         <div className="dgrid3">
           <div className="card" style={{ margin: 0 }}><CardHead icon="pie" title="حسب الحالة" color="#a855f7" />
             <div className="donut-w"><svg viewBox="0 0 42 42" className="donut">{st.map(([t, v, c]) => { const len = v / o.length * 100, el = <circle key={t} cx="21" cy="21" r="15.9" fill="none" stroke={c} strokeWidth="6" strokeDasharray={`${len} ${100 - len}`} strokeDashoffset={25 - acc} />; acc += len; return el; })}
-              <text x="21" y="22" textAnchor="middle" fontSize="7" fontWeight="700" fill="#0d1024">{o.length}</text><text x="21" y="27.5" textAnchor="middle" fontSize="3" fill="#6f7491">طلبية</text></svg>
+              <text x="21" y="22" textAnchor="middle" fontSize="7" fontWeight="700" fill="#0d1024">{o.length}</text><text x="21" y="27.5" textAnchor="middle" fontSize="3" fill="#6f7491">طلب</text></svg>
               <div className="legend">{st.map(([t, v, c]) => <div key={t}><i style={{ background: c }} />{t}<b>{v}</b></div>)}</div></div></div>
           <div className="card" style={{ margin: 0 }}><CardHead icon="box" title="أكثر المنتجات طلبا" color="#f59e0b" /><Bars rows={topP} label={k => k} /></div>
           <div className="card" style={{ margin: 0 }}><CardHead icon="map" title="أكثر الولايات طلبا" color="#0ea5e9" /><Bars rows={topW} label={k => wName(Number(k))} /></div>

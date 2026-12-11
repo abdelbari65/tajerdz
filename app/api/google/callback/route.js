@@ -5,15 +5,15 @@ export async function GET(req) {
   const u = new URL(req.url), back = (h) => Response.redirect(u.origin + "/dashboard/integrations#" + h, 302);
   if (u.searchParams.get("error")) return back("gs_err=" + encodeURIComponent("تم إلغاء الربط"));
   const st = verify(u.searchParams.get("state"));
-  if (!st || Date.now() - st.t > 15 * 60e3) return back("gs_err=" + encodeURIComponent("انتهت مدة الربط، عاود جرب"));
+  if (!st || Date.now() - st.t > 15 * 60e3) return back("gs_err=" + encodeURIComponent("انتهت مدة الربط، أعد المحاولة"));
   const tok = await fetch("https://oauth2.googleapis.com/token", { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ code: u.searchParams.get("code"), client_id: process.env.GOOGLE_CLIENT_ID, client_secret: process.env.GOOGLE_CLIENT_SECRET, redirect_uri: u.origin + "/api/google/callback", grant_type: "authorization_code" }) }).then(r => r.json());
-  if (!tok.refresh_token) return back("gs_err=" + encodeURIComponent("ما قدرناش نكملو الربط مع Google، عاود جرب"));
+  if (!tok.refresh_token) return back("gs_err=" + encodeURIComponent("تعذّر إكمال الربط مع Google، أعد المحاولة"));
   const H = { Authorization: "Bearer " + tok.access_token, "Content-Type": "application/json" };
   const sh = await fetch("https://sheets.googleapis.com/v4/spreadsheets", { method: "POST", headers: H, body: JSON.stringify({
-    properties: { title: "طلبيات " + (st.n || "متجري") + " — TajerDZ", locale: "ar" },
-    sheets: [{ properties: { title: "الطلبيات", rightToLeft: true, gridProperties: { frozenRowCount: 1 } } }] }) }).then(r => r.json());
-  if (!sh.spreadsheetId) return back("gs_err=" + encodeURIComponent("ما قدرناش ننشئو الجدول: " + (sh.error?.message || "")));
+    properties: { title: "طلبات " + (st.n || "متجري") + " — TajerDZ", locale: "ar" },
+    sheets: [{ properties: { title: "الطلبات", rightToLeft: true, gridProperties: { frozenRowCount: 1 } } }] }) }).then(r => r.json());
+  if (!sh.spreadsheetId) return back("gs_err=" + encodeURIComponent("تعذّر إنشاء الجدول: " + (sh.error?.message || "")));
   const gid = sh.sheets[0].properties.sheetId;
   await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sh.spreadsheetId}/values/A1:T1?valueInputOption=RAW`, { method: "PUT", headers: H, body: JSON.stringify({ values: [HEAD] }) });
   await fetch(`https://sheets.googleapis.com/v4/spreadsheets/${sh.spreadsheetId}:batchUpdate`, { method: "POST", headers: H, body: JSON.stringify({ requests: [

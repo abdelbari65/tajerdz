@@ -10,10 +10,10 @@ import Icon from "@/components/Icon";
 const days = n => Array.from({ length: n }, (_, i) => new Date(Date.now() - (n - 1 - i) * 864e5).toDateString());
 export default function Home() {
   const { store } = useStore();
-  const [orders, setOrders] = useState(null), [counts, setCounts] = useState({ p: 0, f: 0 }), [copied, setCopied] = useState(false), [hello, setHello] = useState("مرحبا");
+  const [orders, setOrders] = useState(null), [counts, setCounts] = useState({ p: 0, f: 0 }), [copied, setCopied] = useState(false), [hello, setHello] = useState("مرحبًا");
   const url = typeof window !== "undefined" ? `${location.origin}/s/${store.slug}` : `/s/${store.slug}`;
   useEffect(() => {
-    const h = new Date().getHours(); setHello(h < 12 ? "صباح الخير" : h < 18 ? "نهارك مبروك" : "مساء الخير");
+    const h = new Date().getHours(); setHello(h < 12 ? "صباح الخير" : h < 18 ? "يومك سعيد" : "مساء الخير");
     supabase.from("orders").select("id,status,total,delivery_fee,created_at,customer_name,product_name,wilaya").eq("store_id", store.id).order("created_at", { ascending: false }).limit(2000).then(({ data }) => setOrders(data || []));
     Promise.all([supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", store.id),
       supabase.from("delivery_fees").select("wilaya", { count: "exact", head: true }).eq("store_id", store.id)]).then(([a, b]) => setCounts({ p: a.count || 0, f: b.count || 0 }));
@@ -25,17 +25,17 @@ export default function Home() {
   const conf = O.filter(o => ["confirmed", "shipped", "delivered", "returned"].includes(o.status)).length;
   const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {} };
   const steps = [["أضف منتجك الأول", "/dashboard/products", counts.p > 0, "box"], ["حدد أسعار التوصيل", "/dashboard/delivery", counts.f > 0, "truck"],
-    ["زيد اللوغو واللون", "/dashboard/settings", !!store.logo_url, "brush"], ["اربط بيكسل فيسبوك", "/dashboard/marketing", !!store.fb_pixel, "megaphone"]];
+    ["أضف الشعار واللون", "/dashboard/settings", !!store.logo_url, "brush"], ["اربط بيكسل فيسبوك", "/dashboard/marketing", !!store.fb_pixel, "megaphone"]];
   const done = steps.filter(s => s[2]).length, pend = by("pending").length;
-  const QA = [["/dashboard/products", "منتج جديد", "plus", "#6c47ff"], ["/dashboard/orders", "الطلبيات", "orders", "#0ea5e9"], ["/dashboard/form", "فورم الطلب", "receipt", "#a855f7"], ["/dashboard/coupons", "كوبون", "tag", "#ec4899"], ["/dashboard/tracking", "تتبع الطلبات", "truck", ""], ["/dashboard/apps", "التطبيقات", "grid", ""], ["/dashboard/design", "مصمم المتجر", "palette", ""]];
+  const QA = [["/dashboard/products", "منتج جديد", "plus", "#6c47ff"], ["/dashboard/orders", "الطلبات", "orders", "#0ea5e9"], ["/dashboard/form", "نموذج الطلب", "receipt", "#a855f7"], ["/dashboard/coupons", "كوبون", "tag", "#ec4899"], ["/dashboard/tracking", "تتبع الطلبات", "truck", ""], ["/dashboard/apps", "التطبيقات", "grid", ""], ["/dashboard/design", "مصمم المتجر", "palette", ""]];
   const yest = O.filter(o => new Date(o.created_at).toDateString() === new Date(Date.now() - 864e5).toDateString()).length;
   const month = O.filter(o => new Date(o.created_at).getMonth() === new Date().getMonth() && new Date(o.created_at).getFullYear() === new Date().getFullYear()).length;
   const shipped = by("shipped"), late = shipped.filter(o => Date.now() - new Date(o.created_at) > 3 * 864e5).length;
   const confToday = O.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString() && o.status !== "pending").length;
-  const todo = [[pend, "طلبات جديدة للاتصال", "زبائن طلبو وينتظرو مكالمة.", "phone", "/dashboard/orders", "ابدأ الاتصال"],
-    [by("no_answer").length, "زبائن ما ردوش", "عاود اتصل بيهم قبل ما يبردو.", "phoneX", "/dashboard/orders", "عاود"],
+  const todo = [[pend, "طلبات جديدة للاتصال", "زبائن طلبوا وينتظرون مكالمة.", "phone", "/dashboard/orders", "ابدأ الاتصال"],
+    [by("no_answer").length, "زبائن لم يردّوا", "أعد الاتصال بهم قبل أن يفقدوا اهتمامهم.", "phoneX", "/dashboard/orders", "أعد المحاولة"],
     [late, "طرود متأخرة", "في الطريق أكثر من 3 أيام.", "clock", "/dashboard/tracking", "تتبع"],
-    [shipped.length, "طرود قيد النقل", "راهم عند شركة التوصيل.", "truck", "/dashboard/tracking", "عرض"]].filter(x => x[0] > 0);
+    [shipped.length, "طرود قيد النقل", "لدى شركة التوصيل.", "truck", "/dashboard/tracking", "عرض"]].filter(x => x[0] > 0);
   const delta = (a, b) => b ? Math.round((a - b) * 100 / b) : 0;
   const d = delta(today, yest);
   return (<>
@@ -43,7 +43,7 @@ export default function Home() {
       <div><h1>{hello}، {store.name}</h1><p className="mute">هذا ملخص متجرك اليوم.</p></div>
       <div className="row">
         <a className="btn light sm" href={url} target="_blank" rel="noopener"><Icon name="external" size={15} />فتح المتجر</a>
-        <button className="btn light sm" onClick={copy}><Icon name={copied ? "check" : "copy"} size={15} />{copied ? "تنسخ" : "نسخ الرابط"}</button>
+        <button className="btn light sm" onClick={copy}><Icon name={copied ? "check" : "copy"} size={15} />{copied ? "نُسخ" : "نسخ الرابط"}</button>
       </div>
     </div>
 
@@ -52,7 +52,7 @@ export default function Home() {
         <div className="row between"><span className="mute small">طلبات هذا الشهر</span><Link href="/dashboard/stats" className="small">التقارير</Link></div>
         <div className="hm-big">{orders ? month : "…"}</div>
         <div className="hm-bar"><i style={{ width: Math.min(100, O.length ? conf * 100 / O.length : 0) + "%" }} /></div>
-        <div className="small mute">نسبة التأكيد {O.length ? Math.round(conf * 100 / O.length) : 0}% · {O.length} طلبية في المجموع</div>
+        <div className="small mute">نسبة التأكيد {O.length ? Math.round(conf * 100 / O.length) : 0}% · {O.length} طلب في المجموع</div>
       </div>
       <div className="card hm-today">
         <div className="row between"><b>اليوم</b><span className="small mute">{new Date().toLocaleDateString("ar-DZ", { weekday: "long", day: "numeric", month: "long" })}</span></div>
@@ -73,7 +73,7 @@ export default function Home() {
       <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
         <div className="card" style={{ margin: 0 }}>
           <div className="row between" style={{ marginBottom: 4 }}><h2 style={{ margin: 0, fontSize: 17 }}>تنتظرك <span className="cnt-g">{todo.length}</span></h2></div>
-          {!todo.length ? <p className="mute small" style={{ margin: "8px 0 0" }}>ما كاين والو يستنى. كل شي تحت السيطرة 👌</p> :
+          {!todo.length ? <p className="mute small" style={{ margin: "8px 0 0" }}>لا يوجد شيء منتظر. كل شيء تحت السيطرة 👌</p> :
             <div className="todo">{todo.map(([n, t, dsc, ic, h, b]) => <div key={t} className="td">
               <span className="td-ic"><Icon name={ic} size={18} /></span>
               <div className="td-m"><b>{n} {t}</b><small>{dsc}</small></div>
@@ -81,8 +81,8 @@ export default function Home() {
             </div>)}</div>}
         </div>
         <div className="card" style={{ margin: 0 }}>
-          <div className="row between" style={{ marginBottom: 6 }}><h2 style={{ margin: 0, fontSize: 17 }}>آخر الطلبيات</h2><Link href="/dashboard/orders" className="btn light sm">الكل<Icon name="caret" size={14} /></Link></div>
-          {!orders ? <p className="mute">...</p> : !O.length ? <Empty icon="orders" title="ما زال ما جاتك حتى طلبية"><p className="small">شارك رابط متجرك في الإعلانات.</p></Empty> :
+          <div className="row between" style={{ marginBottom: 6 }}><h2 style={{ margin: 0, fontSize: 17 }}>آخر الطلبات</h2><Link href="/dashboard/orders" className="btn light sm">الكل<Icon name="caret" size={14} /></Link></div>
+          {!orders ? <p className="mute">...</p> : !O.length ? <Empty icon="orders" title="لم يصلك أي طلب بعد"><p className="small">شارك رابط متجرك في الإعلانات.</p></Empty> :
             <div className="rlist">{O.slice(0, 6).map(o => <Link key={o.id} href="/dashboard/orders" className="ritem">
               <span className="r-av">{(o.customer_name || "?").trim()[0]}</span>
               <div className="r-m"><b>{o.customer_name}</b><small>{o.product_name} · {wName(o.wilaya)}</small></div>

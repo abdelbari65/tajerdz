@@ -10,12 +10,12 @@ export default function Forgot() {
     e.preventDefault(); setBusy(true); setErr("");
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/reset" });
     setBusy(false);
-    if (error) setErr(errMsg(error)); else setMsg("إذا كان هذا البريد مسجلا، غادي توصلك رسالة فيها رابط لتغيير كلمة السر. شوف حتى في Spam.");
+    if (error) setErr(errMsg(error)); else setMsg("إذا كان هذا البريد مسجّلًا، فستصلك رسالة فيها رابط لتغيير كلمة السر. تحقّق أيضًا من مجلد Spam.");
   }
   return (
     <div className="wrap"><div className="card auth">
       <Logo /><h1 style={{ marginTop: 20 }}>نسيت كلمة السر؟</h1>
-      <p className="mute">اكتب بريدك ونصيفطو ليك رابط باش تبدلها.</p>
+      <p className="mute">اكتب بريدك وسنرسل لك رابطًا لتغييرها.</p>
       <form onSubmit={submit}>
         <label htmlFor="em">البريد الإلكتروني</label>
         <input id="em" type="email" required dir="ltr" value={email} onChange={e => setEmail(e.target.value)} />

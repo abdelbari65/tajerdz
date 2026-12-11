@@ -17,7 +17,7 @@ export function Empty({ icon = "box", title, children }) {
   return <div className="empty"><div className="ic"><Icon name={icon} size={34} /></div><div style={{ fontWeight: 700, color: "var(--ink)", fontSize: 16.5 }}>{title}</div>{children}</div>;
 }
 export function SaveBar({ busy, msg, err, label = "حفظ التغييرات" }) {
-  return <div className="savebar"><button className="btn" disabled={busy}><Icon name="check" size={18} />{busy ? "جاري الحفظ..." : label}</button>{msg && <span className="ok" style={{ display: "inline-flex" }}>{msg}</span>}{err && <div className="err">{err}</div>}</div>;
+  return <div className="savebar"><button className="btn" disabled={busy}><Icon name="check" size={18} />{busy ? "جارٍ الحفظ..." : label}</button>{msg && <span className="ok" style={{ display: "inline-flex" }}>{msg}</span>}{err && <div className="err">{err}</div>}</div>;
 }
 // smooth sparkline / area path
 export function Spark({ data = [], color = "var(--g)", h = 40, fill = true }) {

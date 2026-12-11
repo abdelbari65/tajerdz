@@ -8,7 +8,7 @@ export function SiteNav() {
       <a href="/#pricing" className="l hide-m">الأسعار</a>
       <a href="/#faq" className="l hide-m">الأسئلة</a>
       <Link href="/login" className="l">دخول</Link>
-      <Link href="/signup" className="btn sm">ابدأ مجانا</Link>
+      <Link href="/signup" className="btn sm">ابدأ مجانًا</Link>
     </div></div>
   );
 }

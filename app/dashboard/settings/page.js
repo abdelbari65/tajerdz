@@ -43,7 +43,7 @@ export default function Settings() {
   );
   return (
     <form onSubmit={submit}>
-      <PageHead title="المتجر والتصميم" sub="المعلومات اللي يشوفها الزبون، والشكل ديال المتجر." />
+      <PageHead title="المتجر والتصميم" sub="المعلومات التي يراها الزبون، وشكل المتجر." />
       <div className="card">
         <CardHead icon="store" title="معلومات المتجر" />
         <div className="row">
@@ -55,9 +55,9 @@ export default function Settings() {
         <div className="hint">الرابط: <span dir="ltr">/s/{store.slug}</span></div>
       </div>
       <div className="card">
-        <CardHead icon="palette" title="التصميم" desc="اللوغو، البانر واللون الرئيسي ديال المتجر." />
+        <CardHead icon="palette" title="التصميم" desc="الشعار والبانر واللون الرئيسي للمتجر." />
         <div className="row" style={{ alignItems: "flex-start" }}>
-          <Img k="logo_url" w={80} h={80} label="اللوغو" />
+          <Img k="logo_url" w={80} h={80} label="الشعار" />
           <Img k="banner_url" w={200} h={80} label="البانر (أعلى المتجر)" />
         </div>
         <label>اللون الرئيسي</label>
@@ -68,9 +68,9 @@ export default function Settings() {
         </div>
       </div>
       <div className="card">
-        <CardHead icon="phone" title="التواصل" desc="زر واتساب أخضر يبان في المتجر." />
+        <CardHead icon="phone" title="التواصل" desc="زر واتساب أخضر يظهر في المتجر." />
         <label htmlFor="wa">رقم واتساب</label><input id="wa" dir="ltr" placeholder="0555123456" value={v.whatsapp || ""} onChange={e => set("whatsapp", e.target.value)} />
-        <a href="/dashboard/form" className="btn soft sm" style={{ marginTop: 14 }}><Icon name="orders" size={16} />إعدادات فورم الطلب صارت في صفحة "فورم الطلب"</a>
+        <a href="/dashboard/form" className="btn soft sm" style={{ marginTop: 14 }}><Icon name="orders" size={16} />إعدادات نموذج الطلب أصبحت في صفحة "نموذج الطلب"</a>
       </div>
       <SaveBar {...f} />
     </form>

@@ -48,7 +48,7 @@ export default function Designer() {
     const diff = Object.fromEntries(Object.entries(t).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(THEME_DEFAULT[k])));
     const { error } = await supabase.from("stores").update({ theme: diff, color: t.primary }).eq("id", store.id);
     setBusy(false);
-    if (error) setErr(/theme/.test(error.message || "") ? "لازم تشغّل ملف update-7.sql في Supabase أولا." : errMsg(error));
+    if (error) setErr(/theme/.test(error.message || "") ? "يجب تشغيل ملف update-7.sql في Supabase أولًا." : errMsg(error));
     else { saved.current = JSON.stringify(t); setMsg("تم نشر التصميم ✨"); reload(); setTimeout(() => setMsg(""), 3000); }
   }
   const exportJson = () => { navigator.clipboard?.writeText(JSON.stringify(t)); setMsg("تم نسخ التصميم"); setTimeout(() => setMsg(""), 2000); };
@@ -58,10 +58,10 @@ export default function Designer() {
 
   const panels = {
     presets: <>
-      <p className="dz-intro">اختار قالب بضغطة وحدة، ومن بعد عدّل كل تفصيلة كيما تحب.</p>
+      <p className="dz-intro">اختر قالبًا بضغطة واحدة، ثم عدّل كل تفصيلة كما تريد.</p>
       <h4 className="dz-sub">قوالب حسب نشاطك (ألوان + نصوص)</h4>
-      <div className="dz-niche">{NICHES.map(([name, , o]) => <button type="button" key={name} onClick={() => confirm("نطبّق قالب " + name + "؟ النصوص والألوان يتبدلو.") && merge({ muted: THEME_DEFAULT.muted, footer_text: THEME_DEFAULT.footer_text, ...o })} style={{ "--p": o.primary, "--b": o.bg, color: o.text }}><i /><span>{name}</span></button>)}</div>
-      <h4 className="dz-sub">ألوان برك</h4>
+      <div className="dz-niche">{NICHES.map(([name, , o]) => <button type="button" key={name} onClick={() => confirm("هل تطبّق قالب " + name + "؟ ستتغير النصوص والألوان.") && merge({ muted: THEME_DEFAULT.muted, footer_text: THEME_DEFAULT.footer_text, ...o })} style={{ "--p": o.primary, "--b": o.bg, color: o.text }}><i /><span>{name}</span></button>)}</div>
+      <h4 className="dz-sub">ألوان فقط</h4>
       <div className="dz-presets">{PRESETS.map(([name, o]) => {
         const on = o.primary === t.primary && o.bg === t.bg;
         return <button type="button" key={name} className={"dz-pre" + (on ? " on" : "")} onClick={() => merge({ muted: THEME_DEFAULT.muted, footer_text: THEME_DEFAULT.footer_text, ...o })}>
@@ -108,7 +108,7 @@ export default function Designer() {
       <Group title="الزوايا والظلال">
         <Range {...P} k="radius" label="استدارة البطاقات" min={0} max={32} unit="px" />
         <Range {...P} k="btn_radius" label="استدارة الأزرار" min={0} max={40} unit="px" />
-        <Seg {...P} k="shadow" label="الظلال" opts={[[0, "بلا"], [1, "خفيفة"], [2, "عميقة"]]} />
+        <Seg {...P} k="shadow" label="الظلال" opts={[[0, "بدون"], [1, "خفيفة"], [2, "عميقة"]]} />
         <Toggle {...P} k="border" label="حدود البطاقات" />
         <Seg {...P} k="density" label="المسافات" opts={[["compact", "مضغوطة"], ["normal", "عادية"], ["airy", "واسعة"]]} />
       </Group>
@@ -119,16 +119,16 @@ export default function Designer() {
       </Group>
     </>,
     lang: <>
-      <p className="dz-intro">اختار اللغة اللي يتعرض بيها المتجر للزبائن. النصوص الجاهزة (الأزرار، الفورم، التوصيل…) تتبدل وحدها. النصوص اللي كتبتها أنت بيدك تبقى كيما هي، بدلها من الخانات تاعها.</p>
+      <p className="dz-intro">اختر اللغة التي يُعرض بها المتجر للزبائن. النصوص الجاهزة (الأزرار، النموذج، التوصيل…) تتغير تلقائيًا. أما النصوص التي كتبتها بنفسك فتبقى كما هي، ويمكنك تعديلها من خاناتها.</p>
       <Group title="لغة المتجر">
         <Seg {...P} k="lang" label="اللغة الأساسية" opts={[["ar", "العربية"], ["fr", "Français"], ["en", "English"]]} />
-        <Toggle {...P} k="lang_switch" label="زر تبديل اللغة للزبون" hint="يبان فوق في المتجر، والزبون يختار العربية، الفرنسية ولا الإنجليزية" />
+        <Toggle {...P} k="lang_switch" label="زر تبديل اللغة للزبون" hint="يظهر في أعلى المتجر، ويختار الزبون العربية أو الفرنسية أو الإنجليزية" />
       </Group>
     </>,
     header: <>
       <Group title="شريط الإعلانات">
         <Toggle {...P} k="ann_show" label="إظهار شريط الإعلان" />
-        <Text {...P} k="ann_items" label="الرسائل" hint="فرّق بينهم بـ |" area />
+        <Text {...P} k="ann_items" label="الرسائل" hint="افصل بينها بـ |" area />
         <Toggle {...P} k="ann_anim" label="حركة متحركة (ماركي)" />
         {t.ann_anim && <Range {...P} k="ann_speed" label="مدة الدورة (أكبر = أبطأ)" min={8} max={60} unit="ث" />}
       </Group>
@@ -145,7 +145,7 @@ export default function Designer() {
     hero: <>
       <Toggle {...P} k="hero_show" label="إظهار الواجهة الرئيسية" hint="البانر الكبير في أعلى المتجر" />
       {t.hero_show && <>
-        <Group title="الستايل">
+        <Group title="النمط">
           <div className="dz-heros">{[["gradient", "تدرج"], ["mesh", "ألوان مدمجة"], ["solid", "لون واحد"], ["soft", "ناعم فاتح"], ["image", "صورة البانر"]].map(([v, l]) =>
             <button type="button" key={v} className={"dz-hs" + (t.hero_style === v ? " on" : "")} onClick={() => set("hero_style", v)}>
               <span style={v === "gradient" ? { background: `linear-gradient(135deg,${t.primary},#000a)` } : v === "mesh" ? { background: `radial-gradient(at 20% 20%,${t.accent},transparent 60%),${t.primary}` } : v === "solid" ? { background: t.primary } : v === "soft" ? { background: `color-mix(in srgb,${t.primary} 14%,#fff)` } : { background: store.banner_url ? `url(${store.banner_url}) center/cover` : "repeating-linear-gradient(45deg,#ddd 0 6px,#eee 6px 12px)" }} /><small>{l}</small></button>)}</div>
@@ -158,7 +158,7 @@ export default function Designer() {
           <Text {...P} k="hero_pill" label="الشارة الصغيرة" hint="{store} = اسم المتجر" />
           <Text {...P} k="hero_title" label="العنوان الكبير" ph={store.description || "أحسن المنتجات بأحسن الأسعار"} />
           <Text {...P} k="hero_sub" label="النص تحت العنوان" area />
-          <Text {...P} k="hero_btn" label="نص الزر" hint="خليه فارغ باش تخبيه" />
+          <Text {...P} k="hero_btn" label="نص الزر" hint="اتركه فارغًا لإخفائه" />
         </Group>
       </>}
       <Group title="شريط الثقة">
@@ -177,7 +177,7 @@ export default function Designer() {
         <Range {...P} k="cols_d" label="أعمدة الكمبيوتر" min={2} max={6} />
         <Range {...P} k="cols_m" label="أعمدة الهاتف" min={1} max={3} />
       </Group>
-      <Group title="ستايل البطاقة">
+      <Group title="نمط البطاقة">
         <div className="dz-cards">{[["elevated", "بارزة"], ["flat", "مسطحة"], ["minimal", "بسيطة"], ["glass", "زجاجية"]].map(([v, l]) =>
           <button type="button" key={v} className={"dz-cs" + (t.card_style === v ? " on" : "")} onClick={() => set("card_style", v)}><span className={"cs-" + v}><i /><em /><em /></span><small>{l}</small></button>)}</div>
         <Seg {...P} k="ratio" label="شكل الصورة" opts={[["1", "مربع"], ["4/5", "طولي"], ["3/4", "بورتريه"], ["4/3", "عرضي"]]} />
@@ -203,20 +203,20 @@ export default function Designer() {
       <Group title="الأقسام">
         <Toggle {...P} k="pp_mini" label="شارات التوصيل والدفع" />
         <Toggle {...P} k="pp_related" label="منتجات مشابهة تحت المنتج" />
-        <Toggle {...P} k="cart" label="سلة المشتريات" hint="الزبون يزيد عدة منتجات للسلة ويطلبهم مرة وحدة" />
+        <Toggle {...P} k="cart" label="سلة المشتريات" hint="يضيف الزبون عدة منتجات إلى السلة ويطلبها مرة واحدة" />
         <Toggle {...P} k="pp_features" label="المميزات" />
         <Toggle {...P} k="pp_reviews" label="آراء الزبائن" />
         <Toggle {...P} k="pp_faq" label="الأسئلة الشائعة" />
         <Toggle {...P} k="pp_trust" label="شريط الثقة" />
         <Toggle {...P} k="pp_buybar" label="زر الطلب العائم (الهاتف)" />
       </Group>
-      {!pid && <p className="dz-note">زيد منتج باش تشوف معاينة صفحة المنتج.</p>}
+      {!pid && <p className="dz-note">أضف منتجًا لترى معاينة صفحة المنتج.</p>}
     </>,
     footer: <>
       <Group title="الفوتر">
         <Toggle {...P} k="foot_show" label="إظهار الفوتر" />
         <Text {...P} k="foot_about" label="نبذة عن المتجر" area ph={store.description} />
-        <Text {...P} k="foot_note" label="سطر الحقوق" ph="مثلا: سجل تجاري رقم..." />
+        <Text {...P} k="foot_note" label="سطر الحقوق" ph="مثلًا: سجل تجاري رقم..." />
         <Toggle {...P} k="show_powered" label='إظهار "مصنوع بـ TajerDZ"' />
       </Group>
       <Group title="روابط التواصل">
@@ -224,21 +224,21 @@ export default function Designer() {
           <label key={k} className="dz-soc"><Icon name={ic} size={20} /><input dir="ltr" placeholder={"رابط " + l} value={t[k]} onChange={e => set(k, e.target.value)} /></label>)}
       </Group>
       <Group title="زر واتساب العائم">
-        <Toggle {...P} k="wa_float" label="إظهار الزر" hint="يظهر إذا عمّرت رقم واتساب" />
+        <Toggle {...P} k="wa_float" label="إظهار الزر" hint="يظهر إذا أدخلت رقم واتساب" />
         <Seg {...P} k="wa_side" label="المكان" opts={[["left", "يسار"], ["right", "يمين"]]} />
-        <Text {...P} k="wa_text" label="الرسالة الجاهزة" ph="السلام عليكم، حاب نسقسي..." />
+        <Text {...P} k="wa_text" label="الرسالة الجاهزة" ph="السلام عليكم، أودّ الاستفسار..." />
       </Group>
     </>,
     advanced: <>
       <Group title="CSS مخصص">
-        <p className="dz-note">للمحترفين: كل الكود هنا يتطبق على متجرك. مثلا: <code dir="ltr">.s-card h3{"{"}font-size:18px{"}"}</code></p>
+        <p className="dz-note">للمحترفين: كل الكود هنا يُطبَّق على متجرك. مثلًا: <code dir="ltr">.s-card h3{"{"}font-size:18px{"}"}</code></p>
         <textarea className="dz-code" dir="ltr" rows={10} value={t.css} onChange={e => set("css", e.target.value)} spellCheck={false} placeholder="/* your css */" />
       </Group>
-      <Group title="نسخ ونقل التصميم">
+      <Group title="نسخ التصميم ونقله">
         <div className="row"><button type="button" className="btn light" onClick={exportJson}><Icon name="copy" size={17} />نسخ كود التصميم</button><button type="button" className="btn light" onClick={importJson}><Icon name="download" size={17} />لصق تصميم</button></div>
       </Group>
       <Group title="إعادة الضبط">
-        <button type="button" className="btn light" style={{ color: "#e11d48" }} onClick={() => confirm("ترجع كل شي للتصميم الأصلي؟") && merge({ ...THEME_DEFAULT })}><Icon name="undo" size={17} />رجوع للتصميم الأصلي</button>
+        <button type="button" className="btn light" style={{ color: "#e11d48" }} onClick={() => confirm("هل تعيد كل شيء إلى التصميم الأصلي؟") && merge({ ...THEME_DEFAULT })}><Icon name="undo" size={17} />رجوع للتصميم الأصلي</button>
       </Group>
     </>,
   };
@@ -260,7 +260,7 @@ export default function Designer() {
         <div className="dz-acts">
           <button type="button" className="ib" onClick={undo} disabled={!hist.length} title="تراجع"><Icon name="undo" size={19} /></button>
           <a className="btn light" href={`/s/${store.slug}`} target="_blank" rel="noopener"><Icon name="external" size={17} /><span className="hide-m">فتح المتجر</span></a>
-          <button type="button" className={"btn dz-pub" + (dirty ? " pulse" : "")} onClick={save} disabled={busy || !dirty}><Icon name="rocket" size={18} />{busy ? "جاري النشر..." : dirty ? "نشر التغييرات" : "منشور"}</button>
+          <button type="button" className={"btn dz-pub" + (dirty ? " pulse" : "")} onClick={save} disabled={busy || !dirty}><Icon name="rocket" size={18} />{busy ? "جارٍ النشر..." : dirty ? "نشر التغييرات" : "منشور"}</button>
         </div>
       </div>
       {(msg || err) && <div className={err ? "err" : "ok dz-msg"}>{err || msg}</div>}

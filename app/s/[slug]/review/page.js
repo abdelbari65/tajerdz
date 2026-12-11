@@ -22,7 +22,7 @@ function Review() {
     setBusy(true);
     let photo = null;
     if (file) {
-      if (file.size > 5e6 || !/^image\//.test(file.type)) { setBusy(false); return setErr("الصورة كبيرة بزاف (5MB)"); }
+      if (file.size > 5e6 || !/^image\//.test(file.type)) { setBusy(false); return setErr("الصورة كبيرة جدًا (5MB)"); }
       const path = store.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + (file.type.split("/")[1] || "jpg");
       const { error } = await supabase.storage.from("reviews").upload(path, file, { contentType: file.type });
       if (!error) photo = supabase.storage.from("reviews").getPublicUrl(path).data.publicUrl;
@@ -44,7 +44,7 @@ function Review() {
         <input placeholder={tr("الولاية")} value={f.wilaya} onChange={e => set("wilaya", e.target.value)} />
         <textarea rows={4} placeholder={tr("رأيك في المنتج")} value={f.text} onChange={e => set("text", e.target.value)} />
         <label className="rvf-up"><Icon name="camera" size={20} /><span>{file ? file.name : tr("أضف صورة (اختياري)")}</span><input type="file" accept="image/*" hidden onChange={e => setFile(e.target.files?.[0] || null)} /></label>
-        <button className="btn block" style={{ background: color }} disabled={busy || !f.product}>{busy ? tr("جاري الإرسال...") : tr("أرسل رأيك")}</button>
+        <button className="btn block" style={{ background: color }} disabled={busy || !f.product}>{busy ? tr("جارٍ الإرسال...") : tr("أرسل رأيك")}</button>
         {err && <div className="err">{err}</div>}
       </form>}
     </main>

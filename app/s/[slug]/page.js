@@ -38,7 +38,7 @@ export default function Shop() {
       <main className="wrap" id="products" style={{ paddingBottom: 40 }}>
         <div className="s-bar">
           <h2>{t.products_title} {items && <small className="mute">({items.length})</small>}</h2>
-          {(items?.length > 4 || t.show_search === "always") && <div className="inp" style={{ maxWidth: 280, flex: 1 }}><Icon name="search" size={18} /><input placeholder={tr("ابحث على منتج...")} value={q} onChange={e => setQ(e.target.value)} /></div>}
+          {(items?.length > 4 || t.show_search === "always") && <div className="inp" style={{ maxWidth: 280, flex: 1 }}><Icon name="search" size={18} /><input placeholder={tr("ابحث عن منتج...")} value={q} onChange={e => setQ(e.target.value)} /></div>}
         </div>
         {cats.length > 0 && <div className="tabs s-cats" style={{ "--g": color }}>{["", ...cats].map(c => <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{c || tr("الكل")}</button>)}</div>}
         {!items ? <div className="s-skel">{[1, 2, 3, 4].map(i => <div key={i} />)}</div>

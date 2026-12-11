@@ -9,7 +9,7 @@ export default function Legal({ title, updated, sections }) {
         <div className="card" style={{ marginTop: 20, lineHeight: 1.9 }}>
           {sections.map(([h, body]) => <section key={h} style={{ marginBottom: 22 }}><h2>{h}</h2>{body.map((t, i) => <p key={i}>{t}</p>)}</section>)}
         </div>
-        <p className="mute small">هذا النص نموذج عام. ننصح بمراجعته مع مختص قانوني قبل الإطلاق التجاري.</p>
+        <p className="mute small">هذا النص نموذج عام. ننصح بمراجعته مع مختص قانوني قبل الإطلاق التجارٍ.</p>
       </main>
       <SiteFooter />
     </>

@@ -7,7 +7,7 @@ export async function POST(req) {
   const api = CARRIER_API[carrier], k = (c.sec.carriers || {})[carrier];
   if (!api || !carrierReady(carrier, k)) return Response.json({ error: "أدخل مفاتيح شركة التوصيل في صفحة التوصيل" }, { status: 400 });
   const { data: orders } = await c.sb.from("orders").select("*").eq("store_id", c.store.id).in("id", orderIds);
-  if (!orders?.length) return Response.json({ error: "الطلبيات غير موجودة" }, { status: 404 });
+  if (!orders?.length) return Response.json({ error: "الطلبات غير موجودة" }, { status: 404 });
   let results;
   try { results = await api.send(k, orders, c.store.from_wilaya); } catch (e) { return Response.json({ error: e.message || "تعذر الاتصال" }, { status: 502 }); }
   const name = carrier === "eco" ? (k.name || "Ecotrack") : api.name;

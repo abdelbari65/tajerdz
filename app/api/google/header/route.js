@@ -8,7 +8,7 @@ export async function POST(req) {
     if (!t || !/^[\w-]{20,}$/.test(sheet || "")) return Response.json({ error: "bad" }, { status: 400 });
     const H = { Authorization: "Bearer " + await accessToken(t), "Content-Type": "application/json" }, api = `https://sheets.googleapis.com/v4/spreadsheets/${sheet}`;
     const C = activeCols(cols), meta = await fetch(api + "?fields=sheets.properties", { headers: H }).then(r => r.json());
-    if (!meta.sheets) return Response.json({ error: meta.error?.message || "ما لقيناش الجدول — ربما تمسح. فصل وعاود اربط." }, { status: 400 });
+    if (!meta.sheets) return Response.json({ error: meta.error?.message || "لم نجد الجدول — ربما حُذف. افصل ثم اربط من جديد." }, { status: 400 });
     const p = meta.sheets[0].properties, gid = p.sheetId, title = p.title.replace(/'/g, "''");
     await fetch(`${api}/values/'${title}'!1:1:clear`, { method: "POST", headers: H });
     await fetch(`${api}/values/'${title}'!A1?valueInputOption=RAW`, { method: "PUT", headers: H, body: JSON.stringify({ values: [C.map(labelOf)] }) });

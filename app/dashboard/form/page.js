@@ -9,7 +9,7 @@ import { FIELDS, LOCKED, formOf, BLOCKS, FORM_PRESETS, isHalf, req } from "@/lib
 
 const COLOR_KEYS = [
   ["العناوين والنصوص", [["t_color", "عنوان الاستمارة"], ["sub_color", "النص تحت العنوان"], ["label_color", "عناوين الخانات"], ["req_color", "النجمة (إجباري)"], ["f_text", "النص العام"]]],
-  ["الخانات", [["in_bg", "خلفية الخانات"], ["in_border", "إطار الخانات"], ["in_text", "الكتابة داخل الخانات"], ["ph_color", "النص الرمادي (مثال)"], ["icon_color", "أيقونات الخانات"], ["in_focus", "لون الخانة كي يكتب"]]],
+  ["الخانات", [["in_bg", "خلفية الخانات"], ["in_border", "إطار الخانات"], ["in_text", "الكتابة داخل الخانات"], ["ph_color", "النص الرمادي (مثال)"], ["icon_color", "أيقونات الخانات"], ["in_focus", "لون الخانة عند الكتابة"]]],
   ["الاختيارات (التوصيل، العروض)", [["radio_color", "الدائرة (راديو)"], ["opt_bg", "خلفية الخيار"], ["opt_border", "إطار الخيار"], ["opt_on_bg", "خلفية الخيار المختار"], ["opt_on_border", "إطار الخيار المختار"], ["opt_on_text", "نص الخيار المختار"], ["best_bg", "شارة «الأفضل»"], ["save_color", "نص «توفر»"]]],
   ["أزرار المتغيرات (اللون، المقاس)", [["chip_bg", "خلفية الزر"], ["chip_text", "نص الزر"], ["chip_border", "إطار الزر"], ["chip_on_bg", "خلفية المختار"], ["chip_on_text", "نص المختار"], ["chip_on_border", "إطار المختار"]]],
   ["الملخص والمجموع", [["sum_bg", "خلفية الملخص"], ["sum_text", "نص الملخص"], ["total_color", "لون المجموع"], ["qty_bg", "أزرار الكمية"]]],
@@ -47,7 +47,7 @@ export default function FormBuilder() {
   useEffect(() => { if (tab === "ab") loadAb(); }, [tab]);
   const setU = (key, v) => setF(x => ({ ...x, upsell: { ...(x.upsell || {}), [key]: v } }));
   const setAB = (key, v) => setF(x => ({ ...x, ab: { ...(x.ab || {}), [key]: v } }));
-  const resetAb = async () => { if (!confirm("تمسح كل نتائج التجربة وتبدا من جديد؟")) return; await supabase.from("ab_events").delete().eq("store_id", store.id); loadAb(); };
+  const resetAb = async () => { if (!confirm("هل تحذف كل نتائج التجربة وتبدأ من جديد؟")) return; await supabase.from("ab_events").delete().eq("store_id", store.id); loadAb(); };
   useEffect(() => { supabase.from("products").select("*").eq("store_id", store.id).limit(1).then(({ data }) => setProd(data?.[0] || null)); }, []);
   useEffect(() => setK(x => x + 1), [F.default_delivery]);
   const set = (key, v) => setF(x => ({ ...x, [key]: v }));
@@ -63,14 +63,14 @@ export default function FormBuilder() {
     const fso = String(s.free_ship_over).trim() === "" ? null : Math.max(0, parseInt(s.free_ship_over) || 0);
     const { error } = await supabase.from("stores").update({ form: F, button_text: s.button_text.trim() || null, require_address: s.require_address, show_note: F.fields.note?.show !== false, free_ship_over: fso }).eq("id", store.id);
     setBusy(false);
-    if (error) setErr(/form|free_ship/.test(error.message) ? "شغّل ملف update-3.sql في Supabase أولا" : errMsg(error)); else { setMsg("تم الحفظ"); reload(); setTimeout(() => setMsg(""), 2500); }
+    if (error) setErr(/form|free_ship/.test(error.message) ? "شغّل ملف update-3.sql في Supabase أولًا" : errMsg(error)); else { setMsg("تم الحفظ"); reload(); setTimeout(() => setMsg(""), 2500); }
   }
   const sample = prod || { id: "x", name: "منتج تجريبي", price: 3500, compare_price: 4900, offers: [{ qty: 2, price: 6500, label: "2 قطع بـ 6500 دج" }], variants: [{ name: "المقاس", values: ["M", "L", "XL"] }], stock: 9 };
   const pstore = { ...store, button_text: s.button_text, require_address: s.require_address, free_ship_over: String(s.free_ship_over).trim() === "" ? null : Number(s.free_ship_over) };
 
   return (<>
-    <PageHead title="فورم الطلب" sub="تحكم في كل تفصيلة في استمارة الطلب. المعاينة على اليسار تتبدل مباشرة.">
-      <button className="btn" onClick={save} disabled={busy}><Icon name="check" size={18} />{busy ? "جاري الحفظ..." : "حفظ"}</button>
+    <PageHead title="نموذج الطلب" sub="تحكّم في كل تفصيلة في نموذج الطلب. تتغير المعاينة على اليسار مباشرة.">
+      <button className="btn" onClick={save} disabled={busy}><Icon name="check" size={18} />{busy ? "جارٍ الحفظ..." : "حفظ"}</button>
     </PageHead>
     {msg && <div className="ok" style={{ marginBottom: 10 }}>{msg}</div>}{err && <div className="err" style={{ marginBottom: 10 }}>{err}</div>}
     <div className="fb">
@@ -78,7 +78,7 @@ export default function FormBuilder() {
         <div className="seg">{TABS.map(([t, n, ic]) => <button key={t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}><Icon name={ic} size={17} />{n}</button>)}</div>
 
         {tab === "fields" && <div className="card">
-          <CardHead icon="edit" title="الخانات والترتيب" desc="رتّب الخانات بالأسهم، أظهر أو خبّي، خليها إجبارية، نص عرض أو كامل، وبدّل عنوانها ومثالها. وتقدر تزيد خانات خاصة بيك." />
+          <CardHead icon="edit" title="الخانات والترتيب" desc="رتّب الخانات بالأسهم، وأظهرها أو أخفها، واجعلها إجبارية، بنصف عرض أو كامل، وغيّر عنوانها ومثالها. ويمكنك إضافة خانات خاصة بك." />
           {F.order.concat(F.custom.map(c => c.id).filter(id => !F.order.includes(id))).map((fk, i, arr) => {
             const cu = F.custom.find(c => c.id === fk), blk = BLOCKS[fk], locked = LOCKED.includes(fk);
             const on = cu ? true : blk ? (fk === "delivery" ? F.show_delivery : fk === "qty" ? F.show_qty : F.coupons) : locked || (fk === "phone2" ? !!F.fields.phone2?.show : F.fields[fk]?.show !== false);
@@ -107,7 +107,7 @@ export default function FormBuilder() {
               </div>)}
             </div>;
           })}
-          <button type="button" className="fe-add" onClick={addCustom}><Icon name="plus" size={18} />زيد خانة خاصة (مقاس، لون، تاريخ التوصيل...)</button>
+          <button type="button" className="fe-add" onClick={addCustom}><Icon name="plus" size={18} />أضف خانة خاصة (مقاس، لون، تاريخ التوصيل...)</button>
           <div style={{ height: 14 }} />
           {F.show_delivery && <div className="row" style={{ margin: "6px 0 10px" }}><span className="small mute">التوصيل الافتراضي:</span>
             {[["home", "للمنزل"], ["desk", "للمكتب"]].map(([v, t]) => <button key={v} className={"chip" + (F.default_delivery === v ? " on" : "")} onClick={() => set("default_delivery", v)}>{t}</button>)}
@@ -118,7 +118,7 @@ export default function FormBuilder() {
         </div>}
 
         {tab === "style" && <div className="card">
-          <CardHead icon="brush" title="شكل الاستمارة" desc="اختار ستايل جاهز ومن بعد عدّل كل تفصيلة." />
+          <CardHead icon="brush" title="شكل الاستمارة" desc="اختر نمطًا جاهزًا ثم عدّل كل تفصيلة." />
           <div className="fe-pre">{FORM_PRESETS.map(([n, o]) => <button type="button" key={n} onClick={() => setF(x => ({ ...x, layout: "card", in_bg: "", t_color: "", f_text: "", accent: "", btn_text_color: "#ffffff", ...o }))}>
             <span style={{ background: o.f_bg || "#fff", border: `${Math.max(1, o.f_bw)}px solid ${o.f_border || "#6c47ff"}`, borderRadius: Math.min(o.f_radius, 16) }}>
               <i style={{ borderRadius: Math.min(o.in_radius, 10), background: o.in_style === "filled" ? (o.in_bg || "#eef0f6") : "transparent", border: o.in_style === "line" ? 0 : "1px solid #d5d8e3", borderBottom: "1px solid #c5c8d6" }} />
@@ -130,7 +130,7 @@ export default function FormBuilder() {
           <Rg F={F} k="f_bw" label="سُمك الإطار" min={0} max={6} unit="px" set={set} />
           <Rg F={F} k="f_radius" label="استدارة الإطار" min={0} max={40} unit="px" set={set} />
           <Rg F={F} k="f_pad" label="المسافة الداخلية" min={8} max={40} unit="px" set={set} />
-          <Sg F={F} k="f_shadow" label="الظل" opts={[[0, "بلا"], [1, "خفيف"], [2, "عميق"]]} set={set} />
+          <Sg F={F} k="f_shadow" label="الظل" opts={[[0, "بدون"], [1, "خفيف"], [2, "عميق"]]} set={set} />
           <h4 className="fe-h">الخانات</h4>
           <Sg F={F} k="in_style" label="شكل الخانات" opts={[["outline", "بإطار"], ["filled", "ممتلئة"], ["line", "خط تحتي"]]} set={set} />
           <Sg F={F} k="in_size" label="الحجم" opts={[["sm", "صغيرة"], ["md", "عادية"], ["lg", "كبيرة"]]} set={set} />
@@ -146,8 +146,8 @@ export default function FormBuilder() {
         </div>}
 
         {tab === "colors" && <div className="card">
-          <CardHead icon="palette" title="ألوان الاستمارة" desc="كل جزء بلونو. خلي الخانة فارغة باش ياخذ اللون التلقائي (لون المتجر)." />
-          <div className="row" style={{ marginBottom: 6 }}><button type="button" className="btn light sm" onClick={() => setF(x => { const n = { ...x }; COLOR_KEYS.flatMap(g => g[1]).forEach(([k]) => delete n[k]); return n; })}><Icon name="undo" size={15} />رجّع كل الألوان للتلقائي</button></div>
+          <CardHead icon="palette" title="ألوان الاستمارة" desc="لكل جزء لونه. اترك الخانة فارغة ليأخذ اللون الافتراضي (لون المتجر)." />
+          <div className="row" style={{ marginBottom: 6 }}><button type="button" className="btn light sm" onClick={() => setF(x => { const n = { ...x }; COLOR_KEYS.flatMap(g => g[1]).forEach(([k]) => delete n[k]); return n; })}><Icon name="undo" size={15} />أعد كل الألوان إلى الافتراضي</button></div>
           {COLOR_KEYS.map(([g, ks]) => <div key={g}><h4 className="fe-h">{g}</h4><div className="dz-cgrid">{ks.map(([k, l]) => <Cl key={k} F={F} k={k} label={l} set={set} />)}</div></div>)}
         </div>}
 
@@ -164,94 +164,94 @@ export default function FormBuilder() {
           <div className="row">{ANIMS.map(([v, t]) => <button key={v} className={"chip" + (F.btn_anim === v ? " on" : "")} onClick={() => set("btn_anim", v)}>{t}</button>)}</div>
           <Toggle on={F.btn_icon} set={v => set("btn_icon", v)} title="أيقونة داخل الزر" />
           {F.btn_icon && <div className="row" style={{ marginBottom: 8 }}>{["bag", "check", "truck", "cash", "zap", "gift", "whatsapp", "rocket"].map(ic => <button type="button" key={ic} className={"fe-ic" + (F.btn_ic === ic ? " on" : "")} onClick={() => set("btn_ic", ic)}><Icon name={ic} size={17} /></button>)}</div>}
-          <label>سطر صغير تحت نص الزر</label><input placeholder="مثلا: الدفع عند الاستلام" value={F.btn_sub} onChange={e => set("btn_sub", e.target.value)} />
+          <label>سطر صغير تحت نص الزر</label><input placeholder="مثلًا: الدفع عند الاستلام" value={F.btn_sub} onChange={e => set("btn_sub", e.target.value)} />
           <Toggle on={F.btn_price} set={v => set("btn_price", v)} title="إظهار المجموع داخل الزر" desc="مثال: تأكيد الطلب — 4500 دج" />
           <Toggle on={F.btn_grad} set={v => set("btn_grad", v)} title="زر بتدرج لوني" />
           <div className="dz-cgrid" style={{ margin: "8px 0" }}><Cl F={F} k="btn_text_color" label="لون نص الزر" set={set} /></div>
           <Sg F={F} k="btn_size" label="حجم الزر" opts={[["sm", "صغير"], ["md", "عادي"], ["lg", "كبير"]]} set={set} />
           <Rg F={F} k="btn_radius" label="استدارة الزر" min={0} max={40} unit="px" set={set} />
-          <label>شارة فوق العنوان</label><input placeholder="مثلا: 🔥 عرض لمدة محدودة" value={F.badge} onChange={e => set("badge", e.target.value)} />
+          <label>شارة فوق العنوان</label><input placeholder="مثلًا: 🔥 عرض لمدة محدودة" value={F.badge} onChange={e => set("badge", e.target.value)} />
           {F.badge && <div className="dz-cgrid" style={{ marginTop: 8 }}><Cl F={F} k="badge_color" label="لون الشارة" set={set} /></div>}
-          <Toggle on={F.sticky} set={v => set("sticky", v)} title="زر طلب ثابت أسفل الشاشة" desc="يبقى ظاهر في التليفون وقت الزبون يقرا" />
+          <Toggle on={F.sticky} set={v => set("sticky", v)} title="زر طلب ثابت أسفل الشاشة" desc="يبقى ظاهرًا على الهاتف أثناء القراءة" />
           {F.sticky && <input placeholder="نص الزر الثابت (اختياري)" value={F.sticky_text} onChange={e => set("sticky_text", e.target.value)} />}
         </div>}
 
         {tab === "boost" && <div className="card">
-          <CardHead icon="zap" title="أدوات زيادة المبيعات" desc="أدوات تشجع الزبون يكمل الطلب." />
+          <CardHead icon="zap" title="أدوات زيادة المبيعات" desc="أدوات تشجع الزبون على إكمال الطلب." />
           <Toggle on={F.timer} set={v => set("timer", v)} title="عداد تنازلي للعرض" />
           {F.timer && <div className="row" style={{ flexWrap: "nowrap", marginBottom: 8 }}><input value={F.timer_text} onChange={e => set("timer_text", e.target.value)} /><input type="number" min={1} max={1440} style={{ width: 110 }} value={F.timer_minutes} onChange={e => set("timer_minutes", e.target.value)} /><span className="small mute">دقيقة</span></div>}
-          <Toggle on={F.stock_bar} set={v => set("stock_bar", v)} title="شريط الكمية المحدودة" desc="يستعمل المخزون الحقيقي إذا حددته في المنتج" />
+          <Toggle on={F.stock_bar} set={v => set("stock_bar", v)} title="شريط الكمية المحدودة" desc="يستخدم المخزون الحقيقي إذا حددته في المنتج" />
           {F.stock_bar && <input value={F.stock_text} onChange={e => set("stock_text", e.target.value)} />}
-          <Toggle on={F.live_viewers} set={v => set("live_viewers", v)} title="عدد المشاهدين الآن" desc="رقم تقريبي يبين اهتمام الزبائن" />
+          <Toggle on={F.live_viewers} set={v => set("live_viewers", v)} title="عدد المشاهدين الآن" desc="رقم تقريبي يُظهر اهتمام الزبائن" />
           <Toggle on={F.trust} set={v => set("trust", v)} title="شارات الثقة تحت الزر" />
           {F.trust && [0, 1, 2].map(i => <input key={i} style={{ marginBottom: 6 }} value={F.trust_items[i] || ""} onChange={e => { const t = [...F.trust_items]; t[i] = e.target.value; set("trust_items", t); }} />)}
           <label>توصيل مجاني ابتداء من (دج)</label>
           <input type="number" min={0} placeholder="فارغ = بدون توصيل مجاني" value={s.free_ship_over} onChange={e => setS(x => ({ ...x, free_ship_over: e.target.value }))} />
-          <div className="hint">مثال: 8000 — كل طلبية فوق هذا المبلغ توصيلها مجاني.</div>
+          <div className="hint">مثال: 8000 — كل طلب يتجاوز هذا المبلغ يكون توصيله مجانيًا.</div>
         </div>}
 
 
         {tab === "upsell" && <div className="card">
-          <CardHead icon="gift" title="البيع الإضافي بعد الطلب" desc="كي يكمل الزبون الطلب، يبانلو منتج ثاني بسعر خاص. بضغطة وحدة يتزاد لنفس الطلبية، بلا مصاريف توصيل زايدة." />
-          <Toggle on={F.upsell?.on} set={v => setU("on", v)} title="تفعيل العرض الإضافي" desc="يبان في صفحة الشكر لمدة 10 دقائق" />
+          <CardHead icon="gift" title="البيع الإضافي بعد الطلب" desc="عندما يكمل الزبون الطلب، يظهر له منتج آخر بسعر خاص. بضغطة واحدة يُضاف إلى الطلب نفسه، دون مصاريف توصيل إضافية." />
+          <Toggle on={F.upsell?.on} set={v => setU("on", v)} title="تفعيل العرض الإضافي" desc="يظهر في صفحة الشكر لمدة 10 دقائق" />
           {F.upsell?.on && <>
-            <label>المنتج اللي تقترحو</label>
+            <label>المنتج الذي تقترحه</label>
             <div className="ups-pick">{prods.map(x => <button type="button" key={x.id} className={F.upsell?.product === x.id ? "on" : ""} onClick={() => setU("product", x.id)}>
               {x.image_url ? <img src={x.image_url} alt="" /> : <span><Icon name="bag" size={22} /></span>}<b>{x.name}</b><small>{x.price} دج</small></button>)}</div>
-            {!prods.length && <p className="small mute">زيد منتجات أولا.</p>}
+            {!prods.length && <p className="small mute">أضف منتجات أولًا.</p>}
             <label>السعر الخاص (دج)</label><input type="number" min={0} placeholder="فارغ = السعر العادي" value={F.upsell?.price ?? ""} onChange={e => setU("price", e.target.value)} />
-            <div className="hint">نصيحة: دير تخفيض بين 20% و 40% باش الزبون ما يترددش.</div>
-            <label>العنوان</label><input placeholder="عرض خاص غير ليك!" value={F.upsell?.title || ""} onChange={e => setU("title", e.target.value)} />
-            <label>الوصف</label><input placeholder="زيدو لطلبيتك بسعر خاص..." value={F.upsell?.text || ""} onChange={e => setU("text", e.target.value)} />
-            <label>نص الزر</label><input placeholder="إيه، زيدو لطلبيتي" value={F.upsell?.btn || ""} onChange={e => setU("btn", e.target.value)} />
-            <p className="small mute" style={{ marginTop: 10 }}>⚠️ يخدم بعد ما تشغّل ملف update-8.sql في Supabase.</p>
+            <div className="hint">نصيحة: اجعل التخفيض بين 20% و40% حتى لا يتردد الزبون.</div>
+            <label>العنوان</label><input placeholder="عرض خاص لك وحدك!" value={F.upsell?.title || ""} onChange={e => setU("title", e.target.value)} />
+            <label>الوصف</label><input placeholder="أضفه إلى طلبك بسعر خاص..." value={F.upsell?.text || ""} onChange={e => setU("text", e.target.value)} />
+            <label>نص الزر</label><input placeholder="نعم، أضفه إلى طلبي" value={F.upsell?.btn || ""} onChange={e => setU("btn", e.target.value)} />
+            <p className="small mute" style={{ marginTop: 10 }}>⚠️ يعمل بعد تشغيل ملف update-8.sql في Supabase.</p>
           </>}
         </div>}
 
         {tab === "ab" && <div className="card">
-          <CardHead icon="chart" title="تجربة A/B" desc="نص الزوار يشوفو النسخة A (الأصلية) والنص الآخر النسخة B. النظام يحسب أي وحدة تجيب طلبيات أكثر." />
+          <CardHead icon="chart" title="تجربة A/B" desc="يرى نصف الزوار النسخة A (الأصلية) والنصف الآخر النسخة B. ويحسب النظام أيهما تجلب طلبات أكثر." />
           <Toggle on={F.ab?.on} set={v => setAB("on", v)} title="تشغيل التجربة" />
-          <h4 className="fe-h">النسخة B — بدّل اللي تحب تجربو</h4>
+          <h4 className="fe-h">النسخة B — غيّر ما تريد تجربته</h4>
           <label>عنوان الاستمارة</label><input placeholder={F.title} value={F.ab?.title || ""} onChange={e => setAB("title", e.target.value)} />
           <label>نص الزر</label><input placeholder={s.button_text || "تأكيد الطلب"} value={F.ab?.btn_text || ""} onChange={e => setAB("btn_text", e.target.value)} />
-          <label>الشارة فوق العنوان</label><input placeholder="مثلا: 🔥 آخر القطع" value={F.ab?.badge || ""} onChange={e => setAB("badge", e.target.value)} />
+          <label>الشارة فوق العنوان</label><input placeholder="مثلًا: 🔥 آخر القطع" value={F.ab?.badge || ""} onChange={e => setAB("badge", e.target.value)} />
           <label>لون الزر</label>
           <div className="row">{PRESET.map(c => <button key={c} className="sw" style={{ background: c, outline: F.ab?.btn_color === c ? "3px solid var(--ink)" : "" }} onClick={() => setAB("btn_color", c)} aria-label={c} />)}{F.ab?.btn_color && <button className="btn light sm" onClick={() => setAB("btn_color", "")}>نفس A</button>}</div>
           <label>حركة الزر</label>
           <div className="row">{ANIMS.map(([v, t]) => <button key={v} className={"chip" + (F.ab?.btn_anim === v ? " on" : "")} onClick={() => setAB("btn_anim", v)}>{t}</button>)}</div>
           <div className="row" style={{ margin: "12px 0" }}><span className="small mute">المعاينة:</span>{["A", "B"].map(v => <button key={v} className={"chip" + (abPrev === v ? " on" : "")} onClick={() => setAbPrev(v)}>النسخة {v}</button>)}</div>
           <h4 className="fe-h">النتائج</h4>
-          {abS?.err ? <p className="small mute">شغّل ملف update-8.sql في Supabase باش تبان النتائج.</p> : abS && <div className="ab-res">{["A", "B"].map(v => {
+          {abS?.err ? <p className="small mute">شغّل ملف update-8.sql في Supabase لتظهر النتائج.</p> : abS && <div className="ab-res">{["A", "B"].map(v => {
             const [vw, od] = abS[v], cr = vw ? od * 100 / vw : 0, other = abS[v === "A" ? "B" : "A"], ocr = other[0] ? other[1] * 100 / other[0] : 0;
             const win = vw >= 30 && other[0] >= 30 && cr > ocr;
             return <div key={v} className={"ab-c2" + (win ? " win" : "")}><div className="row between"><b>النسخة {v}</b>{win && <span className="pill p-new">🏆 الرابحة</span>}</div>
-              <div className="ab-n"><span><small>زيارات</small><b>{vw}</b></span><span><small>طلبيات</small><b>{od}</b></span><span><small>نسبة التحويل</small><b>{cr.toFixed(1)}%</b></span></div>
+              <div className="ab-n"><span><small>زيارات</small><b>{vw}</b></span><span><small>طلبات</small><b>{od}</b></span><span><small>نسبة التحويل</small><b>{cr.toFixed(1)}%</b></span></div>
               <div className="bar"><i style={{ width: Math.min(100, cr * 5) + "%" }} /></div></div>;
           })}</div>}
-          {abS && !abS.err && <p className="small mute">النتيجة تولّي موثوقة بعد 30 زيارة على الأقل لكل نسخة. <button className="btn light sm" onClick={resetAb}>مسح النتائج</button></p>}
+          {abS && !abS.err && <p className="small mute">تصبح النتيجة موثوقة بعد 30 زيارة على الأقل لكل نسخة. <button className="btn light sm" onClick={resetAb}>مسح النتائج</button></p>}
         </div>}
         {tab === "thanks" && <div className="card">
-          <CardHead icon="check" title="صفحة الشكر" desc="تقدر تستعمل {name} لاسم الزبون و {phone} لرقمه." />
+          <CardHead icon="check" title="صفحة الشكر" desc="يمكنك استخدام {name} لاسم الزبون و {phone} لرقمه." />
           <label>العنوان</label><input value={F.thanks_title} onChange={e => set("thanks_title", e.target.value)} />
           <label>الرسالة</label><textarea rows={3} value={F.thanks_text} onChange={e => set("thanks_text", e.target.value)} />
           <label>نص زر الرجوع</label><input value={F.thanks_btn} onChange={e => set("thanks_btn", e.target.value)} />
           <Toggle on={F.thanks_summary !== false} set={v => set("thanks_summary", v)} title="إظهار ملخص الطلب" />
           <h4 className="fe-h">رسائل الواتساب للزبون</h4>
-          <p className="small mute">تخرجلك هاذ الرسائل جاهزة في صفحة الطلبيات بضغطة وحدة. الكلمات: {"{name} {product} {qty} {total} {wilaya} {commune} {tracking} {store}"}</p>
+          <p className="small mute">تظهر لك هذه الرسائل جاهزة في صفحة الطلبات بضغطة واحدة. الكلمات: {"{name} {product} {qty} {total} {wilaya} {commune} {tracking} {store}"}</p>
           <label>رسالة تأكيد الطلب</label><textarea rows={6} value={F.wa_confirm} onChange={e => set("wa_confirm", e.target.value)} />
           <label>رسالة الشحن</label><textarea rows={4} value={F.wa_ship} onChange={e => set("wa_ship", e.target.value)} />
           <h4 className="fe-h">رسائل الخطأ</h4>
-          <label>إذا الاسم غالط</label><input placeholder="اكتب اسمك الكامل" value={F.err_name} onChange={e => set("err_name", e.target.value)} />
-          <label>إذا الرقم غالط</label><input placeholder="رقم الهاتف غير صحيح (مثال: 0555123456)" value={F.err_phone} onChange={e => set("err_phone", e.target.value)} />
-          <Toggle on={F.thanks_whatsapp} set={v => set("thanks_whatsapp", v)} title="تحويل الزبون لواتساب بعد الطلب" desc={store.whatsapp ? "يبعثلك رسالة فيها تفاصيل الطلب" : "حط رقم واتساب في إعدادات المتجر أولا"} />
+          <label>إذا كان الاسم خاطئًا</label><input placeholder="اكتب اسمك الكامل" value={F.err_name} onChange={e => set("err_name", e.target.value)} />
+          <label>إذا كان الرقم خاطئًا</label><input placeholder="رقم الهاتف غير صحيح (مثال: 0555123456)" value={F.err_phone} onChange={e => set("err_phone", e.target.value)} />
+          <Toggle on={F.thanks_whatsapp} set={v => set("thanks_whatsapp", v)} title="تحويل الزبون إلى واتساب بعد الطلب" desc={store.whatsapp ? "يرسل لك رسالة فيها تفاصيل الطلب" : "ضع رقم واتساب في إعدادات المتجر أولًا"} />
         </div>}
 
         {tab === "rules" && <div className="card">
-          <CardHead icon="shield" title="قواعد الحماية" desc="تمنع الطلبيات الوهمية قبل ما توصلك." />
-          <Toggle on={F.name_letters} set={v => set("name_letters", v)} title="رفض الأسماء اللي فيها أرقام" />
+          <CardHead icon="shield" title="قواعد الحماية" desc="تمنع الطلبات الوهمية قبل أن تصلك." />
+          <Toggle on={F.name_letters} set={v => set("name_letters", v)} title="رفض الأسماء التي تحتوي على أرقام" />
           <Toggle on={F.phone_strict} set={v => set("phone_strict", v)} title="رفض الأرقام المزيفة" desc="مثل 0555555555 أو 0700000000" />
-          <Toggle on={F.abandoned} set={v => set("abandoned", v)} title="حفظ السلات المتروكة" desc="إذا كتب الزبون رقمه وما كملش الطلب، يبانلك باش تعاود تتصل بيه" />
-          <p className="small mute">الحد اليومي لكل رقم والقائمة السوداء تلقاهم في صفحة "الحماية".</p>
+          <Toggle on={F.abandoned} set={v => set("abandoned", v)} title="حفظ السلات المتروكة" desc="إذا كتب الزبون رقمه ولم يُكمل الطلب، يظهر لك هنا لتتصل به مجددًا" />
+          <p className="small mute">تجد الحد اليومي لكل رقم والقائمة السوداء في صفحة "الحماية".</p>
         </div>}
       </div>
 

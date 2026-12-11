@@ -1,7 +1,7 @@
 import "./globals.css";
 export const metadata = {
   title: { default: "TajerDZ — أنشئ متجرك الإلكتروني في الجزائر", template: "%s | TajerDZ" },
-  description: "منصة جزائرية لإنشاء متجر إلكتروني بالدفع عند الاستلام: منتجات، طلبيات، توصيل لـ 58 ولاية، بيكسل فيسبوك وتيك توك.",
+  description: "منصة جزائرية لإنشاء متجر إلكتروني بالدفع عند الاستلام: منتجات، وطلبات، وتوصيل إلى 58 ولاية، وبيكسل فيسبوك وتيك توك.",
 };
 export const viewport = { themeColor: "var(--g)" };
 export default function RootLayout({ children }) {

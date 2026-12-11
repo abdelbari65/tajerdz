@@ -22,7 +22,7 @@ function SheetCols({ store, v, reload, onMsg, onErr }) {
     if (error) { setBusy(false); onErr(errMsg(error)); return; }
     const r = await fetch("/api/google/header", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: v.g_token, sheet: v.g_sheet, cols: form.sheet_cols, color }) }).then(x => x.json()).catch(() => ({ error: "خطأ في الاتصال" }));
     setBusy(false); reload();
-    if (r.error) onErr(r.error); else onMsg("✅ تم! عناوين الجدول تبدلت، والطلبيات الجديدة تتسجل بالترتيب الجديد.");
+    if (r.error) onErr(r.error); else onMsg("✅ تم! تغيّرت عناوين الجدول، وستُسجَّل الطلبات الجديدة بالترتيب الجديد.");
   }
   return <div className="sc">
     <div className="sc-prev"><div className="sc-grid" style={{ gridTemplateColumns: `28px repeat(${on.length}, minmax(90px,auto))` }}>
@@ -30,7 +30,7 @@ function SheetCols({ store, v, reload, onMsg, onErr }) {
       <span className="sc-n">1</span>{on.map(c => <b key={c.k} style={{ background: color }}>{labelOf(c)}</b>)}
       <span className="sc-n">2</span>{on.map(c => <span key={c.k}>{String(SAMPLE[c.k] ?? "")}</span>)}
     </div></div>
-    <div className="sc-tools"><span className="small mute">{on.length} عمود ظاهر · اسحب ولا استعمل الأسهم باش ترتب</span>
+    <div className="sc-tools"><span className="small mute">{on.length} عمود ظاهر · اسحب أو استخدم الأسهم للترتيب</span>
       <label className="sc-color">لون العناوين<input type="color" value={color} onChange={e => setColor(e.target.value)} /></label></div>
     <div className="sc-list">{cols.map((c, i) => <div key={c.k} className={"sc-row" + (c.on ? "" : " off") + (drag === i ? " drag" : "")} draggable onDragStart={() => setDrag(i)} onDragOver={e => e.preventDefault()} onDrop={() => drop(i)}>
       <span className="sc-h" title="اسحب">⋮⋮</span>
@@ -40,10 +40,10 @@ function SheetCols({ store, v, reload, onMsg, onErr }) {
         : <label className="tg sm" style={{ margin: 0 }}><input type="checkbox" checked={c.on} onChange={e => upd(i, { on: e.target.checked })} /><i /></label>}
     </div>)}</div>
     <div className="row" style={{ marginTop: 10 }}>
-      <button className="btn" onClick={save} disabled={busy}><Icon name="check" size={17} />{busy ? "جاري التطبيق على الجدول..." : "حفظ وتطبيق على الجدول"}</button>
+      <button className="btn" onClick={save} disabled={busy}><Icon name="check" size={17} />{busy ? "جارٍ التطبيق على الجدول..." : "حفظ وتطبيق على الجدول"}</button>
       <button className="btn light" onClick={() => { setCols(colsOf([])); setColor("#6c47ff"); }}><Icon name="undo" size={17} />الترتيب الأصلي</button>
     </div>
-    <p className="small mute" style={{ marginTop: 8 }}>💡 «رقم الطلب» يبقى دايما ظاهر باش الحالة تتحدث وحدها. الأسطر القديمة تبقى كيما راهي؛ التغيير يطبق على الطلبيات الجديدة.</p>
+    <p className="small mute" style={{ marginTop: 8 }}>💡 «رقم الطلب» يبقى ظاهرًا دائمًا لتتحدّث الحالة تلقائيًا. تبقى الأسطر القديمة كما هي؛ ويُطبَّق التغيير على الطلبات الجديدة.</p>
   </div>;
 }
 
@@ -89,8 +89,8 @@ export default function Integrations() {
           const d = JSON.parse(atob(h.slice(4).replace(/-/g, "+").replace(/_/g, "/")));
           if (d.store !== store.id) throw 0;
           const { error } = await supabase.from("store_secrets").upsert({ store_id: store.id, g_token: d.t, g_sheet: d.s, g_email: d.e || null, updated_at: new Date().toISOString() });
-          if (error) setErr(/column|schema/.test(error.message) ? "شغّل ملف update-9.sql في Supabase أولا" : errMsg(error)); else setMsg("🎉 تم ربط Google Sheets! الجدول تنشأ في حسابك، وكل طلبية جديدة تتزاد فيه وحدها.");
-        } catch { setErr("ما قدرناش نكملو الربط، عاود جرب"); }
+          if (error) setErr(/column|schema/.test(error.message) ? "شغّل ملف update-9.sql في Supabase أولًا" : errMsg(error)); else setMsg("🎉 تم ربط Google Sheets! أُنشئ الجدول في حسابك، وسيُضاف إليه كل طلب جديد تلقائيًا.");
+        } catch { setErr("تعذّر إكمال الربط، أعد المحاولة"); }
       } else if (h.startsWith("#gs_err=")) { history.replaceState(null, "", location.pathname); setErr(decodeURIComponent(h.slice(8))); }
       await loadSec();
       const { data } = await supabase.rpc("tg_bot_name"); setTgBot(data || null);
@@ -102,15 +102,15 @@ export default function Integrations() {
     setErr(""); setMsg("");
     const code = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
     const { error } = await supabase.from("store_secrets").upsert({ store_id: store.id, tg_link: code, tg_link_at: new Date().toISOString() });
-    if (error) { setErr(/column|schema/.test(error.message) ? "شغّل ملف update-9.sql في Supabase أولا" : errMsg(error)); return; }
+    if (error) { setErr(/column|schema/.test(error.message) ? "شغّل ملف update-9.sql في Supabase أولًا" : errMsg(error)); return; }
     window.open(`https://t.me/${tgBot}?start=${code}`, "_blank");
     setTgWait(true);
     for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 3000));
       const d = await loadSec();
-      if (d?.tg_chat && !d.tg_link) { setTgWait(false); setMsg("🎉 تم ربط تيليغرام! كل طلبية جديدة توصلك فورا."); return; }
+      if (d?.tg_chat && !d.tg_link) { setTgWait(false); setMsg("🎉 تم ربط تيليغرام! سيصلك كل طلب جديد فورًا."); return; }
     }
-    setTgWait(false); setErr("ما وصلناش التأكيد. تأكد بلي ضغطت Start في تيليغرام، وعاود جرب.");
+    setTgWait(false); setErr("لم يصلنا التأكيد. تأكد من أنك ضغطت Start في تيليغرام، وأعد المحاولة.");
   }
   const set = (k, x) => setV(o => ({ ...o, [k]: x }));
   const t = k => (v[k] || "").trim() || null;
@@ -118,97 +118,97 @@ export default function Integrations() {
   async function tgDetect() {
     setErr(""); setMsg("");
     const tok = (v.tg_token || "").trim();
-    if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(tok)) { setErr("حط توكن البوت الصحيح أولا"); return; }
+    if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(tok)) { setErr("ضع توكن البوت الصحيح أولًا"); return; }
     setTgBusy(true);
     try {
       const r = await fetch(`https://api.telegram.org/bot${tok}/getUpdates`).then(x => x.json());
-      if (!r.ok) { setErr("التوكن غالط — عاود انسخو من BotFather"); return; }
+      if (!r.ok) { setErr("التوكن خاطئ — انسخه مجددًا من BotFather"); return; }
       const m = [...(r.result || [])].reverse().map(u => u.message || u.my_chat_member || u.channel_post).find(x => x?.chat?.id);
-      if (!m) { setErr("ما لقيناش رسالة. افتح البوت تاعك في تيليغرام، اضغط Start واكتب أي حاجة، ومن بعد عاود اضغط هنا."); return; }
+      if (!m) { setErr("لم نجد أي رسالة. افتح البوت الخاص بك في تيليغرام، واضغط Start واكتب أي شيء، ثم اضغط هنا مجددًا."); return; }
       set("tg_chat", String(m.chat.id)); setMsg("تم الربط مع " + (m.chat.first_name || m.chat.title || "حسابك") + " ✓ — اضغط حفظ");
-    } catch { setErr("ما قدرناش نتصلو بتيليغرام، عاود جرب"); } finally { setTgBusy(false); }
+    } catch { setErr("تعذّر الاتصال بتيليغرام، أعد المحاولة"); } finally { setTgBusy(false); }
   }
   async function save() {
     setBusy(true); setErr(""); setMsg("");
-    if (t("sheets_url") && !/^https:\/\/script\.google\.com\//.test(t("sheets_url"))) { setBusy(false); setErr("رابط Google Sheets لازم يبدا بـ https://script.google.com/"); return; }
+    if (t("sheets_url") && !/^https:\/\/script\.google\.com\//.test(t("sheets_url"))) { setBusy(false); setErr("يجب أن يبدأ رابط Google Sheets بـ https://script.google.com/"); return; }
     if (t("tg_token") && !/^[0-9]+:[A-Za-z0-9_-]+$/.test(t("tg_token"))) { setBusy(false); setErr("توكن تيليغرام غير صحيح"); return; }
     const row = { store_id: store.id, sheets_url: t("sheets_url"), tg_token: t("tg_token"), tg_chat: t("tg_chat"), tg_status: !!v.tg_status,
       fb_capi_token: t("fb_capi_token"), fb_test_code: t("fb_test_code"), tt_token: t("tt_token"), tt_test_code: t("tt_test_code"), updated_at: new Date().toISOString() };
     const { error } = await supabase.from("store_secrets").upsert(row);
     setBusy(false);
-    if (error) setErr(/column|schema/.test(error.message) ? "شغّل ملف update-4.sql في Supabase أولا" : errMsg(error)); else { setMsg("تم الحفظ"); setTimeout(() => setMsg(""), 2500); }
+    if (error) setErr(/column|schema/.test(error.message) ? "شغّل ملف update-4.sql في Supabase أولًا" : errMsg(error)); else { setMsg("تم الحفظ"); setTimeout(() => setMsg(""), 2500); }
   }
   async function test() {
     setMsg(""); setErr(""); await save();
     const { data, error } = await supabase.rpc("test_hooks");
-    if (error) setErr(errMsg(error)); else if (data !== "ok") setErr(data); else setMsg("✅ تبعثت آخر طلبية كتجربة. شوف الجدول والتيليغرام تاعك (ممكن تاخذ 5 ثواني).");
+    if (error) setErr(errMsg(error)); else if (data !== "ok") setErr(data); else setMsg("✅ أُرسل آخر طلب كتجربة. تحقّق من الجدول وتيليغرام (قد يستغرق 5 ثوانٍ).");
   }
   const copy = () => { navigator.clipboard.writeText(SCRIPT); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   return (<>
-    <PageHead title="الربط والتكاملات" sub="اربط متجرك مع Google Sheets وتيليغرام وAPI فيسبوك وتيك توك. المفاتيح تبقى سرية في قاعدة البيانات وما تبانش للزبائن.">
+    <PageHead title="الربط والتكاملات" sub="اربط متجرك مع Google Sheets وتيليغرام وAPI فيسبوك وتيك توك. تبقى المفاتيح سرية في قاعدة البيانات ولا تظهر للزبائن.">
       <button className="btn light" onClick={test}><Icon name="zap" size={18} />تجربة</button>
       <button className="btn" onClick={save} disabled={busy}><Icon name="check" size={18} />{busy ? "..." : "حفظ"}</button>
     </PageHead>
     {msg && <div className="ok" style={{ marginBottom: 12 }}>{msg}</div>}{err && <div className="err" style={{ marginBottom: 12 }}>{err}</div>}
 
     <div className="integ-grid">
-      <Card icon="layers" color="linear-gradient(135deg,#0f9d58,#34d399)" title="Google Sheets" desc="كل طلبية جديدة تتزاد سطر في جدول Google، والحالة تتبدل وحدها كي تأكد ولا تشحن." on={!!(v.g_sheet || v.sheets_url)}>
+      <Card icon="layers" color="linear-gradient(135deg,#0f9d58,#34d399)" title="Google Sheets" desc="يُضاف كل طلب جديد سطرًا في جدول Google، وتتغير الحالة تلقائيًا عند التأكيد أو الشحن." on={!!(v.g_sheet || v.sheets_url)}>
         {v.g_sheet ? <div className="ig-on">
           <div className="ig-acc"><span className="ig-dot" /><div><b>مربوط بحساب Google</b><small dir="ltr">{v.g_email || "Google account"}</small></div></div>
           <div className="ig-acts">
             <a className="btn" href={`https://docs.google.com/spreadsheets/d/${v.g_sheet}`} target="_blank" rel="noopener"><Icon name="external" size={17} />فتح الجدول</a>
-            <button className="btn light" onClick={test}><Icon name="zap" size={17} />بعث طلبية تجربة</button>
-            <button className="btn light" style={{ color: "#e11d48" }} onClick={() => confirm("تفصل Google Sheets؟ الجدول يبقى في حسابك، بصح الطلبيات الجديدة ما تتزادش.") && quick({ g_token: null, g_sheet: null, g_email: null }, "تم الفصل")}><Icon name="x" size={17} />فصل</button>
+            <button className="btn light" onClick={test}><Icon name="zap" size={17} />إرسال طلب تجريبي</button>
+            <button className="btn light" style={{ color: "#e11d48" }} onClick={() => confirm("هل تفصل Google Sheets؟ يبقى الجدول في حسابك، لكن الطلبات الجديدة لن تُضاف إليه.") && quick({ g_token: null, g_sheet: null, g_email: null }, "تم الفصل")}><Icon name="x" size={17} />فصل</button>
           </div>
-          <button type="button" className={"sc-btn" + (showCols ? " on" : "")} onClick={() => setShowCols(!showCols)}><Icon name="layout" size={20} /><div><b>تخصيص الأعمدة</b><small>رتّب، خبّي، وبدّل أسامي الأعمدة في الجدول</small></div><Icon name="down" size={16} style={{ transform: showCols ? "rotate(180deg)" : "" }} /></button>
+          <button type="button" className={"sc-btn" + (showCols ? " on" : "")} onClick={() => setShowCols(!showCols)}><Icon name="layout" size={20} /><div><b>تخصيص الأعمدة</b><small>رتّب الأعمدة في الجدول وأخفها وغيّر أسماءها</small></div><Icon name="down" size={16} style={{ transform: showCols ? "rotate(180deg)" : "" }} /></button>
           {showCols && <SheetCols store={store} v={v} reload={reload} onMsg={setMsg} onErr={setErr} />}
         </div> : <>
-          <div className="ig-flow">{[["cursor", "اضغط «ربط»"], ["users", "اختار حساب Google"], ["layers", "الجدول يتنشأ وحدو ✨"]].map(([ic, t], i) => <div key={i}><span>{i + 1}</span>{t}</div>)}</div>
+          <div className="ig-flow">{[["cursor", "اضغط «ربط»"], ["users", "اختر حسابًا Google"], ["layers", "يُنشأ الجدول تلقائيًا ✨"]].map(([ic, t], i) => <div key={i}><span>{i + 1}</span>{t}</div>)}</div>
           <button className="btn ig-big gs" onClick={gsConnect} disabled={gsBusy}>
             <svg width="22" height="22" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3 0 5.8 1.1 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
-            {gsBusy ? "جاري التحويل لـ Google..." : "ربط مع Google Sheets"}</button>
-          <p className="ig-note"><Icon name="lock" size={14} /> نطلبو غير صلاحية الملفات اللي ننشؤوها حنا. ما نقدروش نشوفو حتى ملف آخر في حسابك.</p>
-          {v.sheets_url && <div className="notice"><Icon name="check" size={18} />راك مربوط بالطريقة اليدوية (Apps Script). تقدر تبقى عليها ولا تربط بالزر.</div>}
+            {gsBusy ? "جارٍ التحويل إلى Google..." : "ربط مع Google Sheets"}</button>
+          <p className="ig-note"><Icon name="lock" size={14} /> نطلب صلاحية الملفات التي ننشئها فقط. لا يمكننا رؤية أي ملف آخر في حسابك.</p>
+          {v.sheets_url && <div className="notice"><Icon name="check" size={18} />أنت مربوط بالطريقة اليدوية (Apps Script). يمكنك البقاء عليها أو الربط بالزر.</div>}
           <button type="button" className="ig-more" onClick={() => setManualGs(!manualGs)}>{manualGs ? "▲" : "▼"} طريقة يدوية (Apps Script) للمحترفين</button>
-          {manualGs && <div className="ig-man"><Steps items={[<>افتح <bdi className="ltr-k">sheets.new</bdi> في Chrome باش تنشئ جدول جديد.</>, <>من القائمة: <bdi className="ltr-k">Extensions ← Apps Script</bdi>.</>,
-            <>امسح كلش والصق هاد الكود: <button className="btn soft sm" onClick={copy} style={{ marginInlineStart: 6 }}><Icon name="copy" size={15} />{copied ? "تنسخ!" : "انسخ الكود"}</button></>,
-            <>اضغط <bdi className="ltr-k">Deploy ← New deployment</bdi>، اختار <bdi className="ltr-k">Web app</bdi>، وفي <bdi className="ltr-k">Who has access</bdi> اختار <bdi className="ltr-k">Anyone</bdi>.</>,
-            <>انسخ <bdi className="ltr-k">Web app URL</bdi> والصقو هنا، ومن بعد اضغط «حفظ» الفوق:</>]} />
+          {manualGs && <div className="ig-man"><Steps items={[<>افتح <bdi className="ltr-k">sheets.new</bdi> في Chrome لإنشاء جدول جديد.</>, <>من القائمة: <bdi className="ltr-k">Extensions ← Apps Script</bdi>.</>,
+            <>احذف كل شيء والصق هذا الكود: <button className="btn soft sm" onClick={copy} style={{ marginInlineStart: 6 }}><Icon name="copy" size={15} />{copied ? "نُسخ!" : "انسخ الكود"}</button></>,
+            <>اضغط <bdi className="ltr-k">Deploy ← New deployment</bdi>، اختر <bdi className="ltr-k">Web app</bdi>، وفي <bdi className="ltr-k">Who has access</bdi> اختار <bdi className="ltr-k">Anyone</bdi>.</>,
+            <>انسخ <bdi className="ltr-k">Web app URL</bdi> والصقه هنا، ثم اضغط «حفظ» في الأعلى:</>]} />
             <input dir="ltr" placeholder="https://script.google.com/macros/s/.../exec" value={v.sheets_url || ""} onChange={e => set("sheets_url", e.target.value)} /></div>}
         </>}
       </Card>
 
-      <Card icon="bell" color="linear-gradient(135deg,#229ed9,#5ac8fa)" title="إشعارات تيليغرام" desc="توصلك رسالة في التليفون فالثانية اللي تجيك فيها طلبية — حتى وانت برا." on={!!v.tg_chat}>
+      <Card icon="bell" color="linear-gradient(135deg,#229ed9,#5ac8fa)" title="إشعارات تيليغرام" desc="تصلك رسالة على الهاتف في اللحظة التي يصلك فيها طلب — حتى وأنت خارج المتجر." on={!!v.tg_chat}>
         {v.tg_chat ? <div className="ig-on">
-          <div className="ig-acc tg"><span className="ig-dot" /><div><b>مربوط{v.tg_name ? " مع " + v.tg_name : ""}</b><small>{v.tg_token ? "بالبوت الخاص بيك" : "عبر بوت TajerDZ"}</small></div></div>
+          <div className="ig-acc tg"><span className="ig-dot" /><div><b>مربوط{v.tg_name ? " مع " + v.tg_name : ""}</b><small>{v.tg_token ? "بالبوت الخاص بك" : "عبر بوت TajerDZ"}</small></div></div>
           <div className="ig-tgs">
-            <label className="tg"><span><b>طلبية جديدة</b><span className="small mute" style={{ display: "block" }}>دايما مفعّل</span></span><input type="checkbox" checked readOnly disabled /><i /></label>
-            <label className="tg"><span><b>تبدّل حالة طلبية</b><span className="small mute" style={{ display: "block" }}>تأكيد، شحن، تسليم، إرجاع...</span></span><input type="checkbox" checked={!!v.tg_status} onChange={e => quick({ tg_status: e.target.checked }, "تم الحفظ")} /><i /></label>
+            <label className="tg"><span><b>طلب جديد</b><span className="small mute" style={{ display: "block" }}>مفعّل دائمًا</span></span><input type="checkbox" checked readOnly disabled /><i /></label>
+            <label className="tg"><span><b>تغيّر حالة طلب</b><span className="small mute" style={{ display: "block" }}>تأكيد، شحن، تسليم، إرجاع...</span></span><input type="checkbox" checked={!!v.tg_status} onChange={e => quick({ tg_status: e.target.checked }, "تم الحفظ")} /><i /></label>
           </div>
           <div className="ig-acts">
-            <button className="btn" onClick={test}><Icon name="send" size={17} />بعث رسالة تجربة</button>
-            <button className="btn light" style={{ color: "#e11d48" }} onClick={() => confirm("تفصل تيليغرام؟") && quick({ tg_chat: null, tg_token: null, tg_name: null }, "تم الفصل")}><Icon name="x" size={17} />فصل</button>
+            <button className="btn" onClick={test}><Icon name="send" size={17} />إرسال رسالة تجريبية</button>
+            <button className="btn light" style={{ color: "#e11d48" }} onClick={() => confirm("هل تفصل تيليغرام؟") && quick({ tg_chat: null, tg_token: null, tg_name: null }, "تم الفصل")}><Icon name="x" size={17} />فصل</button>
           </div>
         </div> : <>
-          <div className="tg-mock"><div className="tg-msg"><b>🛒 طلبية جديدة — {store.name}</b><br />👤 أمين بن علي<br />📞 0555 12 34 56<br />📍 16 - الجزائر — باب الزوار (منزل)<br />📦 ساعة يد فاخرة ×1<br />💰 <b>4 500 دج</b><small>14:32 ✓✓</small></div></div>
+          <div className="tg-mock"><div className="tg-msg"><b>🛒 طلب جديد — {store.name}</b><br />👤 أمين بن علي<br />📞 0555 12 34 56<br />📍 16 - الجزائر — باب الزوار (منزل)<br />📦 ساعة يد فاخرة ×1<br />💰 <b>4 500 دج</b><small>14:32 ✓✓</small></div></div>
           {tgBot ? <>
             <button className="btn ig-big tgb" onClick={tgConnect} disabled={tgWait}><svg width="22" height="22" viewBox="0 0 24 24" fill="#fff"><path d="M9.8 15.6l-.4 5.2c.6 0 .8-.2 1.1-.5l2.6-2.5 5.4 4c1 .5 1.7.3 2-.9l3.6-17c.3-1.5-.5-2.1-1.5-1.7L1.4 9.9C0 10.5 0 11.3 1.2 11.7l5.4 1.7L19.1 5.5c.6-.4 1.1-.2.7.2z"/></svg>
-              {tgWait ? "نستناو تضغط Start في تيليغرام..." : "ربط تيليغرام"}</button>
-            {tgWait && <div className="tg-wait"><span className="spin" />افتح تيليغرام واضغط <b>Start</b> — الصفحة تتحدث وحدها.<button className="btn light sm" onClick={tgConnect}>عاود افتح</button></div>}
-            <p className="ig-note"><span>ضغطة وحدة: يتحل تيليغرام، تضغط <b>Start</b>، وخلاص.</span></p>
-          </> : tgBot === null && <div className="notice"><Icon name="alert" size={18} />بوت المنصة مازال ما تفعّلش — استعمل البوت الخاص بيك تحت.</div>}
-          <button type="button" className="ig-more" onClick={() => setManualTg(!manualTg)}>{manualTg ? "▲" : "▼"} استعمل بوت خاص بيك</button>
+              {tgWait ? "ننتظر أن تضغط Start في تيليغرام..." : "ربط تيليغرام"}</button>
+            {tgWait && <div className="tg-wait"><span className="spin" />افتح تيليغرام واضغط <b>Start</b> — تتحدّث الصفحة تلقائيًا.<button className="btn light sm" onClick={tgConnect}>أعد الفتح</button></div>}
+            <p className="ig-note"><span>ضغطة واحدة: يُفتح تيليغرام، تضغط <b>Start</b>، وانتهى.</span></p>
+          </> : tgBot === null && <div className="notice"><Icon name="alert" size={18} />بوت المنصة غير مفعّل بعد — استخدم البوت الخاص بك في الأسفل.</div>}
+          <button type="button" className="ig-more" onClick={() => setManualTg(!manualTg)}>{manualTg ? "▲" : "▼"} استخدم بوتًا خاصًا بك</button>
           {(manualTg || tgBot === null) && <div className="ig-man">
-            <Steps items={[<>في تيليغرام، ابحث على <b dir="ltr">@BotFather</b> واكتب <b dir="ltr">/newbot</b>، ينطيك <b>توكن</b>.</>, <>افتح البوت تاعك، اضغط <bdi className="ltr-k">Start</bdi> واكتبلو أي رسالة.</>, <>الصق التوكن واضغط «جيب Chat ID»، ومن بعد «حفظ» الفوق.</>]} />
+            <Steps items={[<>في تيليغرام، ابحث عن <b dir="ltr">@BotFather</b> واكتب <b dir="ltr">/newbot</b>، يمنحك <b>توكن</b>.</>, <>افتح البوت الخاص بك، واضغط <bdi className="ltr-k">Start</bdi> واكتب له أي رسالة.</>, <>الصق التوكن واضغط «جلب Chat ID»، ثم «حفظ» في الأعلى.</>]} />
             <label>توكن البوت</label><input dir="ltr" placeholder="123456789:AA..." value={v.tg_token || ""} onChange={e => set("tg_token", e.target.value)} />
             <label>Chat ID</label><div className="row" style={{ flexWrap: "nowrap" }}><input dir="ltr" placeholder="123456789" value={v.tg_chat || ""} onChange={e => set("tg_chat", e.target.value)} />
-              <button type="button" className="btn light" style={{ flex: "none" }} onClick={tgDetect} disabled={tgBusy}><Icon name="sparkles" size={17} />{tgBusy ? "..." : "جيب Chat ID"}</button></div>
+              <button type="button" className="btn light" style={{ flex: "none" }} onClick={tgDetect} disabled={tgBusy}><Icon name="sparkles" size={17} />{tgBusy ? "..." : "اجلب Chat ID"}</button></div>
           </div>}
         </>}
       </Card>
 
-      <a href="/dashboard/marketing" className="card ig-link"><Icon name="megaphone" size={22} /><div><b>Conversions API (فيسبوك، تيك توك، سناب شات)</b><p className="small mute" style={{ margin: 0 }}>رجعت في صفحة التسويق والبيكسل: كل منصة فيها البيكسل والـ API تاعها مع بعض.</p></div><Icon name="caret" size={16} /></a>
+      <a href="/dashboard/marketing" className="card ig-link"><Icon name="megaphone" size={22} /><div><b>Conversions API (فيسبوك، تيك توك، سناب شات)</b><p className="small mute" style={{ margin: 0 }}>أصبحت في صفحة التسويق والبيكسل: لكل منصة البيكسل والـ API الخاصان بها معًا.</p></div><Icon name="caret" size={16} /></a>
     </div>
-    <p className="small mute" style={{ marginTop: 14 }}><Icon name="lock" size={14} style={{ verticalAlign: -2 }} /> المتصفح والسيرفر يبعثو نفس الحدث بنفس الرقم (event_id)، وفيسبوك وتيك توك يحسبوه مرة وحدة برك.</p>
+    <p className="small mute" style={{ marginTop: 14 }}><Icon name="lock" size={14} style={{ verticalAlign: -2 }} /> يرسل المتصفح والخادم الحدث نفسه بالرقم نفسه (event_id)، ويحتسبه فيسبوك وتيك توك مرة واحدة فقط.</p>
   </>);
 }

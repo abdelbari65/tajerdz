@@ -33,7 +33,7 @@ export default function Products() {
 
   const total = (list || []).length, active = (list || []).filter(p => p.active).length, low = (list || []).filter(p => p.stock != null && p.stock < 5).length;
   return (<>
-    <PageHead title="المنتجات" sub="أضف منتجاتك، نظمهم في تصنيفات، وتابع مبيعات كل منتج.">
+    <PageHead title="المنتجات" sub="أضف منتجاتك، ونظّمها في تصنيفات، وتابع مبيعات كل منتج.">
       <button className="btn" onClick={() => setEdit(EMPTY)}><Icon name="plus" size={18} />منتج جديد</button>
     </PageHead>
     {list && list.length > 0 && <>
@@ -49,7 +49,7 @@ export default function Products() {
       </div>
       {cats.length > 0 && <div className="tabs">{["", ...cats].map(c => <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{c || "الكل"}</button>)}</div>}
     </>}
-    {!list ? <p className="mute">جاري التحميل...</p> : list.length === 0 ? <div className="card"><Empty icon="box" title="ما زال ما عندكش منتجات"><p>أضف منتجك الأول باش تبدا تبيع.</p><button className="btn" onClick={() => setEdit(EMPTY)}><Icon name="plus" size={18} />أضف منتج</button></Empty></div>
+    {!list ? <p className="mute">جارٍ التحميل...</p> : list.length === 0 ? <div className="card"><Empty icon="box" title="لا توجد لديك منتجات بعد"><p>أضف منتجك الأول لتبدأ البيع.</p><button className="btn" onClick={() => setEdit(EMPTY)}><Icon name="plus" size={18} />أضف منتج</button></Empty></div>
       : view === "grid" ? (
         <div className="pgrid2">{shown.map(p => {
           const s = sales[p.id] || { n: 0, d: 0 }, disc = p.compare_price > p.price ? Math.round(100 - p.price * 100 / p.compare_price) : 0;
@@ -62,7 +62,7 @@ export default function Products() {
               <h3 style={{ margin: "2px 0 4px", fontSize: 16 }}>{p.name}</h3>
               <div><span className="price">{dzd(p.price)}</span>{p.compare_price ? <span className="old">{dzd(p.compare_price)}</span> : null}</div>
               <div className="pmeta">
-                <span><Icon name="orders" size={14} />{s.n} طلبية</span><span><Icon name="check" size={14} />{s.d} مسلمة</span>
+                <span><Icon name="orders" size={14} />{s.n} طلب</span><span><Icon name="check" size={14} />{s.d} مسلمة</span>
                 {p.stock != null && <span style={{ color: p.stock < 5 ? "var(--r)" : "" }}><Icon name="layers" size={14} />{p.stock}</span>}
                 {p.offers?.length > 0 && <span><Icon name="gift" size={14} />{p.offers.length}</span>}
               </div>
@@ -72,11 +72,11 @@ export default function Products() {
                 <a className="btn light sm" href={link(p)} target="_blank" rel="noopener" title="عرض"><Icon name="external" size={15} /></a>
                 <button className="btn light sm" onClick={() => dup(p)} title="نسخة"><Icon name="layers" size={15} /></button>
                 <button className="btn light sm" onClick={() => toggle(p)} title={p.active ? "إخفاء" : "إظهار"}><Icon name={p.active ? "eye" : "lock"} size={15} /></button>
-                <button className="btn light sm" style={{ color: "var(--r)" }} onClick={() => del(p)} title="حذف">{confirmDel === p.id ? "متأكد؟" : <Icon name="trash" size={15} />}</button>
+                <button className="btn light sm" style={{ color: "var(--r)" }} onClick={() => del(p)} title="حذف">{confirmDel === p.id ? "هل أنت متأكد؟" : <Icon name="trash" size={15} />}</button>
               </div></div></div>;
         })}</div>
       ) : (
-        <div className="card" style={{ padding: 0, overflowX: "auto" }}><table className="tbl"><thead><tr><th>المنتج</th><th>السعر</th><th>المخزون</th><th>الطلبيات</th><th>الحالة</th><th></th></tr></thead>
+        <div className="card" style={{ padding: 0, overflowX: "auto" }}><table className="tbl"><thead><tr><th>المنتج</th><th>السعر</th><th>المخزون</th><th>الطلبات</th><th>الحالة</th><th></th></tr></thead>
           <tbody>{shown.map(p => <tr key={p.id}>
             <td><div className="row" style={{ flexWrap: "nowrap", gap: 10 }}>{p.image_url ? <img src={p.image_url} alt="" style={{ width: 44, height: 44, borderRadius: 10, objectFit: "cover" }} /> : <span className="rdy" style={{ width: 44, height: 44 }}><Icon name="bag" /></span>}
               <div><b>{p.name}</b><div className="small mute">{[p.category, p.sku].filter(Boolean).join(" · ")}</div></div></div></td>
@@ -85,6 +85,6 @@ export default function Products() {
             <td><div className="row" style={{ flexWrap: "nowrap", gap: 4 }}><button className="btn light sm" onClick={() => open(p)}><Icon name="edit" size={15} /></button><button className="btn light sm" onClick={() => copy(p)}><Icon name={copied === p.id ? "check" : "copy"} size={15} /></button><button className="btn light sm" onClick={() => dup(p)}><Icon name="layers" size={15} /></button></div></td>
           </tr>)}</tbody></table></div>
       )}
-    {list && list.length > 0 && !shown.length && <div className="card"><Empty icon="search" title="ما لقينا حتى منتج" /></div>}
+    {list && list.length > 0 && !shown.length && <div className="card"><Empty icon="search" title="لم نجد أي منتج" /></div>}
   </>);
 }

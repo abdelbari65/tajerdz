@@ -23,7 +23,7 @@ export default function Reset() {
   return (
     <div className="wrap"><div className="card auth">
       <Logo /><h1 style={{ marginTop: 20 }}>كلمة سر جديدة</h1>
-      {!ready ? <p className="mute">جاري التحقق من الرابط... إذا طال الأمر، اطلب رابط جديد.</p> : (
+      {!ready ? <p className="mute">جارٍ التحقق من الرابط... إذا طال الأمر، اطلب رابط جديد.</p> : (
         <form onSubmit={submit}>
           <label htmlFor="p1">كلمة السر الجديدة</label><input id="p1" type="password" required minLength={6} dir="ltr" autoComplete="new-password" value={pw} onChange={e => setPw(e.target.value)} />
           <label htmlFor="p2">أعد كتابتها</label><input id="p2" type="password" required minLength={6} dir="ltr" autoComplete="new-password" value={pw2} onChange={e => setPw2(e.target.value)} />

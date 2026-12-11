@@ -21,7 +21,7 @@ export async function POST(req) {
   const { data: sec } = await sb.from("store_secrets").select("yalidine_id,yalidine_token").eq("store_id", store.id).maybeSingle();
   if (!sec?.yalidine_id || !sec?.yalidine_token) return Response.json({ error: "أدخل مفاتيح Yalidine في صفحة التوصيل" }, { status: 400 });
   const { data: orders } = await sb.from("orders").select("*").eq("store_id", store.id).in("id", orderIds);
-  if (!orders?.length) return Response.json({ error: "الطلبيات غير موجودة" }, { status: 404 });
+  if (!orders?.length) return Response.json({ error: "الطلبات غير موجودة" }, { status: 404 });
 
   const toFr = (w, commune) => {
     const hit = (COMMUNES[w] || []).find(([ar, fr]) => ar === commune || fr.toLowerCase() === String(commune).toLowerCase());

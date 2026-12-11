@@ -64,7 +64,7 @@ export default function Cart() {
             <div className="cart-s"><span>{tr("المنتجات")}</span><b>{dzd(sub)}</b></div>
             <div className="cart-s"><span>{tr("التوصيل")}</span><b>{free ? tr("مجاني") : f.wilaya ? dzd(fee) : tr("اختر الولاية")}</b></div>
             <div className="cart-s tot"><span>{tr("المجموع")}</span><b style={{ color }}>{dzd(sub + fee)}</b></div>
-            <button className="btn block" style={{ background: color }} disabled={busy}><Icon name="bag" size={19} />{busy ? tr("جاري الإرسال...") : tr("تأكيد الطلب")}</button>
+            <button className="btn block" style={{ background: color }} disabled={busy}><Icon name="bag" size={19} />{busy ? tr("جارٍ الإرسال...") : tr("تأكيد الطلب")}</button>
             {err && <div className="err">{err}</div>}
           </form>
         </div>}

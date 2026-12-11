@@ -8,8 +8,8 @@ import Icon from "@/components/Icon";
 import { formOf, fill, waLink } from "@/lib/form";
 import { riskOf, RISK_UI, wilayaRates } from "@/lib/risk";
 
-const REASONS = ["ما طلبش / طلبية وهمية", "بدّل رأيو", "السعر غالي", "التوصيل غالي", "طلب من بلاصة أخرى", "رقم غالط", "طلبية مكررة", "أخرى"];
-const LATER = [["30 د", 30], ["ساعة", 60], ["ساعتين", 120], ["غدوة صباح", "tomorrow"]];
+const REASONS = ["لم يطلب / طلب وهمي", "غيّر رأيه", "السعر مرتفع", "التوصيل غالي", "طلب من مكان آخر", "رقم خاطئ", "طلب مكرر", "أخرى"];
+const LATER = [["30 د", 30], ["ساعة", 60], ["ساعتين", 120], ["غدًا صباحًا", "tomorrow"]];
 const Q = ["pending", "no_answer", "postponed"];
 
 export default function Call() {
@@ -40,7 +40,7 @@ export default function Call() {
   const next = () => { setMode(null); setEdit(null); setIdx(i => Math.min(i, Math.max(0, queue.length - 2))); };
   async function upd(ch, kind) {
     const { error } = await supabase.from("orders").update(ch).eq("id", o.id);
-    if (error) return alert(/column/.test(error.message) ? "شغّل ملف update-15.sql في Supabase أولا" : error.message);
+    if (error) return alert(/column/.test(error.message) ? "شغّل ملف update-15.sql في Supabase أولًا" : error.message);
     setList(l => Q.includes(ch.status || o.status) ? l.map(x => x.id === o.id ? { ...x, ...ch } : x) : l.filter(x => x.id !== o.id));
     if (kind) setDone(d => ({ ...d, [kind]: d[kind] + 1 }));
     if (o.status === "pending" && ch.status && ch.status !== "pending") setPending?.(n => Math.max(0, n - 1));
@@ -57,18 +57,18 @@ export default function Call() {
   });
   const k = o && riskOf(o, rctx), h = o && hist[o.phone], nt = o && net[o.phone];
   const link = o && location.origin + "/s/" + store.slug + "/c/" + o.id;
-  const wa = o && waLink(o.phone, fill(FM.wa_confirm, { name: o.customer_name, store: store.name, product: o.product_name + (o.variant ? " (" + o.variant + ")" : ""), qty: o.qty, total: o.total, wilaya: wName(o.wilaya), commune: o.commune, link }) + (/\{link\}/.test(FM.wa_confirm || "") ? "" : "\n\n👇 أكّد ولا ألغي طلبيتك من هنا:\n" + link));
+  const wa = o && waLink(o.phone, fill(FM.wa_confirm, { name: o.customer_name, store: store.name, product: o.product_name + (o.variant ? " (" + o.variant + ")" : ""), qty: o.qty, total: o.total, wilaya: wName(o.wilaya), commune: o.commune, link }) + (/\{link\}/.test(FM.wa_confirm || "") ? "" : "\n\n👇 أكّد طلبك أو ألغِه من هنا:\n" + link));
   const E = edit || {}, ev = key => E[key] ?? o?.[key] ?? "", se = (key, v) => setEdit(x => ({ ...(x || {}), [key]: v }));
   return (<>
-    <PageHead title="مركز الاتصال" sub="طلبية بطلبية: اتصل، أكّد، وروح للي بعدها. الأزرار: 1 تأكيد · 2 ما ردّش · 3 من بعد · 4 إلغاء">
-      {store._role && store._role !== "owner" && <button className={"btn " + (mine ? "" : "light")} onClick={() => setMine(m => !m)}><Icon name="user" size={18} />طلبياتي</button>}
+    <PageHead title="مركز الاتصال" sub="طلبًا بعد طلب: اتصل، وأكّد، وانتقل إلى التالي. الأزرار: 1 تأكيد · 2 لم يرد · 3 لاحقًا · 4 إلغاء">
+      {store._role && store._role !== "owner" && <button className={"btn " + (mine ? "" : "light")} onClick={() => setMine(m => !m)}><Icon name="user" size={18} />طلباتي</button>}
       <button className="btn light" onClick={load}><Icon name="refresh" size={18} />تحديث</button>
     </PageHead>
     <div className="cc-stats">
-      <div><b>{queue.length}</b><span>في الانتظار</span></div><div><b>{later.length}</b><span>مبرمجة من بعد</span></div>
-      <div className="g"><b>{done.c}</b><span>أكّدت اليوم</span></div><div className="o"><b>{done.n}</b><span>ما ردّوش</span></div><div className="r"><b>{done.x}</b><span>ألغيت</span></div>
+      <div><b>{queue.length}</b><span>في الانتظار</span></div><div><b>{later.length}</b><span>مجدولة لاحقًا</span></div>
+      <div className="g"><b>{done.c}</b><span>أُكّدت اليوم</span></div><div className="o"><b>{done.n}</b><span>لم يردّوا</span></div><div className="r"><b>{done.x}</b><span>أُلغيت</span></div>
     </div>
-    {!list ? <p className="mute">...</p> : !o ? <div className="card"><Empty icon="check" title="ما كاين حتى طلبية تستنى 🎉">{later.length > 0 && <p className="mute">{later.length} طلبيات مبرمجة، أول وحدة على {new Date(later[0].callback_at).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}</p>}</Empty></div> :
+    {!list ? <p className="mute">...</p> : !o ? <div className="card"><Empty icon="check" title="لا توجد طلبات منتظرة 🎉">{later.length > 0 && <p className="mute">{later.length} طلبات مجدولة، أولها على {new Date(later[0].callback_at).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}</p>}</Empty></div> :
     <div className="cc-g">
       <div className="card cc">
         <div className="cc-top">
@@ -92,28 +92,28 @@ export default function Call() {
           <label>التوصيل<select value={ev("delivery_type")} onChange={e => se("delivery_type", e.target.value)}><option value="home">للمنزل</option><option value="desk">للمكتب</option></select></label>
           <label>سعر التوصيل<input type="number" min="0" value={ev("delivery_fee")} onChange={e => se("delivery_fee", +e.target.value)} /></label>
           <label className="w">العنوان<input value={ev("address")} onChange={e => se("address", e.target.value)} /></label>
-          <label className="w">ملاحظة داخلية<input value={ev("staff_note")} onChange={e => se("staff_note", e.target.value)} placeholder="مثلا: يحب يتصلو بيه بعد 5" /></label>
+          <label className="w">ملاحظة داخلية<input value={ev("staff_note")} onChange={e => se("staff_note", e.target.value)} placeholder="مثلًا: يفضّل الاتصال به بعد 5" /></label>
         </div>
-        <div className="cc-tot"><span>المجموع</span><b>{dzd(!edit ? o.total : (o.offer_label ? o.total - o.delivery_fee : o.unit_price * (+ev("qty") || 1)) + (+ev("delivery_fee") || 0))}</b>{edit && <span className="small mute">(يتحفظ مع التأكيد)</span>}</div>
+        <div className="cc-tot"><span>المجموع</span><b>{dzd(!edit ? o.total : (o.offer_label ? o.total - o.delivery_fee : o.unit_price * (+ev("qty") || 1)) + (+ev("delivery_fee") || 0))}</b>{edit && <span className="small mute">(يُحفظ مع التأكيد)</span>}</div>
         {o.note && <div className="o-note"><Icon name="note" size={16} /> {o.note}</div>}
         {!mode && <div className="cc-act">
           <button className="btn ok" onClick={confirm_}><Icon name="check" size={20} />تأكيد<kbd>1</kbd></button>
-          <button className="btn light" onClick={noAnswer}><Icon name="phoneX" size={20} />ما ردّش<kbd>2</kbd></button>
-          <button className="btn light" onClick={() => setMode("later")}><Icon name="clock" size={20} />من بعد<kbd>3</kbd></button>
+          <button className="btn light" onClick={noAnswer}><Icon name="phoneX" size={20} />لم يرد<kbd>2</kbd></button>
+          <button className="btn light" onClick={() => setMode("later")}><Icon name="clock" size={20} />لاحقًا<kbd>3</kbd></button>
           <button className="btn light no" onClick={() => setMode("cancel")}><Icon name="x" size={20} />إلغاء<kbd>4</kbd></button>
         </div>}
-        {mode === "later" && <div className="cc-sub"><b>نعاود نتصل بعد:</b><div>{LATER.map(([t, v]) => <button key={t} className="btn light sm" onClick={() => postpone(v)}>{t}</button>)}<button className="btn sm light" onClick={() => setMode(null)}>رجوع</button></div></div>}
-        {mode === "cancel" && <div className="cc-sub"><b>علاش ألغى؟</b><div>{REASONS.map(t => <button key={t} className="btn light sm" onClick={() => cancel(t)}>{t}</button>)}<button className="btn sm light" onClick={() => setMode(null)}>رجوع</button></div></div>}
+        {mode === "later" && <div className="cc-sub"><b>إعادة الاتصال بعد:</b><div>{LATER.map(([t, v]) => <button key={t} className="btn light sm" onClick={() => postpone(v)}>{t}</button>)}<button className="btn sm light" onClick={() => setMode(null)}>رجوع</button></div></div>}
+        {mode === "cancel" && <div className="cc-sub"><b>لماذا ألغى؟</b><div>{REASONS.map(t => <button key={t} className="btn light sm" onClick={() => cancel(t)}>{t}</button>)}<button className="btn sm light" onClick={() => setMode(null)}>رجوع</button></div></div>}
       </div>
       <div className="cc-side">
         <div className="rk-box" style={{ "--c": RISK_UI[k.level][1], margin: 0 }}><div className="rk-h"><b>احتمال المرتجع: {k.score}%</b><span>{RISK_UI[k.level][0]}</span></div><div className="rk-bar"><i style={{ width: k.score + "%" }} /></div>
           {k.why.length > 0 && <ul>{k.why.slice(0, 6).map(([n, t]) => <li key={t} className={n < 0 ? "g" : ""}>{n < 0 ? "−" : "+"} {t}</li>)}</ul>}</div>
         <div className="card cc-h"><b>تاريخ الزبون</b>
-          {h ? <div className="cc-hn"><span><b>{h.total}</b>طلبيات</span><span className="g"><b>{h.delivered || 0}</b>استلم</span><span className="r"><b>{h.returned || 0}</b>رجّع</span></div> : <p className="mute small">زبون جديد</p>}
-          {nt && <p className="small" style={{ color: nt.returned ? "#e11d48" : "#059669" }}>في متاجر أخرى: {nt.delivered} استلم · {nt.returned} رجّع</p>}
+          {h ? <div className="cc-hn"><span><b>{h.total}</b>طلبات</span><span className="g"><b>{h.delivered || 0}</b>استلم</span><span className="r"><b>{h.returned || 0}</b>أرجع</span></div> : <p className="mute small">زبون جديد</p>}
+          {nt && <p className="small" style={{ color: nt.returned ? "#e11d48" : "#059669" }}>في متاجر أخرى: {nt.delivered} استلم · {nt.returned} أرجع</p>}
         </div>
-        <div className="card cc-h"><b>نص المكالمة</b><p className="small">السلام عليكم {o.customer_name.split(" ")[0]}، معاك {store.name}. طلبت عندنا <b>{o.product_name}</b>{o.variant ? ` (${o.variant})` : ""} بـ <b>{dzd(o.total)}</b>، التوصيل لـ {wName(o.wilaya)} — {o.commune}. نأكدولك الطلبية؟</p></div>
-        {later.length > 0 && <div className="card cc-h"><b>المواعيد الجاية</b>{later.slice(0, 6).map(x => <div key={x.id} className="cc-l"><span>{x.customer_name}</span><small>{new Date(x.callback_at).toLocaleString("ar-DZ", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</small></div>)}</div>}
+        <div className="card cc-h"><b>نص المكالمة</b><p className="small">السلام عليكم {o.customer_name.split(" ")[0]}، معك {store.name}. طلبت عندنا <b>{o.product_name}</b>{o.variant ? ` (${o.variant})` : ""} بـ <b>{dzd(o.total)}</b>، التوصيل لـ {wName(o.wilaya)} — {o.commune}. هل نؤكد لك الطلب؟</p></div>
+        {later.length > 0 && <div className="card cc-h"><b>المواعيد القادمة</b>{later.slice(0, 6).map(x => <div key={x.id} className="cc-l"><span>{x.customer_name}</span><small>{new Date(x.callback_at).toLocaleString("ar-DZ", { weekday: "short", hour: "2-digit", minute: "2-digit" })}</small></div>)}</div>}
       </div>
     </div>}
   </>);

@@ -11,7 +11,7 @@ export default function Finance() {
   const { store } = useStore();
   const [days, setDays] = useState("30"), [os, setOs] = useState(null), [ex, setEx] = useState([]), [ps, setPs] = useState({}), [f, setF] = useState({ kind: "ads", amount: "", note: "", day: new Date().toISOString().slice(0, 10) }), [err, setErr] = useState("");
   const since = new Date(Date.now() - +days * 864e5).toISOString();
-  const loadEx = () => supabase.from("expenses").select("*").eq("store_id", store.id).gte("day", since.slice(0, 10)).order("day", { ascending: false }).then(({ data, error }) => { if (error) setErr("شغّل ملف update-13.sql في Supabase باش تخدم المصاريف."); setEx(data || []); });
+  const loadEx = () => supabase.from("expenses").select("*").eq("store_id", store.id).gte("day", since.slice(0, 10)).order("day", { ascending: false }).then(({ data, error }) => { if (error) setErr("شغّل ملف update-13.sql في Supabase لتعمل المصاريف."); setEx(data || []); });
   useEffect(() => {
     supabase.from("orders").select("product_id,qty,total,delivery_fee,status,unit_price").eq("store_id", store.id).gte("created_at", since).limit(10000).then(({ data }) => setOs(data || []));
     supabase.from("products").select("id,cost_price").eq("store_id", store.id).then(({ data }) => setPs(Object.fromEntries((data || []).map(p => [p.id, p.cost_price || 0]))));
@@ -37,20 +37,20 @@ export default function Finance() {
     </PageHead>
     {err && <div className="err" style={{ marginBottom: 12 }}>{err}</div>}
     <div className="kpis" style={{ gridTemplateColumns: "repeat(4,1fr)" }}>
-      {[["المبيعات المسلّمة", dzd(revenue), "chart", D.length + " طلبية"], ["ثمن السلعة", dzd(cogs), "box", noCost ? "زيد ثمن الشراء في المنتجات" : ""], ["المصاريف", dzd(spend), "wallet", ex.length + " مصروف"], ["الربح الصافي", dzd(profit), "sparkle", revenue ? Math.round(profit / revenue * 100) + "% هامش" : ""]].map(([t, v, ic, s], i) =>
+      {[["المبيعات المسلّمة", dzd(revenue), "chart", D.length + " طلب"], ["ثمن السلعة", dzd(cogs), "box", noCost ? "أضف سعر الشراء في المنتجات" : ""], ["المصاريف", dzd(spend), "wallet", ex.length + " مصروف"], ["الربح الصافي", dzd(profit), "sparkle", revenue ? Math.round(profit / revenue * 100) + "% هامش" : ""]].map(([t, v, ic, s], i) =>
         <div key={t} className={"kpi" + (i === 3 ? " fin-p" + (profit < 0 ? " neg" : "") : "")}><span className="kpi-ic"><Icon name={ic} size={18} /></span><span className="mute small">{t}</span><b>{os ? v : "…"}</b>{s && <small className="mute">{s}</small>}</div>)}
     </div>
     <div className="fin-g">
       <div className="card">
-        <h3 className="sub-h" style={{ marginTop: 0 }}><Icon name="truck" size={17} />دراهم عند شركات التوصيل</h3>
-        <div className="fin-big">{dzd(pending)}</div><p className="mute small">{S.length} طلبية في الطريق، ما زال ما خلصوكش عليها.</p>
+        <h3 className="sub-h" style={{ marginTop: 0 }}><Icon name="truck" size={17} />أموال لدى شركات التوصيل</h3>
+        <div className="fin-big">{dzd(pending)}</div><p className="mute small">{S.length} طلب في الطريق، لم يُدفع لك ثمنه بعد.</p>
         <div className="fin-l"><span>مرتجعات</span><b>{R.length}</b></div>
         <div className="fin-l"><span>نسبة التسليم</span><b>{D.length + R.length ? Math.round(D.length / (D.length + R.length) * 100) : 0}%</b></div>
-        <div className="fin-l"><span>تكلفة الإشهار لكل طلبية مسلّمة</span><b>{D.length ? dzd(Math.round(ex.filter(x => x.kind === "ads").reduce((a, x) => a + x.amount, 0) / D.length)) : "—"}</b></div>
+        <div className="fin-l"><span>تكلفة الإعلان لكل طلب مُسلَّم</span><b>{D.length ? dzd(Math.round(ex.filter(x => x.kind === "ads").reduce((a, x) => a + x.amount, 0) / D.length)) : "—"}</b></div>
         {byKind.length > 0 && <><h3 className="sub-h">توزيع المصاريف</h3>{byKind.map(([k, v]) => <div key={k} className="fin-bar"><span>{KINDS[k][0]}</span><i style={{ width: Math.max(4, v / spend * 100) + "%" }} /><b>{dzd(v)}</b></div>)}</>}
       </div>
       <div className="card">
-        <h3 className="sub-h" style={{ marginTop: 0 }}><Icon name="plus" size={17} />زيد مصروف</h3>
+        <h3 className="sub-h" style={{ marginTop: 0 }}><Icon name="plus" size={17} />أضف مصروفًا</h3>
         <form onSubmit={add} className="fin-f">
           <select value={f.kind} onChange={e => setF({ ...f, kind: e.target.value })}>{Object.entries(KINDS).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select>
           <input type="number" min="1" required placeholder="المبلغ (دج)" value={f.amount} onChange={e => setF({ ...f, amount: e.target.value })} />
@@ -58,7 +58,7 @@ export default function Finance() {
           <input placeholder="ملاحظة: حملة فيسبوك..." value={f.note} onChange={e => setF({ ...f, note: e.target.value })} />
           <button className="btn"><Icon name="plus" size={16} />إضافة</button>
         </form>
-        {!ex.length ? <Empty icon="wallet" title="ما كاين حتى مصروف" /> : ex.map(x => <div key={x.id} className="fin-x"><Icon name={KINDS[x.kind]?.[1] || "wallet"} size={16} /><div><b>{KINDS[x.kind]?.[0]}</b><small className="mute">{x.day}{x.note && " · " + x.note}</small></div><b>{dzd(x.amount)}</b><button className="btn light sm" onClick={() => del(x.id)} aria-label="حذف"><Icon name="trash" size={14} /></button></div>)}
+        {!ex.length ? <Empty icon="wallet" title="لا توجد مصاريف" /> : ex.map(x => <div key={x.id} className="fin-x"><Icon name={KINDS[x.kind]?.[1] || "wallet"} size={16} /><div><b>{KINDS[x.kind]?.[0]}</b><small className="mute">{x.day}{x.note && " · " + x.note}</small></div><b>{dzd(x.amount)}</b><button className="btn light sm" onClick={() => del(x.id)} aria-label="حذف"><Icon name="trash" size={14} /></button></div>)}
       </div>
     </div>
   </>);

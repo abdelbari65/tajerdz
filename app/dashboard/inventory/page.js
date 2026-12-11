@@ -28,22 +28,22 @@ export default function Inventory() {
     const { error } = await supabase.from("products").update({ variants }).eq("id", p.id);
     setMsg(error ? errMsg(error) : "تم الحفظ"); setTimeout(() => setMsg(""), 2000); load();
   }
-  const L = { out: ["نفذ", "st-cancelled"], low: ["قليل", "st-pending"], ok: ["متوفر", "st-delivered"], inf: ["بلا حد", "st-confirmed"] };
+  const L = { out: ["نفذ", "st-cancelled"], low: ["قليل", "st-pending"], ok: ["متوفر", "st-delivered"], inf: ["بدون حد", "st-confirmed"] };
   const list = (ps || []).filter(p => tab === "all" || level(p) === tab);
   const value = (ps || []).reduce((a, p) => a + (p.stock || 0) * (p.cost_price || p.price || 0), 0);
   return (<>
-    <PageHead title="المخزون" sub="الكميات لكل منتج ولكل مقاس/لون. الكمية تنقص وحدها مع كل طلبية.">{msg && <span className="ok" style={{ display: "inline-flex" }}>{msg}</span>}</PageHead>
+    <PageHead title="المخزون" sub="الكميات لكل منتج ولكل مقاس/لون. تنقص الكمية تلقائيًا مع كل طلب.">{msg && <span className="ok" style={{ display: "inline-flex" }}>{msg}</span>}</PageHead>
     <div className="kpis" style={{ gridTemplateColumns: "repeat(4,1fr)" }}>
-      {[["كل المنتجات", ps?.length, "box"], ["قريب يكمل", ps?.filter(p => level(p) === "low").length, "alert"], ["نفذ", ps?.filter(p => level(p) === "out").length, "ban"], ["قيمة المخزون", ps ? dzd(value) : "", "wallet"]].map(([t, v, ic]) =>
+      {[["كل المنتجات", ps?.length, "box"], ["على وشك النفاد", ps?.filter(p => level(p) === "low").length, "alert"], ["نفذ", ps?.filter(p => level(p) === "out").length, "ban"], ["قيمة المخزون", ps ? dzd(value) : "", "wallet"]].map(([t, v, ic]) =>
         <div key={t} className="kpi"><span className="kpi-ic"><Icon name={ic} size={18} /></span><span className="mute small">{t}</span><b>{ps ? v : "…"}</b></div>)}
     </div>
-    <div className="tabs-u">{[["all", "الكل"], ["low", "قريب يكمل"], ["out", "نفذ"], ["ok", "متوفر"]].map(([k, t]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t}</button>)}</div>
-    {!ps ? <p className="mute">...</p> : !list.length ? <div className="card"><Empty icon="layers" title="ما كاين حتى منتج هنا" /></div> :
+    <div className="tabs-u">{[["all", "الكل"], ["low", "على وشك النفاد"], ["out", "نفذ"], ["ok", "متوفر"]].map(([k, t]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t}</button>)}</div>
+    {!ps ? <p className="mute">...</p> : !list.length ? <div className="card"><Empty icon="layers" title="لا توجد منتجات هنا" /></div> :
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>{list.map(p => { const lv = L[level(p)], vs = vstock(p), s30 = sold[p.id] || 0, days = p.stock > 0 && s30 ? Math.round(p.stock / (s30 / 30)) : null;
         return <div key={p.id} className="inv">
           <div className="inv-row">
             {p.image_url ? <img src={p.image_url} alt="" /> : <span className="inv-ph"><Icon name="box" size={18} /></span>}
-            <div className="inv-m"><b>{p.name}</b><small className="mute">باع {s30} في 30 يوم{days != null && ` · يكفي ~${days} يوم`}</small></div>
+            <div className="inv-m"><b>{p.name}</b><small className="mute">باع {s30} في 30 يومًا{days != null && ` · يكفي ~${days} يوم`}</small></div>
             <span className={"st " + lv[1]}>{lv[0]}</span>
             <label className="inv-q"><span className="small mute">الكمية</span><input type="number" min="0" defaultValue={p.stock ?? ""} placeholder="∞" onBlur={e => e.target.value !== String(p.stock ?? "") && setStock(p, e.target.value)} /></label>
           </div>

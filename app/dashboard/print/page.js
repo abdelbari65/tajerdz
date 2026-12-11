@@ -18,7 +18,7 @@ export default function Print() {
   if (!rows) return <p className="mute">...</p>;
   return (<div className="pr">
     <div className="pr-bar no-print">
-      <b>{rows.length} طلبية</b>
+      <b>{rows.length} طلب</b>
       <div className="seg sm" style={{ width: 280 }}>{[["label", "ملصق الطرد"], ["invoice", "فاتورة"], ["list", "قائمة"]].map(([k, t]) => <button key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>{t}</button>)}</div>
       <button className="btn" onClick={() => print()}><Icon name="receipt" size={18} />اطبع</button>
     </div>

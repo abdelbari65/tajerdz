@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import Icon from "./Icon";
 
-const IDEAS = ["واش هي حالة متجري اليوم؟", "أكد لي كل الطلبيات اللي في الانتظار", "احسب لي الأرباح تاع آخر 30 يوم", "دير سعر التوصيل 600 للمنزل و400 للمكتب في كل الولايات", "زيد كوبون TAJER10 بتخفيض 10%", "اقترح لي أفكار باش نقلل المرتجعات"];
+const IDEAS = ["ما حالة متجري اليوم؟", "أكّد لي كل الطلبات المنتظرة", "احسب لي أرباح آخر 30 يومًا", "اجعل سعر التوصيل 600 للمنزل و400 للمكتب في كل الولايات", "أضف كوبون TAJER10 بتخفيض 10%", "اقترح لي أفكارًا لتقليل المرتجعات"];
 const KEY = "tajer-assistant";
 
 export default function Assistant() {
@@ -21,9 +21,9 @@ export default function Assistant() {
       const res = await fetch("/api/agent", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session?.access_token },
         body: JSON.stringify({ messages: next.filter(m => !m.err).slice(-30).map(({ role, content }) => ({ role, content })) }) });
       const b = await res.json().catch(() => ({}));
-      if (!res.ok) setMsgs(m => [...m, { role: "assistant", content: b.error || "صار خطأ، عاود.", err: true }]);
+      if (!res.ok) setMsgs(m => [...m, { role: "assistant", content: b.error || "حدث خطأ، أعد المحاولة.", err: true }]);
       else { setMsgs(m => [...m, { role: "assistant", content: b.reply, acts: b.actions?.length || 0 }]); if (b.actions?.length) window.dispatchEvent(new Event("store-changed")); }
-    } catch { setMsgs(m => [...m, { role: "assistant", content: "ما قدرتش نتصل، شوف الانترنت.", err: true }]); }
+    } catch { setMsgs(m => [...m, { role: "assistant", content: "تعذّر الاتصال، تحقّق من الإنترنت.", err: true }]); }
     setBusy(false);
   }
 
@@ -32,15 +32,15 @@ export default function Assistant() {
     {open && <div className="ai-panel" role="dialog" aria-label="المساعد الذكي">
       <div className="ai-head">
         <span className="ai-av"><Icon name="sparkle" size={20} weight="fill" /></span>
-        <div style={{ flex: 1 }}><b>مساعد تاجر</b><small>يخدم في متجرك بلاصتك: طلبيات، منتجات، توصيل، حسابات</small></div>
+        <div style={{ flex: 1 }}><b>مساعد تاجر</b><small>يعمل في متجرك نيابةً عنك: طلبات، منتجات، توصيل، حسابات</small></div>
         {msgs.length > 0 && <button className="ai-x" onClick={() => setMsgs([])} title="محادثة جديدة"><Icon name="refresh" size={18} /></button>}
         <button className="ai-x" onClick={() => setOpen(false)} aria-label="إغلاق"><Icon name="x" size={18} /></button>
       </div>
       <div className="ai-body">
         {!msgs.length && <div className="ai-hello">
           <div className="ai-orb"><Icon name="sparkle" size={34} weight="fill" /></div>
-          <h3>مرحبا! واش نديرلك اليوم؟</h3>
-          <p>قولي بالدارجة واش تحب، وأنا ندير كلش في متجرك.</p>
+          <h3>مرحبًا! ماذا أفعل لك اليوم؟</h3>
+          <p>أخبرني بما تريد، وسأنفّذ كل شيء في متجرك.</p>
           <div className="ai-ideas">{IDEAS.map(i => <button key={i} onClick={() => send(i)}>{i}</button>)}</div>
         </div>}
         {msgs.map((m, i) => <div key={i} className={"ai-msg " + m.role + (m.err ? " err" : "")}>
