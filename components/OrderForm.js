@@ -19,7 +19,7 @@ function Timer({ minutes, text, color }) {
     <div className="tm" dir="ltr">{[hh, mm, ss].map((x, i) => <b key={i}>{x}</b>)}</div></div>);
 }
 
-export default function OrderForm({ store, p, fees = {}, communes, form: F0, preview = false, onDone, abForce }) {
+export default function OrderForm({ store, p, fees = {}, communes, form: F0, preview = false, onDone, abForce, onImg }) {
   const [abv, setAbv] = useState(abForce || "A");
   useEffect(() => {
     if (abForce) { setAbv(abForce); return; }
@@ -32,7 +32,7 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F0, pre
   }, [abForce, F0.ab?.on]);
   const B = F0.ab || {}, isB = abv === "B" && (B.on || abForce);
   const F = isB ? { ...F0, title: B.title || F0.title, subtitle: B.subtitle || F0.subtitle, btn_color: B.btn_color || F0.btn_color, badge: B.badge ?? F0.badge, btn_anim: B.btn_anim || F0.btn_anim, btn_price: B.btn_price ?? F0.btn_price } : F0;
-  const [f, setF] = useState({ name: "", phone: "", phone2: "", wilaya: "", commune: "", address: "", type: F.default_delivery || "home", qty: 1, note: "", offer: null, vars: {}, coupon: "", cx: {} });
+  const [f, setF] = useState({ name: "", phone: "", phone2: "", wilaya: "", commune: "", address: "", type: F.default_delivery || "home", qty: 1, note: "", offer: null, vars: Object.fromEntries((p.variants || []).filter(v => v.preselect && v.values[0]).map(v => [v.name, v.values[0]])), coupon: "", cx: {} });
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [started, setStarted] = useState(false);
   const [cp, setCp] = useState(null), [cpMsg, setCpMsg] = useState(""), [viewers, setViewers] = useState(12);
   useEffect(() => { setViewers(7 + Math.floor(Math.random() * 18)); }, []);
@@ -43,7 +43,8 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F0, pre
   const anyFees = Object.keys(fees).length > 0, fr = fees[f.wilaya];
   const homeOk = !anyFees || (fr && fr.home_fee != null), deskOk = !anyFees || (fr && fr.desk_fee != null);
   const off = f.offer != null ? offers[f.offer] : null;
-  const qty = off ? off.qty : f.qty, subtotal = off ? off.price : p.price * f.qty;
+  const vExtra = variants.reduce((a, v) => a + (Number(v.opts?.[f.vars[v.name]]?.price) || 0), 0), unit = p.price + vExtra;
+  const qty = off ? off.qty : f.qty, subtotal = off ? off.price : unit * f.qty;
   const disc = cp ? (cp.kind === "percent" ? Math.round(subtotal * Math.min(cp.value, 100) / 100) : Math.min(cp.value, subtotal)) : 0;
   const freeShip = store.free_ship_over != null && subtotal - disc >= store.free_ship_over;
   const fee = !f.wilaya || !fr || freeShip ? 0 : (f.type === "home" ? fr.home_fee : fr.desk_fee) ?? 0;
@@ -80,7 +81,7 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F0, pre
     if (shown(F, "note") && req(F, "note") && !f.note.trim()) { setErr(label(F, "note") + " " + tr("مطلوبة")); return; }
     const miss = custom.find(c => c.req && !String(f.cx[c.id] || "").trim()); if (miss) { setErr(tr("عمّر خانة:") + " " + miss.label); return; }
     if (F.phone_strict && /^0[5-7](\d)\1{7}$/.test(normPhone(f.phone))) { setErr(tr("رقم الهاتف غير صحيح")); return; }
-    if (variants.some(v => !f.vars[v.name])) { setErr(tr("اختر") + " " + variants.filter(v => !f.vars[v.name]).map(v => v.name).join(" " + tr("و") + " ")); return; }
+    if (variants.some(v => v.req !== false && !f.vars[v.name])) { setErr(tr("اختر") + " " + variants.filter(v => v.req !== false && !f.vars[v.name]).map(v => v.name).join(" " + tr("و") + " ")); return; }
     if (addrReq && f.address.trim().length < 3) { setErr(tr("العنوان مطلوب")); return; }
     if ((f.type === "home" && !homeOk) || (f.type === "desk" && !deskOk)) { setErr(tr("هذا النوع من التوصيل غير متوفر لهذه الولاية")); return; }
     setBusy(true);
@@ -140,6 +141,11 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F0, pre
   const sz = { sm: 42, md: 48, lg: 56 }[F.in_size] || 48, bsz = { sm: 48, md: 56, lg: 66 }[F.btn_size] || 56;
   const vars = { "--sc": accent, "--of-bg": F.f_bg || undefined, "--of-bd": F.f_border || accent, "--of-bw": (F.f_bw ?? 2) + "px", "--of-r": (F.f_radius ?? 20) + "px", "--of-p": (F.f_pad ?? 20) + "px",
     "--in-r": (F.in_radius ?? 12) + "px", "--in-h": sz + "px", "--in-bg": F.in_bg || undefined, "--of-fs": (F.font_size || 15) + "px", "--t-c": F.t_color || undefined, "--of-tx": F.f_text || undefined };
+  [["sub_color", "--sub-c"], ["label_color", "--lb-c"], ["req_color", "--req-c"], ["in_border", "--in-bd"], ["in_text", "--in-tx"], ["ph_color", "--ph-c"], ["icon_color", "--ic-c"], ["in_focus", "--in-fc"],
+    ["radio_color", "--rd-c"], ["opt_bg", "--op-bg"], ["opt_border", "--op-bd"], ["opt_on_bg", "--op-on-bg"], ["opt_on_border", "--op-on-bd"], ["opt_on_text", "--op-on-tx"], ["best_bg", "--best-bg"], ["save_color", "--save-c"],
+    ["chip_bg", "--ch-bg"], ["chip_text", "--ch-tx"], ["chip_border", "--ch-bd"], ["chip_on_bg", "--ch-on-bg"], ["chip_on_text", "--ch-on-tx"], ["chip_on_border", "--ch-on-bd"],
+    ["sum_bg", "--sm-bg"], ["sum_text", "--sm-tx"], ["total_color", "--tot-c"], ["qty_bg", "--qty-bg"], ["timer_bg", "--tm-bg"], ["timer_num", "--tm-n"], ["timer_text", "--tm-tx"], ["stock_color", "--stk-c"], ["trust_color", "--tr-c"], ["err_bg", "--er-bg"], ["err_text", "--er-tx"]]
+    .forEach(([k, c]) => { if (F[k]) vars[c] = F[k]; });
   const shadow = ["none", "0 20px 50px rgba(15,18,34,.08)", "0 30px 70px -20px rgba(15,18,34,.35)"][F.f_shadow ?? 1];
 
   return (
@@ -151,13 +157,27 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F0, pre
       {F.timer && <Timer minutes={Number(F.timer_minutes) || 15} text={F.timer_text} color={accent} />}
       {F.stock_bar && <div className="stock"><div className="row between small"><b style={{ color: "var(--r)" }}><Icon name="alert" size={15} style={{ verticalAlign: -2 }} /> {F.stock_text}</b>{p.stock != null && <span className="mute">{tr("بقي")} {p.stock}</span>}</div><div className="bar"><i style={{ width: pct + "%" }} /></div></div>}
 
-      {variants.map(v => (
-        <div key={v.name}><label>{v.name} <span style={{ color: "var(--r)" }}>*</span></label>
-          <div className="chipset">{v.values.map(val => <button type="button" key={val} className={"chip" + (f.vars[v.name] === val ? " on" : "")} onClick={() => set("vars", { ...f.vars, [v.name]: val })}>{swatch(val) && <i className="sw-dot" style={{ background: swatch(val) }} />}{val}</button>)}</div></div>))}
+      {variants.map(v => {
+        const st = v.style || (v.name === "اللون" ? "swatch" : "buttons"), o = v.opts || {}, cur = f.vars[v.name];
+        const pick = val => { if (o[val]?.stock === 0) return; set("vars", { ...f.vars, [v.name]: val }); if (o[val]?.img) onImg?.(o[val].img); };
+        const pr = val => v.show_price && Number(o[val]?.price) ? <small className="vx-p">{o[val].price > 0 ? "+" : ""}{dzd(o[val].price)}</small> : null;
+        const out = val => o[val]?.stock === 0;
+        return <div key={v.name} className="vx">
+          <label>{v.name}{v.req !== false && <span style={{ color: "var(--r)" }}> *</span>}{v.show_sel !== false && cur && <span className="vx-sel">: {cur}</span>}</label>
+          {st === "select" ? <div className="inp">{I("menu")}<select value={cur || ""} onChange={e => pick(e.target.value)}><option value="">{tr("اختر...")}</option>{v.values.map(val => <option key={val} value={val} disabled={out(val)}>{val}{Number(o[val]?.price) ? ` (+${dzd(o[val].price)})` : ""}{out(val) ? " — " + tr("نفدت الكمية") : ""}</option>)}</select></div>
+          : st === "radio" ? <div className="vx-list">{v.values.map(val => <div key={val} className={"opt" + (cur === val ? " on" : "") + (out(val) ? " off" : "")} onClick={() => pick(val)}><input type="radio" checked={cur === val} readOnly /><div style={{ flex: 1 }}>{val}</div>{pr(val)}{out(val) && <small className="mute">{tr("نفدت الكمية")}</small>}</div>)}</div>
+          : <div className={`vx-set vs-${st} sz-${v.size || "md"} sh-${v.shape || "rounded"}`} style={v.cols && v.cols !== "wrap" ? { display: "grid", gridTemplateColumns: `repeat(${v.cols},1fr)` } : {}}>
+            {v.values.map(val => { const col = o[val]?.color || swatch(val);
+              return <button type="button" key={val} title={val} className={"vx-b" + (cur === val ? " on" : "") + (out(val) ? " off" : "")} onClick={() => pick(val)} disabled={out(val)}>
+                {st === "swatch" ? <><i className="vx-dot" style={{ background: col || "#ddd" }} /><span className="vx-l">{val}</span></>
+                : st === "image" ? <>{o[val]?.img ? <img src={o[val].img} alt="" /> : <span className="vx-noimg">{val[0]}</span>}<span className="vx-l">{val}</span></>
+                : <>{col && st === "buttons" && <i className="sw-dot" style={{ background: col }} />}{val}</>}{pr(val)}</button>; })}
+          </div>}
+        </div>; })}
       {offers.length > 0 && (<>
         <label>{tr("اختر العرض")}</label>
         <div className={"opt" + (f.offer == null ? " on" : "")} onClick={() => set("offer", null)}>
-          <input type="radio" checked={f.offer == null} readOnly /><div style={{ flex: 1 }}>{tr("قطعة واحدة")}</div><b>{dzd(p.price)}</b></div>
+          <input type="radio" checked={f.offer == null} readOnly /><div style={{ flex: 1 }}>{tr("قطعة واحدة")}</div><b>{dzd(unit)}</b></div>
         {offers.map((o, i) => (
           <div key={i} className={"opt" + (f.offer === i ? " on" : "")} onClick={() => set("offer", i)}>
             <input type="radio" checked={f.offer === i} readOnly /><div style={{ flex: 1 }}><div style={{ fontWeight: 600 }}>{o.label}</div>
@@ -171,7 +191,7 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F0, pre
         <div className="row between"><span>{p.name}{qty > 1 ? ` ×${qty}` : ""}</span><span>{dzd(subtotal)}</span></div>
         {disc > 0 && <div className="row between" style={{ color: "#0a7a59" }}><span>{tr("التخفيض")}</span><span>−{dzd(disc)}</span></div>}
         <div className="row between"><span>{tr("التوصيل")}</span><span>{freeShip ? <b style={{ color: "#0a7a59" }}>{tr("مجاني")}</b> : f.wilaya ? (fee ? dzd(fee) : tr("مجاني")) : tr("اختر الولاية")}</span></div>
-        <div className="row between tot"><span>{tr("المجموع")}</span><span style={{ color: accent }}>{dzd(total)}</span></div>
+        <div className="row between tot"><span>{tr("المجموع")}</span><span style={{ color: F.total_color || accent }}>{dzd(total)}</span></div>
       </div>}
       {store.free_ship_over != null && !freeShip && <div className="small" style={{ marginTop: 8, textAlign: "center" }}><Icon name="truck" size={15} style={{ verticalAlign: -3 }} /> {tr("أضف")} {dzd(store.free_ship_over - (subtotal - disc))} {tr("واحصل على توصيل مجاني")}</div>}
       <button className={"btn block obtn anim-" + (F.btn_anim || "none")} style={{ background: F.btn_grad ? `linear-gradient(135deg, ${btnColor}, color-mix(in srgb, ${btnColor} 55%, #ec4899))` : btnColor, color: F.btn_text_color || "#fff", borderRadius: F.btn_radius ?? 14, minHeight: bsz, fontSize: bsz > 60 ? 20 : bsz < 50 ? 16 : 18 }} disabled={busy}>

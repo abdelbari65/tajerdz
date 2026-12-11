@@ -4,6 +4,7 @@ import { supabase, dzd, errMsg } from "@/lib/supabase";
 import { CardHead } from "@/components/PageHead";
 import Icon from "@/components/Icon";
 import { swatch } from "@/lib/form";
+import VariantEditor from "@/components/VariantEditor";
 
 const BADGES = [["", "بدون", "x"], ["الأكثر مبيعا", "الأكثر مبيعا", "fire"], ["جديد", "جديد", "sparkles"], ["عرض محدود", "عرض محدود", "clock"], ["تخفيض", "تخفيض", "tag"], ["حصري", "حصري", "star"]];
 
@@ -62,7 +63,7 @@ export default function Editor({ initial, store, user, categories, onClose }) {
     const row = { store_id: store.id, name: f.name.trim().slice(0, 120), description: f.description || null, price, compare_price: num(f.compare_price),
       image_url: f.image_url || null, images: f.images || [], active: f.active, stock: num(f.stock),
       offers: (f.offers || []).filter(o => Number(o.qty) > 0 && o.price !== "").map(o => ({ qty: Number(o.qty), price: Number(o.price), label: (o.label || "").trim() || `${o.qty} قطع بـ ${o.price} دج` })),
-      variants: (f.variants || []).filter(v => v.name.trim() && v.values.length).map(v => ({ name: v.name.trim(), values: v.values })),
+      variants: (f.variants || []).filter(v => v.name.trim() && v.values.length).map(v => ({ ...v, name: v.name.trim(), opts: Object.fromEntries(Object.entries(v.opts || {}).filter(([k]) => v.values.includes(k))) })),
       cost_price: num(f.cost_price), sku: (f.sku || "").trim() || null, category: (f.category || "").trim() || null, badge: f.badge || null,
       video_url: (f.video_url || "").trim() || null,
       features: (f.features || []).filter(x => x.t?.trim()).map(x => ({ t: x.t.trim() })),
@@ -135,23 +136,8 @@ export default function Editor({ initial, store, user, categories, onClose }) {
             </div>
           </Sec>
 
-          <Sec id="pe-var" icon="tag" title="المتغيرات" desc="المقاس، اللون، الموديل... الزبون لازم يختار قبل ما يطلب.">
-            {(f.variants || []).map((v, i) => {
-              const upd = val => set("variants", f.variants.map((x, j) => j === i ? { ...x, ...val } : x));
-              return <div key={i} className="var-box">
-                <div className="row" style={{ flexWrap: "nowrap" }}>
-                  <input style={{ flex: "0 0 160px" }} placeholder="الاسم: اللون" value={v.name} onChange={e => upd({ name: e.target.value })} />
-                  <div className="row" style={{ gap: 4 }}>{["المقاس", "اللون", "الموديل"].map(n => <button type="button" key={n} className="chip sm" onClick={() => upd({ name: n })}>{n}</button>)}</div>
-                  <button type="button" className="btn light sm" style={{ marginInlineStart: "auto" }} onClick={() => set("variants", f.variants.filter((_, j) => j !== i))} aria-label="حذف"><Icon name="trash" size={16} /></button>
-                </div>
-                <div className="vchips">{v.values.map(val => <span key={val} className="vchip">{swatch(val) && <i style={{ background: swatch(val) }} />}{val}
-                  <button type="button" onClick={() => upd({ values: v.values.filter(x => x !== val) })} aria-label="حذف">×</button></span>)}
-                  <input className="vadd" placeholder="اكتب قيمة واضغط Enter" onKeyDown={e => {
-                    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); const t = e.target.value.trim(); if (t && !v.values.includes(t) && v.values.length < 30) upd({ values: [...v.values, t] }); e.target.value = ""; } }} /></div>
-                {v.name === "المقاس" && !v.values.length && <div className="row" style={{ gap: 4, marginTop: 6 }}>{[["S,M,L,XL", "ملابس"], ["38,39,40,41,42,43,44", "أحذية"]].map(([s, t]) => <button type="button" key={t} className="chip sm" onClick={() => upd({ values: s.split(",") })}>+ {t}</button>)}</div>}
-              </div>;
-            })}
-            {(f.variants || []).length < 3 && <button type="button" className="btn soft sm" onClick={() => set("variants", [...(f.variants || []), { name: "", values: [] }])}><Icon name="plus" size={16} />إضافة متغير</button>}
+          <Sec id="pe-var" icon="tag" title="المتغيرات" desc="المقاس، اللون، الموديل… كل متغير تختار كيفاش يبان (أزرار، ألوان، صور، قائمة)، وكل خيار تقدر تزيدلو لون، صورة، سعر ومخزون.">
+            <VariantEditor variants={f.variants || []} onChange={x => set("variants", x)} pics={pics} price={price} dzd={dzd} />
           </Sec>
 
           <Sec id="pe-off" icon="gift" title="عروض الكمية" desc="شجع الزبون يشري أكثر: 2 قطع بثمن خاص...">

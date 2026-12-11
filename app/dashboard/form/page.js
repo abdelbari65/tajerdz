@@ -7,7 +7,16 @@ import OrderForm from "@/components/OrderForm";
 import Icon from "@/components/Icon";
 import { FIELDS, LOCKED, formOf, BLOCKS, FORM_PRESETS, isHalf, req } from "@/lib/form";
 
-const TABS = [["fields", "الخانات والترتيب", "edit"], ["style", "شكل الاستمارة", "brush"], ["design", "الزر والنصوص", "palette"], ["boost", "أدوات البيع", "zap"], ["upsell", "البيع الإضافي", "gift"], ["ab", "تجربة A/B", "chart"], ["thanks", "الشكر والرسائل", "check"], ["rules", "الحماية والقواعد", "shield"]];
+const COLOR_KEYS = [
+  ["العناوين والنصوص", [["t_color", "عنوان الاستمارة"], ["sub_color", "النص تحت العنوان"], ["label_color", "عناوين الخانات"], ["req_color", "النجمة (إجباري)"], ["f_text", "النص العام"]]],
+  ["الخانات", [["in_bg", "خلفية الخانات"], ["in_border", "إطار الخانات"], ["in_text", "الكتابة داخل الخانات"], ["ph_color", "النص الرمادي (مثال)"], ["icon_color", "أيقونات الخانات"], ["in_focus", "لون الخانة كي يكتب"]]],
+  ["الاختيارات (التوصيل، العروض)", [["radio_color", "الدائرة (راديو)"], ["opt_bg", "خلفية الخيار"], ["opt_border", "إطار الخيار"], ["opt_on_bg", "خلفية الخيار المختار"], ["opt_on_border", "إطار الخيار المختار"], ["opt_on_text", "نص الخيار المختار"], ["best_bg", "شارة «الأفضل»"], ["save_color", "نص «توفر»"]]],
+  ["أزرار المتغيرات (اللون، المقاس)", [["chip_bg", "خلفية الزر"], ["chip_text", "نص الزر"], ["chip_border", "إطار الزر"], ["chip_on_bg", "خلفية المختار"], ["chip_on_text", "نص المختار"], ["chip_on_border", "إطار المختار"]]],
+  ["الملخص والمجموع", [["sum_bg", "خلفية الملخص"], ["sum_text", "نص الملخص"], ["total_color", "لون المجموع"], ["qty_bg", "أزرار الكمية"]]],
+  ["العداد والمخزون والثقة", [["timer_bg", "خلفية العداد"], ["timer_num", "مربعات الأرقام"], ["timer_text", "نص العداد"], ["stock_color", "شريط المخزون"], ["trust_color", "أيقونات الثقة"]]],
+  ["رسائل الخطأ", [["err_bg", "خلفية الخطأ"], ["err_text", "نص الخطأ"]]],
+];
+const TABS = [["fields", "الخانات والترتيب", "edit"], ["style", "شكل الاستمارة", "brush"], ["colors", "الألوان", "palette"], ["design", "الزر والنصوص", "palette"], ["boost", "أدوات البيع", "zap"], ["upsell", "البيع الإضافي", "gift"], ["ab", "تجربة A/B", "chart"], ["thanks", "الشكر والرسائل", "check"], ["rules", "الحماية والقواعد", "shield"]];
 const ANIMS = [["none", "بدون"], ["pulse", "نبض"], ["shake", "اهتزاز"], ["glow", "توهج"]];
 const PRESET = ["#5b3df5", "#14c38e", "#ff4d6d", "#f59e0b", "#0ea5e9", "#111827", "#d21034", "#0b6e4f"];
 
@@ -134,6 +143,12 @@ export default function FormBuilder() {
           <Rg F={F} k="t_size" label="حجم العنوان" min={15} max={32} unit="px" set={set} />
           <Rg F={F} k="font_size" label="حجم الخط" min={13} max={18} unit="px" set={set} />
           <Sg F={F} k="position" label="مكانها في الهاتف" opts={[["side", "تحت الصور"], ["top", "في الأعلى"]]} set={set} />
+        </div>}
+
+        {tab === "colors" && <div className="card">
+          <CardHead icon="palette" title="ألوان الاستمارة" desc="كل جزء بلونو. خلي الخانة فارغة باش ياخذ اللون التلقائي (لون المتجر)." />
+          <div className="row" style={{ marginBottom: 6 }}><button type="button" className="btn light sm" onClick={() => setF(x => { const n = { ...x }; COLOR_KEYS.flatMap(g => g[1]).forEach(([k]) => delete n[k]); return n; })}><Icon name="undo" size={15} />رجّع كل الألوان للتلقائي</button></div>
+          {COLOR_KEYS.map(([g, ks]) => <div key={g}><h4 className="fe-h">{g}</h4><div className="dz-cgrid">{ks.map(([k, l]) => <Cl key={k} F={F} k={k} label={l} set={set} />)}</div></div>)}
         </div>}
 
         {tab === "design" && <div className="card">

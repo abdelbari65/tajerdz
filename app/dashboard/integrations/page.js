@@ -207,19 +207,7 @@ export default function Integrations() {
         </>}
       </Card>
 
-      <Card icon="megaphone" color="linear-gradient(135deg,#1877f2,#7c3aed)" title="Facebook Conversions API" desc="يبعث Purchase من السيرفر مباشرة لفيسبوك، حتى إذا الزبون عندو مانع إعلانات. يحسّن نتائج الإعلانات." on={!!v.fb_capi_token && !!store.fb_pixel}>
-        {!store.fb_pixel && <div className="notice"><Icon name="alert" size={18} />حط Pixel ID أولا في صفحة <a href="/dashboard/marketing">التسويق والبيكسل</a>.</div>}
-        <Steps items={[<>ادخل <bdi className="ltr-k">Meta Events Manager</bdi> واختار البيكسل تاعك.</>, <>روح لـ <bdi className="ltr-k">Settings</bdi> ← <bdi className="ltr-k">Conversions API</bdi> ← <bdi className="ltr-k">Generate access token</bdi>.</>, <>انسخ التوكن والصقو هنا.</>]} />
-        <label>Access Token</label><input dir="ltr" type="password" autoComplete="off" placeholder="EAAG..." value={v.fb_capi_token || ""} onChange={e => set("fb_capi_token", e.target.value)} />
-        <label>Test event code <span className="mute small">(اختياري، للتجربة فقط — امسحو من بعد)</span></label><input dir="ltr" placeholder="TEST12345" value={v.fb_test_code || ""} onChange={e => set("fb_test_code", e.target.value)} />
-      </Card>
-
-      <Card icon="sparkles" color="linear-gradient(135deg,#111,#fe2c55 60%,#25f4ee)" title="TikTok Events API" desc="يبعث PlaceAnOrder من السيرفر لتيك توك باش يتعلم الإعلان على الزبائن الحقيقيين." on={!!v.tt_token && !!store.tiktok_pixel}>
-        {!store.tiktok_pixel && <div className="notice"><Icon name="alert" size={18} />حط TikTok Pixel ID أولا في صفحة <a href="/dashboard/marketing">التسويق والبيكسل</a>.</div>}
-        <Steps items={[<>ادخل <bdi className="ltr-k">TikTok Ads Manager ← Tools ← Events</bdi> واختار البيكسل.</>, <>روح لـ <bdi className="ltr-k">Settings</bdi> ← <bdi className="ltr-k">Events API</bdi> ← <bdi className="ltr-k">Generate Access Token</bdi>.</>, <>انسخ التوكن والصقو هنا.</>]} />
-        <label>Access Token</label><input dir="ltr" type="password" autoComplete="off" value={v.tt_token || ""} onChange={e => set("tt_token", e.target.value)} />
-        <label>Test event code <span className="mute small">(اختياري)</span></label><input dir="ltr" value={v.tt_test_code || ""} onChange={e => set("tt_test_code", e.target.value)} />
-      </Card>
+      <a href="/dashboard/marketing" className="card ig-link"><Icon name="megaphone" size={22} /><div><b>Conversions API (فيسبوك، تيك توك، سناب شات)</b><p className="small mute" style={{ margin: 0 }}>رجعت في صفحة التسويق والبيكسل: كل منصة فيها البيكسل والـ API تاعها مع بعض.</p></div><Icon name="caret" size={16} /></a>
     </div>
     <p className="small mute" style={{ marginTop: 14 }}><Icon name="lock" size={14} style={{ verticalAlign: -2 }} /> المتصفح والسيرفر يبعثو نفس الحدث بنفس الرقم (event_id)، وفيسبوك وتيك توك يحسبوه مرة وحدة برك.</p>
   </>);

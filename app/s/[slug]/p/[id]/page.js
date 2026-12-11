@@ -99,7 +99,7 @@ export default function Product() {
           {r.wilaya && <div className="small mute">{r.wilaya} · <Icon name="check" size={12} stroke={3} style={{ color: "#0a7a59", verticalAlign: -1 }} /> {tr("طلب مؤكد")}</div>}<p style={{ margin: "8px 0 0" }}>{r.text}</p></div>)}</div></section>}
       {p.faq?.length > 0 && <section className="pp-faq"><h2 className="sx-h">{tr("أسئلة شائعة")}</h2>{p.faq.map((x, i) => <details key={i} className="faq"><summary>{x.q}</summary><p className="mute" style={{ margin: "10px 0 0", whiteSpace: "pre-wrap" }}>{x.a}</p></details>)}</section>}
     </div>);
-  const form = <OrderForm store={store} p={p} fees={fees} communes={communes} form={F} onDone={finish} />;
+  const form = <OrderForm store={store} p={p} fees={fees} communes={communes} form={F} onDone={finish} onImg={u => { const k = pics.indexOf(u); if (k >= 0) setImg(k); }} />;
   return (
     <div style={{ "--sc": color }}>
       <ShopHeader store={store} />
