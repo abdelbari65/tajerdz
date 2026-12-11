@@ -12,8 +12,8 @@ const NC = { "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboar
   "/dashboard/settings": "#a78bfa", "/dashboard/delivery": "#fb923c", "/dashboard/protection": "#4ade80", "/dashboard/billing": "#facc15" };
 const NAV = [
   ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
-  ["البيع", [["/dashboard/form", "فورم الطلب", "edit"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/integrations", "الربط والتكاملات", "layers"]]],
-  ["الإعدادات", [["/dashboard/settings", "المتجر والتصميم", "palette"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/billing", "الاشتراك", "card"]]],
+  ["البيع", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
+  ["الإعدادات", [["/dashboard/settings", "المتجر والتصميم", "brush"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];
 
 export default function DashLayout({ children }) {
@@ -57,34 +57,48 @@ export default function DashLayout({ children }) {
       <div className="shell">
         {open && <div className="veil" onClick={() => setOpen(false)} />}
         <aside className={"side" + (open ? " open" : "")}>
-          <Logo href="/dashboard" />
-          {NAV.map(([g, items]) => (
-            <div key={g}>
-              <div className="grp">{g}</div>
-              {items.map(([h, t, ic]) => (
-                <Link key={h} href={h} className={"l" + (path === h ? " on" : "")}>
-                  <span className="ni" style={{ "--c": NC[h] || "#a78bfa" }}><Icon name={ic} size={17} /></span>{t}{h === "/dashboard/orders" && pending > 0 && <span className="cnt">{pending}</span>}
-                </Link>
-              ))}
-            </div>
-          ))}
-          <div className="grp">روابط</div>
-          <a className="l" href={"/s/" + store.slug} target="_blank" rel="noopener"><Icon name="external" />عرض المتجر</a>
-          {admin && <Link className="l" href="/admin"><Icon name="crown" />لوحة الأدمين</Link>}
-          <button className="l" onClick={logout} style={{ marginTop: "auto" }}><Icon name="logout" />خروج</button>
+          <div className="side-logo"><Logo href="/dashboard" /></div>
+          <a className="side-store" href={"/s/" + store.slug} target="_blank" rel="noopener">
+            {store.logo_url ? <img src={store.logo_url} alt="" /> : <span style={{ background: store.color || "var(--g)" }}>{(store.name || "?").trim()[0]}</span>}
+            <div><b>{store.name}</b><small dir="ltr">/s/{store.slug}</small></div><Icon name="external" size={16} />
+          </a>
+          <nav className="side-nav">
+            {NAV.map(([g, items]) => (
+              <div key={g}>
+                <div className="grp">{g}</div>
+                {items.map(([h, t, ic]) => (
+                  <Link key={h} href={h} className={"l" + (path === h ? " on" : "")} style={{ "--c": NC[h] || "#a78bfa" }}>
+                    <Icon name={ic} size={20} weight={path === h ? "fill" : "duotone"} />{t}{h === "/dashboard/orders" && pending > 0 && <span className="cnt">{pending}</span>}
+                  </Link>
+                ))}
+              </div>
+            ))}
+            {admin && <><div className="grp">الإدارة</div><Link className="l" href="/admin" style={{ "--c": "#facc15" }}><Icon name="crown" size={20} />لوحة الأدمين</Link></>}
+          </nav>
+          <div className="side-sub">
+            <div className="row between"><b>{left > 0 ? "الاشتراك نشط" : "الاشتراك منتهي"}</b><span className={"pill " + (left > 3 ? "p-ship" : "")} style={left > 3 ? {} : { background: "#ffe4e9", color: "#e11d48" }}>{Math.max(0, left)} يوم</span></div>
+            <div className="bar"><i style={{ width: Math.min(100, Math.max(4, left * 100 / 30)) + "%" }} /></div>
+            <Link href="/dashboard/billing" className="btn sm block">{left > 0 ? "تجديد الاشتراك" : "جدّد الآن"}</Link>
+          </div>
+          <button className="l side-out" onClick={logout}><Icon name="logout" size={20} />خروج</button>
         </aside>
         <div className="main">
-          <div className="top">
-            <Logo href="/dashboard" size={30} />
-            <button className="btn light sm" onClick={() => setOpen(true)} aria-label="القائمة"><Icon name="menu" />القائمة{pending > 0 && <span className="cnt badge" style={{ background: "#d21034" }}>{pending}</span>}</button>
-          </div>
+          <header className="topbar">
+            <button className="tb-btn tb-menu" onClick={() => setOpen(true)} aria-label="القائمة"><Icon name="menu" size={20} /></button>
+            <div className="tb-title"><small>{(NAV.find(([, it]) => it.some(([h]) => h === path)) || ["لوحة التحكم"])[0]}</small><b>{(NAV.flatMap(([, it]) => it).find(([h]) => h === path) || [, "لوحة التحكم"])[1]}</b></div>
+            <div className="tb-act">
+              <a className="btn light sm tb-shop" href={"/s/" + store.slug} target="_blank" rel="noopener"><Icon name="store" size={18} />عرض المتجر</a>
+              <Link href="/dashboard/orders" className="tb-btn" aria-label="الطلبيات الجديدة"><Icon name="bell" size={20} />{pending > 0 && <span className="tb-dot">{pending}</span>}</Link>
+              <span className="tb-av" title={user?.email}>{(user?.email || "?")[0].toUpperCase()}</span>
+            </div>
+          </header>
           {(left <= 3 || store.suspended) && (
-            <div style={{ background: left <= 0 || store.suspended ? "#d21034" : "#b45309", color: "#fff", padding: "10px 16px", textAlign: "center", fontSize: 14 }}>
-              {store.suspended ? "متجرك موقوف. تواصل مع الإدارة." : left <= 0 ? "انتهى اشتراكك ومتجرك مخفي عن الزبائن. " : `بقي ${left} يوم في اشتراكك. `}
-              {!store.suspended && <Link href="/dashboard/billing" style={{ color: "#fff", fontWeight: 700 }}>جدّد الآن</Link>}
+            <div className="tb-warn" style={{ background: left <= 0 || store.suspended ? "linear-gradient(90deg,#e11d48,#f43f5e)" : "linear-gradient(90deg,#f59e0b,#f97316)" }}>
+              <Icon name="alert" size={18} />{store.suspended ? "متجرك موقوف. تواصل مع الإدارة." : left <= 0 ? "انتهى اشتراكك ومتجرك مخفي عن الزبائن." : `بقي ${left} يوم في اشتراكك.`}
+              {!store.suspended && <Link href="/dashboard/billing">جدّد الآن</Link>}
             </div>
           )}
-          <div className="wrap" style={{ maxWidth: 1000 }}>{children}</div>
+          <div className="wrap dwrap">{children}</div>
         </div>
       </div>
     </StoreCtx.Provider>

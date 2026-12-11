@@ -104,7 +104,7 @@ export default function Editor({ initial, store, user, categories, onClose }) {
           <Sec id="pe-media" icon="layers" title="الصور والفيديو" desc="حتى 10 صور. الأولى هي الرئيسية. رتبهم بالأسهم.">
             <div className={"drop" + (drag ? " on" : "")} onClick={() => fileRef.current?.click()} onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
               onDrop={e => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}>
-              <span className="drop-ic"><Icon name="download" size={26} /></span>
+              <span className="drop-ic"><Icon name="upload" size={26} /></span>
               <b>{up ? "جاري الرفع..." : "اسحب الصور هنا أو اضغط للاختيار"}</b>
               <span className="small mute">JPG، PNG، WEBP — حتى 3 ميغا للصورة</span>
               <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" hidden onChange={e => { upload(e.target.files); e.target.value = ""; }} />

@@ -1,61 +1,25 @@
-// Inline line icons (24x24, stroke) — no external library
-const P = {
-  home: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z",
-  orders: "M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 12h6M9 16h4",
-  box: "M21 8 12 3 3 8m18 0v8l-9 5m9-13-9 5m0 8-9-5V8m9 13v-8M3 8l9 5",
-  chart: "M3 3v18h18M7 15l4-4 3 3 6-6",
-  truck: "M3 6h11v10H3zM14 9h4l3 3v4h-7M7.5 19a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3zm10 0a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3z",
-  megaphone: "M3 11v2a1 1 0 0 0 1 1h3l5 4V6L7 10H4a1 1 0 0 0-1 1zm13-3a5 5 0 0 1 0 8m3-11a9 9 0 0 1 0 14",
-  shield: "M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6zM9 12l2 2 4-4",
-  palette: "M12 3a9 9 0 1 0 0 18c1 0 1.5-.7 1.5-1.5 0-.4-.2-.8-.4-1.1-.3-.3-.4-.6-.4-1 0-.8.7-1.4 1.5-1.4H16a5 5 0 0 0 5-5c0-4.4-4-8-9-8zM7.5 11.5h.01M10.5 7.5h.01M15.5 7.5h.01",
-  card: "M3 6h18v12H3zM3 10h18M7 15h3",
-  settings: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
-  crown: "M3 8l4 4 5-7 5 7 4-4-2 11H5z",
-  logout: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
-  store: "M3 9l1.5-5h15L21 9M3 9v11h18V9M3 9h18M9 20v-6h6v6",
-  phone: "M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2",
-  copy: "M8 8h12v12H8zM4 16V4h12",
-  external: "M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5",
-  plus: "M12 5v14M5 12h14",
-  download: "M12 4v12m0 0-5-5m5 5 5-5M4 20h16",
-  check: "M5 12l5 5L20 7",
-  zap: "M13 2 4 14h7l-1 8 9-12h-7z",
-  users: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8",
-  tag: "M3 3h8l10 10-8 8L3 11zM7.5 7.5h.01",
-  map: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
-  mobile: "M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2",
-  menu: "M4 6h16M4 12h16M4 18h16",
-  trash: "M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3",
-  ban: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.6l12.8 12.8",
-  edit: "M4 20h4L19 9l-4-4L4 16zM14 6l4 4",
-  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
-  eyeOff: "M3 3l18 18M10.6 6.1A9.8 9.8 0 0 1 12 6c6.5 0 10 6 10 6a17 17 0 0 1-3 3.7M6.6 6.6C3.7 8.4 2 12 2 12s3.5 6 10 6a9.6 9.6 0 0 0 4.4-1.1M9.9 9.9a3 3 0 0 0 4.2 4.2",
-  search: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
-  refresh: "M20 11A8 8 0 0 0 5.3 7M4 4v4h4M4 13a8 8 0 0 0 14.7 4M20 20v-4h-4",
-  lock: "M6 11h12v10H6zM8 11V7a4 4 0 0 1 8 0v4",
-  mail: "M3 5h18v14H3zM3 6l9 7 9-7",
-  gift: "M4 11h16v10H4zM3 7h18v4H3zM12 7v14M12 7S10.5 3 8 3a2 2 0 0 0 0 4M12 7s1.5-4 4-4a2 2 0 0 1 0 4",
-  cash: "M3 7h18v10H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 10v.01M18 14v.01",
-  building: "M4 21V5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v16M15 9h4a1 1 0 0 1 1 1v11M3 21h18M8 8h3M8 12h3M8 16h3",
-  x: "M6 6l12 12M18 6 6 18",
-  note: "M5 4h10l4 4v12H5zM15 4v4h4M8 12h8M8 16h5",
-  alert: "M12 3 2 20h20zM12 10v4M12 17h.01",
-  repeat: "M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3",
-  sparkles: "M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8zM5 2l.6 1.4L7 4l-1.4.6L5 6l-.6-1.4L3 4l1.4-.6z",
-  bag: "M5 8h14l-1 13H6zM9 8V6a3 3 0 0 1 6 0v2",
-  globe: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18",
-  wallet: "M4 7h15a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM4 7l12-4v4M16 13h.01",
-  bell: "M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4",
-  rocket: "M5 15c-1.5 1.5-2 5-2 5s3.5-.5 5-2M9 15l-3-3a12 12 0 0 1 12-9 12 12 0 0 1-9 12zM15 9h.01",
-  layers: "M12 3 2 8l10 5 10-5zM2 13l10 5 10-5M2 18l10 5 10-5",
-  headset: "M4 14v-2a8 8 0 0 1 16 0v2M4 14h3v5H4zM17 14h3v5h-3zM20 19a3 3 0 0 1-3 3h-4",
-  star: "M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z",
+"use client";
+import {
+  House, ClipboardText, Package, ChartLineUp, Truck, Megaphone, ShieldCheck, Palette, CreditCard, GearSix, Crown, SignOut, Storefront,
+  Phone, Copy, ArrowSquareOut, Plus, DownloadSimple, Check, Lightning, User, Tag, MapPin, DeviceMobile, List, Trash, Prohibit, PencilSimple,
+  Eye, MagnifyingGlass, ArrowsClockwise, LockSimple, WhatsappLogo, Gift, Money, Buildings, X, Note, WarningCircle, ArrowsCounterClockwise,
+  Sparkle, ShoppingBag, Globe, Wallet, Bell, RocketLaunch, Stack, Headset, Star, EnvelopeSimple, UploadSimple, Users, TrendUp, Receipt, Funnel,
+  CaretLeft, CaretDown, ChartPie, Clock, Fire, PlugsConnected, Target, PaintBrush,
+} from "@phosphor-icons/react";
+
+const M = {
+  home: House, orders: ClipboardText, box: Package, chart: ChartLineUp, truck: Truck, megaphone: Megaphone, shield: ShieldCheck, palette: Palette,
+  card: CreditCard, settings: GearSix, crown: Crown, logout: SignOut, store: Storefront, phone: Phone, copy: Copy, external: ArrowSquareOut,
+  plus: Plus, download: DownloadSimple, upload: UploadSimple, check: Check, zap: Lightning, users: User, team: Users, tag: Tag, map: MapPin,
+  mobile: DeviceMobile, menu: List, trash: Trash, ban: Prohibit, edit: PencilSimple, eye: Eye, search: MagnifyingGlass, refresh: ArrowsClockwise,
+  lock: LockSimple, whatsapp: WhatsappLogo, mail: EnvelopeSimple, gift: Gift, cash: Money, building: Buildings, x: X, note: Note, alert: WarningCircle,
+  repeat: ArrowsCounterClockwise, sparkles: Sparkle, bag: ShoppingBag, globe: Globe, wallet: Wallet, bell: Bell, rocket: RocketLaunch, layers: Stack,
+  headset: Headset, star: Star, trend: TrendUp, receipt: Receipt, filter: Funnel, caret: CaretLeft, down: CaretDown, pie: ChartPie, clock: Clock,
+  fire: Fire, plug: PlugsConnected, target: Target, brush: PaintBrush,
 };
-export default function Icon({ name, size = 20, stroke = 1.8, style, className }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={stroke}
-      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flex: "none", ...style }} className={className}>
-      <path d={P[name] || P.box} />
-    </svg>
-  );
+
+export default function Icon({ name, size = 20, stroke, weight, style, className }) {
+  const C = M[name] || Package;
+  const w = weight || (name === "star" ? "fill" : stroke >= 2.4 ? "bold" : ["check", "x", "plus", "caret", "down", "menu"].includes(name) ? "bold" : "duotone");
+  return <C size={size} weight={w} aria-hidden="true" style={{ flex: "none", ...style }} className={className} />;
 }

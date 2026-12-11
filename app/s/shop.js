@@ -33,7 +33,7 @@ export function ShopHeader({ store }) {
           <b>{store.name}</b></Link>
         <nav className="s-icons">
           {store.phone && <a href={"tel:" + store.phone} aria-label="اتصل"><Icon name="phone" size={20} /></a>}
-          {w && <a href={w} target="_blank" rel="noopener" aria-label="واتساب"><Icon name="mail" size={20} /></a>}
+          {w && <a href={w} target="_blank" rel="noopener" aria-label="واتساب"><Icon name="whatsapp" size={20} /></a>}
           <Link href={"/s/" + store.slug} aria-label="المتجر"><Icon name="bag" size={20} /></Link>
         </nav>
       </div>
@@ -51,7 +51,7 @@ export function ShopFooter({ store }) {
     <div className="s-foot-g">
       <div><div className="s-brand" style={{ color: "#fff" }}>{store.logo_url ? <img src={store.logo_url} alt="" /> : <span className="s-mono" style={{ background: store.color }}>{(store.name || "?").trim()[0]}</span>}<b>{store.name}</b></div>
         {store.description && <p style={{ opacity: .7, marginTop: 10 }}>{store.description}</p>}</div>
-      <div><h4>تواصل معنا</h4>{store.phone && <a href={"tel:" + store.phone} dir="ltr"><Icon name="phone" size={16} />{store.phone}</a>}{w && <a href={w} target="_blank" rel="noopener"><Icon name="mail" size={16} />واتساب</a>}</div>
+      <div><h4>تواصل معنا</h4>{store.phone && <a href={"tel:" + store.phone} dir="ltr"><Icon name="phone" size={16} />{store.phone}</a>}{w && <a href={w} target="_blank" rel="noopener"><Icon name="whatsapp" size={16} />واتساب</a>}</div>
       <div><h4>التوصيل والدفع</h4><span><Icon name="truck" size={16} />58 ولاية</span><span><Icon name="cash" size={16} />الدفع عند الاستلام</span></div>
     </div>
     <div className="s-foot-b">© {new Date().getFullYear()} {store.name} · متجر مصنوع بـ <a href="/">TajerDZ</a></div>
