@@ -35,7 +35,7 @@ export default function Team() {
     </div>
     <div className="card" style={{ padding: 0, overflow: "hidden" }}>
       {!ls ? <p className="mute" style={{ padding: 16 }}>...</p> : !ls.length ? <Empty icon="team" title="لم تضف أي عضو بعد" /> :
-        ls.map(m => <div key={m.id} className="tm"><span className="r-av" style={{ background: "#f4f4f5" }}>{m.email[0].toUpperCase()}</span><div><b dir="ltr">{m.email}</b><small className="mute">{ROLES[m.role]?.[0] || m.role}</small></div>{stat[m.email] && <div className="tm-s"><span><b>{stat[m.email].n}</b>طلب</span><span><b>{Math.round(stat[m.email].c / stat[m.email].n * 100)}%</b>تأكيد</span><span><b>{stat[m.email].d}</b>سُلّمت</span></div>}<button className="btn light sm" onClick={() => del(m.id)} aria-label="حذف"><Icon name="trash" size={15} /></button></div>)}
+        ls.map(m => <div key={m.id} className="tm fold"><span className="r-av" style={{ background: "#f4f4f5" }}>{m.email[0].toUpperCase()}</span><div><b dir="ltr">{m.email}</b><small className="mute">{ROLES[m.role]?.[0] || m.role}</small></div>{stat[m.email] && <div className="tm-s fx"><span><b>{stat[m.email].n}</b>طلب</span><span><b>{Math.round(stat[m.email].c / stat[m.email].n * 100)}%</b>تأكيد</span><span><b>{stat[m.email].d}</b>سُلّمت</span></div>}<button className="btn light sm" onClick={() => del(m.id)} aria-label="حذف"><Icon name="trash" size={15} /></button></div>)}
     </div>
   </>);
 }

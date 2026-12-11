@@ -53,7 +53,7 @@ export default function Products() {
       : view === "grid" ? (
         <div className="pgrid2">{shown.map(p => {
           const s = sales[p.id] || { n: 0, d: 0 }, disc = p.compare_price > p.price ? Math.round(100 - p.price * 100 / p.compare_price) : 0;
-          return <div className={"card pcard" + (p.active ? "" : " off")} key={p.id}>
+          return <div className={"card pcard fold" + (p.active ? "" : " off")} key={p.id}>
             <div className="pimg" style={{ position: "relative", cursor: "pointer" }} onClick={() => open(p)}>{p.image_url ? <img src={p.image_url} alt="" /> : <Icon name="bag" size={42} stroke={1.2} />}
               {p.badge && <span className="pbadge">{p.badge}</span>}{disc > 0 && <span className="pdisc">-{disc}%</span>}
               {!p.active && <span className="poff">مخفي</span>}</div>
@@ -61,12 +61,12 @@ export default function Products() {
               {p.category && <div className="small" style={{ color: "var(--g)", fontWeight: 600 }}>{p.category}</div>}
               <h3 style={{ margin: "2px 0 4px", fontSize: 16 }}>{p.name}</h3>
               <div><span className="price">{dzd(p.price)}</span>{p.compare_price ? <span className="old">{dzd(p.compare_price)}</span> : null}</div>
-              <div className="pmeta">
+              <div className="pmeta fx">
                 <span><Icon name="orders" size={14} />{s.n} طلب</span><span><Icon name="check" size={14} />{s.d} مسلمة</span>
                 {p.stock != null && <span style={{ color: p.stock < 5 ? "var(--r)" : "" }}><Icon name="layers" size={14} />{p.stock}</span>}
                 {p.offers?.length > 0 && <span><Icon name="gift" size={14} />{p.offers.length}</span>}
               </div>
-              <div className="pacts">
+              <div className="pacts fx">
                 <button className="btn sm" onClick={() => open(p)}><Icon name="edit" size={15} />تعديل</button>
                 <button className="btn light sm" onClick={() => copy(p)} title="نسخ الرابط"><Icon name={copied === p.id ? "check" : "copy"} size={15} /></button>
                 <a className="btn light sm" href={link(p)} target="_blank" rel="noopener" title="عرض"><Icon name="external" size={15} /></a>

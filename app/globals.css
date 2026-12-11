@@ -1465,3 +1465,14 @@ body.shop>div:has(>.s-foot)>.s-trust,body.shop>div:has(>.s-foot)>section,body.sh
  .shell .kpis .kpi-ic,.shell .stats .ic,.shell .stats [class*=ic]{width:26px!important;height:26px!important;margin-bottom:4px}
  .shell .pgrid2{grid-template-columns:1fr 1fr;gap:10px}
 }
+/* الهاتف: البطاقات تُظهر الأساسي فقط، والتفاصيل عند الضغط */
+@media(max-width:900px){
+ .fold{position:relative;cursor:pointer}
+ .fold .fx{display:none!important}
+ .fold.ex .fx{display:flex!important;flex-wrap:wrap}
+ .fold.ex p.fx,.fold.ex a.fx{display:block!important}
+ .fold::after{content:"";position:absolute;top:16px;inset-inline-end:14px;width:8px;height:8px;border:solid #9a9eb2;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+ .fold.ex::after{transform:rotate(-135deg);top:20px}
+ .pcard.fold::after{top:auto;bottom:16px}.pcard.fold.ex::after{bottom:12px;top:auto}
+ .fold.ex .fx{animation:fadein .2s}
+}

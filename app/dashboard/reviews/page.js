@@ -24,12 +24,12 @@ export default function Reviews() {
     <div className="card rv-tip"><Icon name="sparkle" size={18} /><span>أرسل الرابط إلى الزبون عبر واتساب بعد أن يستلم: <b dir="ltr">{link}</b></span></div>
     <div className="tabs-u">{[["wait", "تنتظر الموافقة"], ["ok", "منشورة"], ["all", "الكل"]].map(([k, t]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><span className="n">{(rs || []).filter(r => k === "all" || (k === "wait" ? !r.approved : r.approved)).length}</span>{t}</button>)}</div>
     {!rs ? <p className="mute">...</p> : !list.length ? <div className="card"><Empty icon="star" title="لا توجد آراء هنا" /></div> :
-      <div className="rv-grid">{list.map(r => <div key={r.id} className="card rv">
-        {r.photo && <a href={r.photo} target="_blank" rel="noreferrer"><img src={r.photo} alt="" /></a>}
+      <div className="rv-grid">{list.map(r => <div key={r.id} className="card rv fold">
+        {r.photo && <a className="fx" href={r.photo} target="_blank" rel="noreferrer"><img src={r.photo} alt="" /></a>}
         <div className="rv-h"><b>{r.name}</b><span className="rv-s">{"★".repeat(r.stars)}<i>{"★".repeat(5 - r.stars)}</i></span></div>
         <small className="mute">{ps[r.product_id] || ""}{r.wilaya && " · " + r.wilaya} · {new Date(r.created_at).toLocaleDateString("ar-DZ")}</small>
-        {r.text && <p>{r.text}</p>}
-        <div className="row">
+        {r.text && <p className="fx">{r.text}</p>}
+        <div className="row fx">
           {!r.approved ? <button className="btn sm" onClick={() => act(r, true)}><Icon name="check" size={15} />نشر</button> : <button className="btn light sm" onClick={() => act(r, false)}>إخفاء</button>}
           <button className="btn light sm" onClick={() => confirm("حذف هذا الرأي؟") && act(r, null)} aria-label="حذف"><Icon name="trash" size={15} /></button>
         </div>

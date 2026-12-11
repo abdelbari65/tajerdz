@@ -49,10 +49,10 @@ export default function Abandoned() {
     <div className="tabs">{[["open", "تحتاج اتصال"], ["conv", "تم الطلب"]].map(([k, t]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t}</button>)}</div>
     {list && !shown.length && <Empty icon="bag" title="لا يوجد شيء هنا">عندما يكتب زبون رقمه ولا يكمل الطلب، يظهر هنا.</Empty>}
     <div className="olist">
-      {shown.map(a => <div key={a.id} className="card ab-c">
+      {shown.map(a => <div key={a.id} className="card ab-c fold">
         <div className="row between"><b>{a.name || "بدون اسم"}</b><span className="small mute">{new Date(a.created_at).toLocaleString("ar-DZ")}</span></div>
         <div style={{ marginTop: 6 }}><Icon name="box" size={16} style={{ verticalAlign: -3, color: "var(--mute)" }} /> {a.product_name}{a.wilaya ? <span className="mute"> · {wName(a.wilaya)}</span> : null}</div>
-        <div className="row" style={{ marginTop: 10 }}>
+        <div className="row fx" style={{ marginTop: 10 }}>
           <a className="btn sm" href={"tel:" + a.phone} dir="ltr"><Icon name="phone" size={16} />{a.phone}</a>
           <a className="btn light sm" target="_blank" rel="noopener" href={wa(a.phone, msgOf(a))} onClick={() => contacted(a)}><Icon name="whatsapp" size={16} />{doneMap[a.id] ? "أُرسلت ✓" : "رسالة واتساب"}</a>
           <button className="btn light sm" onClick={() => del(a)}><Icon name="trash" size={16} />حذف</button>

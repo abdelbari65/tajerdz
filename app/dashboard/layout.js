@@ -48,6 +48,11 @@ export default function DashLayout({ children }) {
     setStore(st || null); setAdmin(!!a);
     if (st) { const s = st; const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", s.id).eq("status", "pending"); setPending(count || 0); }
   }
+  // Mobile: tap a .fold card to show/hide its secondary details (.fx)
+  useEffect(() => {
+    const h = e => { if (innerWidth > 900) return; const f = e.target.closest(".fold"); if (!f || e.target.closest("a,button,input,select,textarea,label,img,.pimg")) return; f.classList.toggle("ex"); };
+    document.addEventListener("click", h); return () => document.removeEventListener("click", h);
+  }, []);
   useEffect(() => { load(); if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
   useEffect(() => {
     if (!store) return; let last = null;
