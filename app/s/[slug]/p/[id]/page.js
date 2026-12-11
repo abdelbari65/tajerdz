@@ -37,11 +37,11 @@ export default function Product() {
         <div className="tk-ic" style={{ background: color }}><Icon name="check" size={40} stroke={3} /></div>
         <h2>{fill(F.thanks_title, done)}</h2>
         <p>{fill(F.thanks_text, done)}</p>
-        <div className="summary" style={{ textAlign: "start" }}>
+        {F.thanks_summary !== false && <div className="summary" style={{ textAlign: "start" }}>
           <div className="row between"><span>{done.product}{done.qty > 1 ? ` ×${done.qty}` : ""}</span>{done.variant && <span className="mute small">{done.variant}</span>}</div>
-          <div className="row between tot"><span>المجموع (الدفع عند الاستلام)</span><span style={{ color }}>{dzd(done.total)}</span></div></div>
+          <div className="row between tot"><span>المجموع (الدفع عند الاستلام)</span><span style={{ color }}>{dzd(done.total)}</span></div></div>}
         {F.thanks_whatsapp && store.whatsapp && <p className="small mute" style={{ marginTop: 12 }}>جاري تحويلك لواتساب لتأكيد طلبك...</p>}
-        <a className="btn" style={{ background: color, marginTop: 14 }} href={"/s/" + slug}>متابعة التسوق</a>
+        <a className="btn" style={{ background: color, marginTop: 14 }} href={"/s/" + slug}>{F.thanks_btn || "متابعة التسوق"}</a>
       </div></div></div>
   );
   const yt = ((p.video_url || "").match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
