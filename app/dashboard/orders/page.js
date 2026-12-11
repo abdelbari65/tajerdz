@@ -6,6 +6,7 @@ import { useStore } from "../StoreContext";
 import PageHead, { Empty } from "@/components/PageHead";
 import Icon from "@/components/Icon";
 import { formOf, fill, waLink } from "@/lib/form";
+import { riskOf, RISK_UI, wilayaRates } from "@/lib/risk";
 
 const CARRIERS = ["Yalidine", "ZR Express", "Ecotrack", "Maystro Delivery", "Noest Express", "Procolis", "Guepex", "DHD", "World Express", "Anderson", "E-com Delivery", "Speedmail", "أخرى"];
 const TABS = ["all", "pending", "no_answer", "postponed", "confirmed", "shipped", "delivered", "returned", "cancelled"];
@@ -103,6 +104,7 @@ export default function Orders() {
   const waMsg = (o, tpl) => waLink(o.phone, fill(tpl, { name: o.customer_name, store: store.name, product: o.product_name + (o.variant ? " (" + o.variant + ")" : ""), qty: o.qty, total: o.total, wilaya: wName(o.wilaya), commune: o.commune, tracking: o.tracking || "—", link: location.origin + "/s/" + store.slug + "/c/" + o.id, code: o.back_code || "" }) + (["pending", "no_answer", "postponed"].includes(o.status) && !/\{link\}/.test(tpl || "") ? "\n\n👇 أكّد ولا ألغي طلبيتك من هنا:\n" + location.origin + "/s/" + store.slug + "/c/" + o.id : "") + (o.back_code && !/\{code\}/.test(tpl || "") && o.status === "delivered" ? "\n\n🎁 كود تخفيض لطلبيتك الجاية: " + o.back_code : ""));
   const toggle = (id) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const allSel = shown.length > 0 && shown.every(o => sel.has(o.id));
+  const rctx = useMemo(() => { const l = list || []; return { hist, net, blocked, wrate: wilayaRates(l), avgTotal: l.length ? l.reduce((a, o) => a + o.total, 0) / l.length : 0 }; }, [list, hist, net, blocked]);
   const cur = open && (list || []).find(o => o.id === open);
   const risk = (o) => { const h = hist[o.phone]; if (blocked.has(o.phone)) return ["محظور", "#111827"]; if (h?.returned > 0) return [`${h.returned} مرتجع`, "#e11d48"]; if (h?.delivered > 0) return ["موثوق", "#059669"]; if (h?.total > 1) return [`${h.total} طلبيات`, "#7c3aed"]; return null; };
 
@@ -135,6 +137,7 @@ export default function Orders() {
         <button className="btn sm light" onClick={sendYalidine} disabled={ship === "..."}><Icon name="truck" size={16} />{ship === "..." ? "جاري الإرسال..." : "إرسال لـ Yalidine"}</button>
         <button className="btn sm light" onClick={() => sendCarrier("zr")} disabled={ship === "..."}><Icon name="truck" size={16} />ZR Express</button>
         <button className="btn sm light" onClick={() => sendCarrier("eco")} disabled={ship === "..."}><Icon name="truck" size={16} />Ecotrack</button>
+        {[["noest", "Noest"], ["maystro", "Maystro"], ["guepex", "Guepex"]].map(([k, t]) => <button key={k} className="btn sm light" onClick={() => sendCarrier(k)} disabled={ship === "..."}><Icon name="truck" size={16} />{t}</button>)}
         <a className="btn sm light" href={"/dashboard/print?ids=" + [...sel].join(",")} target="_blank" rel="noopener"><Icon name="receipt" size={16} />طباعة</a>
         <button className="btn sm light" onClick={() => bulk("shipped")}>تم الشحن</button>
         <button className="btn sm light" onClick={() => bulk("cancelled")} style={{ color: "#e11d48" }}>إلغاء</button>
@@ -154,7 +157,7 @@ export default function Orders() {
               <div className="o-cust">
                 <span className="o-av" style={{ "--c": sc }}>{initials(o.customer_name)}</span>
                 <div><b>{o.customer_name}</b><small dir="ltr">{o.phone}</small>
-                  <div className="o-tags">{r && <i style={{ "--c": r[1] }}>{r[0]}</i>}{o.attempts > 0 && <i style={{ "--c": "#db2777" }}>{o.attempts} اتصال</i>}{o.source && <i style={{ "--c": "#0284c7" }}>{o.source}</i>}{net[o.phone]?.returned > 0 && <i style={{ "--c": "#b91c1c" }} title="رجّع عند متاجر أخرى في TajerDZ">⚠ رجّع {net[o.phone].returned} عند غيرك</i>}{o.tag && <i style={{ "--c": (store.theme?.tags || []).find(t => t.n === o.tag)?.c || "#52525b" }}>{o.tag}</i>}{o.assigned_to && <i style={{ "--c": "#64748b" }}>👤 {o.assigned_to.split("@")[0]}</i>}</div></div>
+                  <div className="o-tags">{["pending", "no_answer", "postponed", "confirmed"].includes(o.status) && (() => { const k = riskOf(o, rctx); return <i className="rk" style={{ "--c": RISK_UI[k.level][1] }} title={k.why.map(w => w[1]).join(" · ")}>{k.score}% مرتجع</i>; })()}{r && <i style={{ "--c": r[1] }}>{r[0]}</i>}{o.attempts > 0 && <i style={{ "--c": "#db2777" }}>{o.attempts} اتصال</i>}{o.source && <i style={{ "--c": "#0284c7" }}>{o.source}</i>}{net[o.phone]?.returned > 0 && <i style={{ "--c": "#b91c1c" }} title="رجّع عند متاجر أخرى في TajerDZ">⚠ رجّع {net[o.phone].returned} عند غيرك</i>}{o.tag && <i style={{ "--c": (store.theme?.tags || []).find(t => t.n === o.tag)?.c || "#52525b" }}>{o.tag}</i>}{o.assigned_to && <i style={{ "--c": "#64748b" }}>👤 {o.assigned_to.split("@")[0]}</i>}</div></div>
               </div>
               <div className="o-prod"><b>{o.product_name}</b><small>{o.variant && <>{o.variant} · </>}× {o.qty}{o.offer_label && <> · <em>{o.offer_label}</em></>}</small></div>
               <div className="o-addr"><b>{wName(o.wilaya)}</b><small>{o.commune} · {o.delivery_type === "home" ? "منزل" : "مكتب"}</small></div>
@@ -191,6 +194,7 @@ export default function Orders() {
           <div className="o-bill"><div><span>التوصيل</span><b>{dzd(cur.delivery_fee)}</b></div><div className="t"><span>المجموع</span><b>{dzd(cur.total)}</b></div></div>
           {cur.staff_note && <div className="o-note"><Icon name="edit" size={16} /> {cur.staff_note}</div>}
           {hist[cur.phone] && <div className="o-hist"><b>تاريخ هذا الرقم:</b> {hist[cur.phone].total} طلبيات · {hist[cur.phone].delivered || 0} مستلمة · {hist[cur.phone].returned || 0} مرتجعة/ملغاة</div>}
+          {(() => { const k = riskOf(cur, rctx); return <div className="rk-box" style={{ "--c": RISK_UI[k.level][1] }}><div className="rk-h"><b>احتمال المرتجع: {k.score}%</b><span>{RISK_UI[k.level][0]}</span></div><div className="rk-bar"><i style={{ width: k.score + "%" }} /></div>{k.why.length > 0 && <ul>{k.why.slice(0, 5).map(([n, t]) => <li key={t} className={n < 0 ? "g" : ""}>{n < 0 ? "−" : "+"} {t}</li>)}</ul>}</div>; })()}
           {net[cur.phone] && <div className="o-hist" style={{ background: net[cur.phone].returned ? "#fff1f2" : undefined }}><b>في متاجر TajerDZ الأخرى:</b> طلب من {net[cur.phone].stores} متجر · {net[cur.phone].delivered} مستلمة · {net[cur.phone].returned} مرتجعة</div>}
           <label className="o-lbl">تصنيف</label>
           <div className="o-tagset">{[...(store.theme?.tags || DEF_TAGS)].map(t => <button key={t.n} className={cur.tag === t.n ? "on" : ""} style={{ "--c": t.c }} onClick={async () => { const tag = cur.tag === t.n ? null : t.n; patch(cur.id, { tag }); await supabase.from("orders").update({ tag }).eq("id", cur.id); }}>{t.n}</button>)}</div>

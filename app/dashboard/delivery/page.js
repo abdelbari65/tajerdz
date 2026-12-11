@@ -87,8 +87,8 @@ export default function Delivery() {
 
 const ECO_COS = ["Anderson", "DHD", "Noest Express", "Guepex", "World Express", "Maystro Delivery", "E-com Delivery", "Speedmail", "Procolis", "أخرى"];
 function Carriers({ store }) {
-  const [c, setC] = useState({ zr: {}, eco: {} }), [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
-  useEffect(() => { supabase.from("store_secrets").select("carriers").eq("store_id", store.id).maybeSingle().then(({ data }) => setC({ zr: {}, eco: {}, ...(data?.carriers || {}) })); }, []);
+  const [c, setC] = useState({ zr: {}, eco: {}, noest: {}, maystro: {}, guepex: {} }), [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  useEffect(() => { supabase.from("store_secrets").select("carriers").eq("store_id", store.id).maybeSingle().then(({ data }) => setC({ zr: {}, eco: {}, noest: {}, maystro: {}, guepex: {}, ...(data?.carriers || {}) })); }, []);
   const set = (g, k, v) => setC(x => ({ ...x, [g]: { ...x[g], [k]: v } }));
   async function save() {
     setBusy(true); setMsg(""); setErr("");
@@ -108,6 +108,17 @@ function Carriers({ store }) {
         <label>الشركة</label><select value={c.eco.name || ""} onChange={e => set("eco", "name", e.target.value)}><option value="">اختر</option>{ECO_COS.map(x => <option key={x}>{x}</option>)}</select>
         <label>رابط المنصة</label><input dir="ltr" placeholder="xxxx.ecotrack.dz" value={c.eco.domain || ""} onChange={e => set("eco", "domain", e.target.value)} />
         <label>API Token</label><input dir="ltr" type="password" autoComplete="off" value={c.eco.token || ""} onChange={e => set("eco", "token", e.target.value)} /></div>
+      <div className="dl-co"><h3>Noest Express</h3>
+        <p className="small mute">من حسابك في Noest: الإعدادات ← API. انسخ API Token و User GUID.</p>
+        <label>API Token</label><input dir="ltr" type="password" autoComplete="off" value={c.noest.token || ""} onChange={e => set("noest", "token", e.target.value)} />
+        <label>User GUID</label><input dir="ltr" type="password" autoComplete="off" value={c.noest.guid || ""} onChange={e => set("noest", "guid", e.target.value)} /></div>
+      <div className="dl-co"><h3>Maystro Delivery</h3>
+        <p className="small mute">من حسابك في Maystro: الإعدادات ← API Token.</p>
+        <label>API Token</label><input dir="ltr" type="password" autoComplete="off" value={c.maystro.token || ""} onChange={e => set("maystro", "token", e.target.value)} /></div>
+      <div className="dl-co"><h3>Guepex</h3>
+        <p className="small mute">من حسابك في Guepex: Développement ← API. انسخ API ID و API Token.</p>
+        <label>API ID</label><input dir="ltr" type="password" autoComplete="off" value={c.guepex.id || ""} onChange={e => set("guepex", "id", e.target.value)} />
+        <label>API Token</label><input dir="ltr" type="password" autoComplete="off" value={c.guepex.token || ""} onChange={e => set("guepex", "token", e.target.value)} /></div>
     </div>
     <div className="row" style={{ marginTop: 14 }}><button type="button" className="btn" onClick={save} disabled={busy}><Icon name="check" size={18} />{busy ? "..." : "حفظ المفاتيح"}</button>{msg && <span className="ok" style={{ margin: 0 }}>{msg}</span>}</div>
     {err && <div className="err">{err}</div>}
