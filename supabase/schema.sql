@@ -254,3 +254,15 @@ create policy "products_img_upload" on storage.objects for insert to authenticat
 drop policy if exists "products_img_delete" on storage.objects;
 create policy "products_img_delete" on storage.objects for delete to authenticated
   using (bucket_id = 'products' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- ========== الصلاحيات (المشاريع الجديدة ديال Supabase ما كتعطيهاش أوتوماتيكيا) ==========
+grant usage on schema public to anon, authenticated;
+grant select on public.stores, public.products, public.delivery_fees to anon;
+grant select, insert, update on public.stores to authenticated;
+grant select, insert, update, delete on public.products, public.delivery_fees to authenticated;
+grant select, update on public.orders to authenticated;
+grant select, insert on public.payments to authenticated;
+grant select on public.admins to authenticated;
+grant execute on function public.is_admin(), public.my_store_id(), public.store_open(public.stores) to anon, authenticated;
+grant execute on function public.place_order(uuid,integer,text,text,integer,text,text,text,text) to anon, authenticated;
+grant execute on function public.review_payment(uuid,boolean) to authenticated;
