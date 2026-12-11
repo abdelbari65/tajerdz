@@ -44,10 +44,11 @@ export default function Product() {
         <a className="btn" style={{ background: color, marginTop: 14 }} href={"/s/" + slug}>متابعة التسوق</a>
       </div></div></div>
   );
+  const yt = ((p.video_url || "").match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
   const gallery = (
     <div>
       <div className="pimg" style={{ position: "relative" }}>{pics.length ? <img src={pics[img] || pics[0]} alt={p.name} /> : <Icon name="bag" size={64} stroke={1.2} />}
-        {save > 0 && <span className="badge" style={{ position: "absolute", top: 12, insetInlineStart: 12, background: "var(--r)", fontSize: 14 }}>-{save}%</span>}</div>
+        {save > 0 && <span className="pdisc" style={{ fontSize: 14 }}>-{save}%</span>}{p.badge && <span className="pbadge" style={{ background: color }}>{p.badge}</span>}</div>
       {pics.length > 1 && (
         <div className="row" style={{ marginTop: 8, flexWrap: "nowrap", overflowX: "auto" }}>
           {pics.map((u, i) => <button key={u} type="button" onClick={() => setImg(i)} aria-label={"صورة " + (i + 1)}
@@ -58,6 +59,16 @@ export default function Product() {
       <div><span className="price" style={{ color, fontSize: 28 }}>{dzd(p.price)}</span>{p.compare_price > p.price ? <span className="old">{dzd(p.compare_price)}</span> : null}</div>
       <div className="row small mute" style={{ marginTop: 10, gap: 14 }}><span className="row" style={{ gap: 6 }}><Icon name="truck" size={18} />توصيل لـ 58 ولاية</span><span className="row" style={{ gap: 6 }}><Icon name="cash" size={18} />الدفع عند الاستلام</span></div>
       {p.description && <p style={{ whiteSpace: "pre-wrap", marginTop: 14 }}>{p.description}</p>}
+      {p.features?.length > 0 && <ul className="feat">{p.features.map((x, i) => <li key={i}><span style={{ background: color }}><Icon name="check" size={13} stroke={3} /></span>{x.t}</li>)}</ul>}
+      {yt ? <div className="vid"><iframe src={"https://www.youtube.com/embed/" + yt} title={p.name} allow="accelerometer; encrypted-media; picture-in-picture" allowFullScreen loading="lazy" /></div>
+        : /^https:\/\/.+\.(mp4|webm)(\?.*)?$/i.test(p.video_url || "") ? <video className="vid" src={p.video_url} controls playsInline preload="metadata" /> : null}
+    </div>);
+  const extras = (p.reviews?.length > 0 || p.faq?.length > 0) && (
+    <div className="wrap" style={{ display: "grid", gap: 18, marginTop: 10 }}>
+      {p.reviews?.length > 0 && <section><h2 className="sx-h">آراء الزبائن <span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={16} />)}</span> <span className="small mute">({p.reviews.length})</span></h2>
+        <div className="revs">{p.reviews.map((r, i) => <div key={i} className="card rev"><div className="row between"><b>{r.name}</b><span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={14} style={{ opacity: n <= (r.stars || 5) ? 1 : .2 }} />)}</span></div>
+          {r.wilaya && <div className="small mute">{r.wilaya} · <Icon name="check" size={12} stroke={3} style={{ color: "#0a7a59", verticalAlign: -1 }} /> طلب مؤكد</div>}<p style={{ margin: "8px 0 0" }}>{r.text}</p></div>)}</div></section>}
+      {p.faq?.length > 0 && <section><h2 className="sx-h">أسئلة شائعة</h2>{p.faq.map((x, i) => <details key={i} className="faq"><summary>{x.q}</summary><p className="mute" style={{ margin: "10px 0 0", whiteSpace: "pre-wrap" }}>{x.a}</p></details>)}</section>}
     </div>);
   const form = <OrderForm store={store} p={p} fees={fees} communes={communes} form={F} onDone={finish} />;
   return (
@@ -66,6 +77,7 @@ export default function Product() {
       <div className={"wrap pgrid" + (F.position === "top" ? " ftop" : "")}>
         {gallery}{form}
       </div>
+      {extras}
       {F.sticky && <a href="#order" className="btn buybar" style={{ background: F.btn_color || color }}><Icon name="bag" size={18} />{btn} — {dzd(p.price)}</a>}
       <WhatsAppButton store={store} text={"السلام عليكم، حاب نسقسي على: " + p.name} />
     </div>

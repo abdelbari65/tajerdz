@@ -50,3 +50,6 @@ insert into public.admins (user_id) select id from auth.users where email = 'EMA
 
 ## التحديث 4
 شغّل `supabase/update-4.sql`. يضيف: Google Sheets، إشعارات تيليغرام، Facebook Conversions API، وTikTok Events API (من قاعدة البيانات عبر pg_net).
+
+## التحديث 5
+شغّل `supabase/update-5.sql`. يضيف للمنتجات: سعر الشراء، SKU، التصنيف، الشارة، الفيديو، المميزات، آراء الزبائن، الأسئلة.

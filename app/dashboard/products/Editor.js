@@ -1,0 +1,209 @@
+"use client";
+import { useRef, useState } from "react";
+import { supabase, dzd, errMsg } from "@/lib/supabase";
+import { CardHead } from "@/components/PageHead";
+import Icon from "@/components/Icon";
+
+const BADGES = ["", "الأكثر مبيعا", "جديد", "عرض محدود", "تخفيض", "حصري"];
+const COLORS = { "أسود": "#111", "أبيض": "#fff", "أحمر": "#e11d48", "أزرق": "#2563eb", "أخضر": "#16a34a", "أصفر": "#facc15", "وردي": "#ec4899", "بني": "#92400e", "رمادي": "#9ca3af", "بيج": "#e7d5b5", "ذهبي": "#d4a017", "فضي": "#c0c0c0", "برتقالي": "#f97316", "بنفسجي": "#8b5cf6", "كحلي": "#1e3a8a" };
+export const swatch = v => COLORS[v.trim()] || (/^#[0-9a-f]{3,6}$/i.test(v.trim()) ? v.trim() : null);
+
+function Sec({ id, icon, title, desc, children, right }) {
+  return <section className="card pe-sec" id={id}><div className="row between" style={{ alignItems: "flex-start" }}><div style={{ flex: 1 }}><CardHead icon={icon} title={title} desc={desc} /></div>{right}</div>{children}</section>;
+}
+function ListEditor({ items, onChange, fields, addLabel, max = 12, empty }) {
+  const upd = (i, k, v) => onChange(items.map((x, j) => j === i ? { ...x, [k]: v } : x));
+  const move = (i, d) => { const a = [...items]; const j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; onChange(a); };
+  return <>
+    {!items.length && <p className="small mute" style={{ margin: "0 0 10px" }}>{empty}</p>}
+    {items.map((it, i) => <div key={i} className="le-row">
+      <div className="le-ord"><button type="button" onClick={() => move(i, -1)} aria-label="فوق">▲</button><button type="button" onClick={() => move(i, 1)} aria-label="تحت">▼</button></div>
+      <div style={{ flex: 1, display: "grid", gap: 6 }}>{fields.map(([k, ph, type]) => type === "area" ?
+        <textarea key={k} rows={2} placeholder={ph} value={it[k] ?? ""} onChange={e => upd(i, k, e.target.value)} /> :
+        type === "stars" ? <div key={k} className="stars-in">{[1, 2, 3, 4, 5].map(n => <button type="button" key={n} className={n <= (it[k] || 5) ? "on" : ""} onClick={() => upd(i, k, n)} aria-label={n + " نجوم"}><Icon name="star" size={18} /></button>)}</div> :
+        <input key={k} type={type || "text"} placeholder={ph} value={it[k] ?? ""} onChange={e => upd(i, k, e.target.value)} />)}</div>
+      <button type="button" className="btn light sm" onClick={() => onChange(items.filter((_, j) => j !== i))} aria-label="حذف"><Icon name="trash" size={16} /></button>
+    </div>)}
+    {items.length < max && <button type="button" className="btn soft sm" onClick={() => onChange([...items, Object.fromEntries(fields.map(([k, , t]) => [k, t === "stars" ? 5 : ""]))])}><Icon name="plus" size={16} />{addLabel}</button>}
+  </>;
+}
+
+export default function Editor({ initial, store, user, categories, onClose }) {
+  const [f, setF] = useState(initial), [busy, setBusy] = useState(false), [up, setUp] = useState(false), [err, setErr] = useState(""), [drag, setDrag] = useState(false);
+  const fileRef = useRef(null);
+  const set = (k, v) => setF(x => ({ ...x, [k]: v }));
+  const pics = [f.image_url, ...(f.images || [])].filter(Boolean);
+  const setPics = all => setF(x => ({ ...x, image_url: all[0] || "", images: all.slice(1) }));
+  const price = Number(f.price) || 0, cost = Number(f.cost_price) || 0, cmp = Number(f.compare_price) || 0;
+  const margin = price && cost ? Math.round((price - cost) * 100 / price) : null;
+  const disc = cmp > price && price ? Math.round(100 - price * 100 / cmp) : 0;
+
+  async function upload(files) {
+    files = [...(files || [])].filter(x => /^image\//.test(x.type)).slice(0, 10 - pics.length);
+    if (!files.length) return;
+    setUp(true); setErr(""); const urls = [];
+    for (const file of files) {
+      if (file.size > 3e6) { setErr("صورة كبيرة (الحد 3 ميغا): " + file.name); continue; }
+      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${(file.name.split(".").pop() || "jpg").toLowerCase()}`;
+      const { error } = await supabase.storage.from("products").upload(path, file, { contentType: file.type });
+      if (error) setErr(errMsg(error)); else urls.push(supabase.storage.from("products").getPublicUrl(path).data.publicUrl);
+    }
+    setF(x => { const all = [x.image_url, ...(x.images || []), ...urls].filter(Boolean).slice(0, 10); return { ...x, image_url: all[0] || "", images: all.slice(1) }; });
+    setUp(false);
+  }
+  const moveImg = (i, d) => { const a = [...pics], j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; setPics(a); };
+
+  async function save(e, again) {
+    e?.preventDefault(); setErr("");
+    if (!f.name.trim()) return setErr("اكتب اسم المنتج");
+    if (!(price >= 0) || f.price === "") return setErr("اكتب السعر");
+    if (cmp && cmp <= price) return setErr("السعر القديم لازم يكون أكبر من السعر الحالي");
+    setBusy(true);
+    const num = v => v === "" || v == null ? null : Math.max(0, parseInt(v) || 0);
+    const row = { store_id: store.id, name: f.name.trim().slice(0, 120), description: f.description || null, price, compare_price: num(f.compare_price),
+      image_url: f.image_url || null, images: f.images || [], active: f.active, stock: num(f.stock),
+      offers: (f.offers || []).filter(o => Number(o.qty) > 0 && o.price !== "").map(o => ({ qty: Number(o.qty), price: Number(o.price), label: (o.label || "").trim() || `${o.qty} قطع بـ ${o.price} دج` })),
+      variants: (f.variants || []).filter(v => v.name.trim() && v.values.length).map(v => ({ name: v.name.trim(), values: v.values })),
+      cost_price: num(f.cost_price), sku: (f.sku || "").trim() || null, category: (f.category || "").trim() || null, badge: f.badge || null,
+      video_url: (f.video_url || "").trim() || null,
+      features: (f.features || []).filter(x => x.t?.trim()).map(x => ({ t: x.t.trim() })),
+      faq: (f.faq || []).filter(x => x.q?.trim() && x.a?.trim()),
+      reviews: (f.reviews || []).filter(x => x.name?.trim() && x.text?.trim()).map(x => ({ name: x.name.trim(), text: x.text.trim(), stars: x.stars || 5, wilaya: (x.wilaya || "").trim() })) };
+    const { error } = f.id ? await supabase.from("products").update(row).eq("id", f.id) : await supabase.from("products").insert(row);
+    setBusy(false);
+    if (error) return setErr(/cost_price|features|category|schema cache/.test(error.message) ? "شغّل ملف update-5.sql في Supabase أولا" : errMsg(error));
+    onClose(true);
+  }
+  const offPrice = o => Number(o.price) || 0, offSave = o => price * (Number(o.qty) || 0) - offPrice(o);
+  const NAVS = [["pe-info", "المعلومات"], ["pe-media", "الصور"], ["pe-price", "السعر"], ["pe-var", "المتغيرات"], ["pe-off", "العروض"], ["pe-land", "صفحة البيع"]];
+
+  return (
+    <form onSubmit={save} className="pe">
+      <div className="pe-top">
+        <button type="button" className="btn light sm" onClick={() => onClose(false)}><Icon name="x" size={16} />رجوع</button>
+        <h1 style={{ margin: 0, fontSize: 22, flex: 1 }}>{f.id ? "تعديل: " + (f.name || "") : "منتج جديد"}</h1>
+        {f.id && <a className="btn light sm" target="_blank" rel="noopener" href={`/s/${store.slug}/p/${f.id}`}><Icon name="eye" size={16} />معاينة</a>}
+        <button className="btn" disabled={busy || up}><Icon name="check" size={18} />{busy ? "جاري الحفظ..." : "حفظ المنتج"}</button>
+      </div>
+      <nav className="pe-nav">{NAVS.map(([h, t]) => <a key={h} href={"#" + h}>{t}</a>)}</nav>
+      {err && <div className="err" style={{ marginBottom: 12 }}>{err}</div>}
+      <div className="pe-grid">
+        <div>
+          <Sec id="pe-info" icon="edit" title="المعلومات الأساسية">
+            <label htmlFor="pn">اسم المنتج <span style={{ color: "var(--r)" }}>*</span></label>
+            <input id="pn" required maxLength={120} placeholder="مثال: ساعة يد رجالية فاخرة مقاومة للماء" value={f.name} onChange={e => set("name", e.target.value)} />
+            <div className="hint" style={{ textAlign: "end" }}>{f.name.length}/120</div>
+            <label htmlFor="pd">الوصف</label>
+            <textarea id="pd" rows={7} placeholder={"اشرح المنتج: المميزات، المقاسات، المادة، طريقة الاستعمال...\nكل سطر يبان في سطر وحدو."} value={f.description || ""} onChange={e => set("description", e.target.value)} />
+            <div className="row">
+              <div className="f"><label htmlFor="pc">التصنيف</label><input id="pc" list="cats" placeholder="مثال: ساعات" value={f.category || ""} onChange={e => set("category", e.target.value)} />
+                <datalist id="cats">{categories.map(c => <option key={c} value={c} />)}</datalist></div>
+              <div className="f"><label htmlFor="ps">رمز المنتج SKU</label><input id="ps" dir="ltr" placeholder="WATCH-01" value={f.sku || ""} onChange={e => set("sku", e.target.value)} /></div>
+            </div>
+          </Sec>
+
+          <Sec id="pe-media" icon="layers" title="الصور والفيديو" desc="حتى 10 صور. الأولى هي الرئيسية. رتبهم بالأسهم.">
+            <div className={"drop" + (drag ? " on" : "")} onClick={() => fileRef.current?.click()} onDragOver={e => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)}
+              onDrop={e => { e.preventDefault(); setDrag(false); upload(e.dataTransfer.files); }}>
+              <span className="drop-ic"><Icon name="download" size={26} /></span>
+              <b>{up ? "جاري الرفع..." : "اسحب الصور هنا أو اضغط للاختيار"}</b>
+              <span className="small mute">JPG، PNG، WEBP — حتى 3 ميغا للصورة</span>
+              <input ref={fileRef} type="file" multiple accept="image/jpeg,image/png,image/webp" hidden onChange={e => { upload(e.target.files); e.target.value = ""; }} />
+            </div>
+            {pics.length > 0 && <div className="thumbs">{pics.map((u, i) => (
+              <div key={u} className={"thumb" + (i === 0 ? " main" : "")}>
+                <img src={u} alt="" />{i === 0 && <span className="tag-main">الرئيسية</span>}
+                <div className="thumb-act">
+                  <button type="button" onClick={() => moveImg(i, -1)} aria-label="قبل">›</button>
+                  {i > 0 && <button type="button" onClick={() => setPics([u, ...pics.filter(x => x !== u)])} aria-label="رئيسية"><Icon name="star" size={13} /></button>}
+                  <button type="button" onClick={() => setPics(pics.filter(x => x !== u))} aria-label="حذف"><Icon name="trash" size={13} /></button>
+                  <button type="button" onClick={() => moveImg(i, 1)} aria-label="بعد">‹</button>
+                </div></div>))}</div>}
+            <label htmlFor="pv">فيديو المنتج (اختياري)</label>
+            <input id="pv" dir="ltr" placeholder="رابط YouTube أو رابط فيديو mp4" value={f.video_url || ""} onChange={e => set("video_url", e.target.value)} />
+          </Sec>
+
+          <Sec id="pe-price" icon="cash" title="السعر والمخزون">
+            <div className="row">
+              <div className="f"><label htmlFor="pp">سعر البيع (دج) <span style={{ color: "var(--r)" }}>*</span></label><input id="pp" type="number" min="0" required value={f.price} onChange={e => set("price", e.target.value)} /></div>
+              <div className="f"><label htmlFor="pcp">السعر القديم (مشطوب)</label><input id="pcp" type="number" min="0" value={f.compare_price ?? ""} onChange={e => set("compare_price", e.target.value)} />{disc > 0 && <div className="hint" style={{ color: "#0a7a59" }}>تخفيض {disc}% يبان للزبون</div>}</div>
+              <div className="f"><label htmlFor="pco">سعر الشراء (التكلفة)</label><input id="pco" type="number" min="0" value={f.cost_price ?? ""} onChange={e => set("cost_price", e.target.value)} /><div className="hint">ما يبانش للزبون.</div></div>
+            </div>
+            {margin != null && <div className="profit"><div><span className="small mute">الربح في القطعة</span><b style={{ color: price - cost >= 0 ? "#0a7a59" : "var(--r)" }}>{dzd(price - cost)}</b></div><div><span className="small mute">هامش الربح</span><b>{margin}%</b></div>
+              <div className="bar"><i style={{ width: Math.max(0, Math.min(100, margin)) + "%" }} /></div></div>}
+            <div className="row" style={{ marginTop: 6 }}>
+              <div className="f"><label htmlFor="pst">الكمية في المخزون</label><input id="pst" type="number" min="0" placeholder="فارغ = بلا حد" value={f.stock ?? ""} onChange={e => set("stock", e.target.value)} /><div className="hint">تنقص وحدها مع كل طلبية، والمنتج يتوقف كي تخلاص.</div></div>
+            </div>
+          </Sec>
+
+          <Sec id="pe-var" icon="tag" title="المتغيرات" desc="المقاس، اللون، الموديل... الزبون لازم يختار قبل ما يطلب.">
+            {(f.variants || []).map((v, i) => {
+              const upd = val => set("variants", f.variants.map((x, j) => j === i ? { ...x, ...val } : x));
+              return <div key={i} className="var-box">
+                <div className="row" style={{ flexWrap: "nowrap" }}>
+                  <input style={{ flex: "0 0 160px" }} placeholder="الاسم: اللون" value={v.name} onChange={e => upd({ name: e.target.value })} />
+                  <div className="row" style={{ gap: 4 }}>{["المقاس", "اللون", "الموديل"].map(n => <button type="button" key={n} className="chip sm" onClick={() => upd({ name: n })}>{n}</button>)}</div>
+                  <button type="button" className="btn light sm" style={{ marginInlineStart: "auto" }} onClick={() => set("variants", f.variants.filter((_, j) => j !== i))} aria-label="حذف"><Icon name="trash" size={16} /></button>
+                </div>
+                <div className="vchips">{v.values.map(val => <span key={val} className="vchip">{swatch(val) && <i style={{ background: swatch(val) }} />}{val}
+                  <button type="button" onClick={() => upd({ values: v.values.filter(x => x !== val) })} aria-label="حذف">×</button></span>)}
+                  <input className="vadd" placeholder="اكتب قيمة واضغط Enter" onKeyDown={e => {
+                    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); const t = e.target.value.trim(); if (t && !v.values.includes(t) && v.values.length < 30) upd({ values: [...v.values, t] }); e.target.value = ""; } }} /></div>
+                {v.name === "المقاس" && !v.values.length && <div className="row" style={{ gap: 4, marginTop: 6 }}>{[["S,M,L,XL", "ملابس"], ["38,39,40,41,42,43,44", "أحذية"]].map(([s, t]) => <button type="button" key={t} className="chip sm" onClick={() => upd({ values: s.split(",") })}>+ {t}</button>)}</div>}
+              </div>;
+            })}
+            {(f.variants || []).length < 3 && <button type="button" className="btn soft sm" onClick={() => set("variants", [...(f.variants || []), { name: "", values: [] }])}><Icon name="plus" size={16} />إضافة متغير</button>}
+          </Sec>
+
+          <Sec id="pe-off" icon="gift" title="عروض الكمية" desc="شجع الزبون يشري أكثر: 2 قطع بثمن خاص...">
+            {(f.offers || []).map((o, i) => {
+              const upd = (k, val) => set("offers", f.offers.map((x, j) => j === i ? { ...x, [k]: val } : x));
+              return <div key={i} className="off-row">
+                <div className="off-q"><input type="number" min="1" value={o.qty} onChange={e => upd("qty", e.target.value)} aria-label="الكمية" /><span>قطع</span></div>
+                <div className="f"><input type="number" min="0" placeholder="الثمن الإجمالي" value={o.price} onChange={e => upd("price", e.target.value)} aria-label="الثمن" /></div>
+                <div className="f"><input placeholder="العنوان: الأكثر طلبا" value={o.label || ""} onChange={e => upd("label", e.target.value)} aria-label="العنوان" /></div>
+                {o.price !== "" && price > 0 && <span className={"pill " + (offSave(o) > 0 ? "p-ship" : "")}>{offSave(o) > 0 ? "يوفر " + dzd(offSave(o)) : "بلا توفير"}</span>}
+                <button type="button" className="btn light sm" onClick={() => set("offers", f.offers.filter((_, j) => j !== i))} aria-label="حذف"><Icon name="trash" size={16} /></button>
+              </div>;
+            })}
+            <div className="row">
+              <button type="button" className="btn soft sm" onClick={() => set("offers", [...(f.offers || []), { qty: (f.offers?.length || 0) + 2, price: "", label: "" }])}><Icon name="plus" size={16} />إضافة عرض</button>
+              {price > 0 && !(f.offers || []).length && <button type="button" className="btn light sm" onClick={() => set("offers", [{ qty: 2, price: Math.round(price * 1.8 / 100) * 100, label: "قطعتين — الأكثر طلبا" }, { qty: 3, price: Math.round(price * 2.5 / 100) * 100, label: "3 قطع — أحسن عرض" }])}><Icon name="sparkles" size={16} />اقتراح عروض أوتوماتيكيا</button>}
+            </div>
+          </Sec>
+
+          <Sec id="pe-land" icon="rocket" title="صفحة البيع (Landing)" desc="أقسام تزيد ثقة الزبون وتبان تحت المنتج.">
+            <h3 className="sub-h"><Icon name="check" size={17} />المميزات</h3>
+            <ListEditor items={f.features || []} onChange={v => set("features", v)} fields={[["t", "مثال: مقاومة للماء 50 متر"]]} addLabel="إضافة ميزة" empty="نقاط قصيرة تبان بعلامة ✓." />
+            <h3 className="sub-h"><Icon name="star" size={17} />آراء الزبائن</h3>
+            <ListEditor items={f.reviews || []} onChange={v => set("reviews", v)} fields={[["name", "اسم الزبون"], ["wilaya", "الولاية (اختياري)"], ["stars", "", "stars"], ["text", "رأي الزبون", "area"]]} addLabel="إضافة رأي" max={20} empty="حط آراء حقيقية تاع زبائنك." />
+            <h3 className="sub-h"><Icon name="note" size={17} />أسئلة وأجوبة</h3>
+            <ListEditor items={f.faq || []} onChange={v => set("faq", v)} fields={[["q", "السؤال: واش كاين ضمان؟"], ["a", "الجواب", "area"]]} addLabel="إضافة سؤال" empty="جاوب على الأسئلة اللي يسقسوها الزبائن بزاف." />
+          </Sec>
+        </div>
+
+        <aside className="pe-side">
+          <div className="card">
+            <h3 style={{ margin: "0 0 10px", fontSize: 16 }}>الحالة</h3>
+            <label className="tg"><span><b>{f.active ? "ظاهر في المتجر" : "مخفي"}</b><span className="small mute" style={{ display: "block" }}>{f.active ? "الزبائن يقدرو يطلبوه" : "ما يبانش للزبائن"}</span></span>
+              <input type="checkbox" checked={f.active} onChange={e => set("active", e.target.checked)} /><i /></label>
+            <label>شارة على الصورة</label>
+            <div className="row" style={{ gap: 6 }}>{BADGES.map(b => <button type="button" key={b} className={"chip sm" + ((f.badge || "") === b ? " on" : "")} onClick={() => set("badge", b)}>{b || "بدون"}</button>)}</div>
+          </div>
+          <div className="card pv-card">
+            <div className="small mute" style={{ marginBottom: 8 }}>كيفاش يبان في المتجر</div>
+            <div className="pimg" style={{ position: "relative" }}>{pics[0] ? <img src={pics[0]} alt="" /> : <Icon name="bag" size={42} stroke={1.2} />}
+              {f.badge && <span className="pbadge">{f.badge}</span>}{disc > 0 && <span className="pdisc">-{disc}%</span>}</div>
+            <b style={{ display: "block", marginTop: 8 }}>{f.name || "اسم المنتج"}</b>
+            <div><span className="price" style={{ color: store.color }}>{dzd(price)}</span>{cmp > price && <span className="old">{dzd(cmp)}</span>}</div>
+          </div>
+          <div className="card small">
+            <b>الجاهزية</b>
+            {[[f.name.trim(), "الاسم"], [pics.length, "صورة واحدة على الأقل"], [pics.length >= 3, "3 صور أو أكثر"], [(f.description || "").length > 60, "وصف مفصل"], [cmp > price, "سعر قديم (تخفيض)"], [(f.offers || []).length, "عرض كمية"], [(f.reviews || []).length, "آراء الزبائن"]].map(([ok, t]) =>
+              <div key={t} className="row" style={{ gap: 8, marginTop: 6, color: ok ? "var(--ink)" : "var(--mute)" }}><span className={"rdy" + (ok ? " ok" : "")}><Icon name={ok ? "check" : "x"} size={12} stroke={3} /></span>{t}</div>)}
+          </div>
+        </aside>
+      </div>
+    </form>
+  );
+}
