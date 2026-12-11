@@ -679,3 +679,7 @@ td input,td select{min-height:40px!important;padding:7px 12px!important}
 .au-agree{display:flex!important;gap:8px;align-items:center;font-weight:400!important;font-size:13.5px}.au-agree input{width:18px;height:18px;min-height:0;accent-color:var(--g)}
 @media(max-width:480px){.au-2{grid-template-columns:1fr}.au-card{padding:20px 16px}}
 .au-in input{padding-left:14px!important;padding-right:42px!important}.au-in:has(.au-eye) input{padding-left:46px!important}.au-side{position:sticky;top:0;height:100vh}
+.bl-up{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:130px;padding:16px;border:2px dashed #cfc7f0;border-radius:16px;background:#fff;cursor:pointer;text-align:center;color:#6b7089;transition:.15s}
+.bl-up:hover{border-color:var(--g);background:#faf8ff}.bl-up svg{color:var(--g)}.bl-up b{color:#14112b}
+.bl-up.on{border-style:solid;border-color:#059669;background:#f0fdf6}.bl-up.on span{display:flex;gap:6px;align-items:center;color:#059669;font-weight:700;word-break:break-all}
+.bl-up img{max-height:160px;max-width:100%;border-radius:10px;object-fit:contain}

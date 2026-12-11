@@ -12,15 +12,22 @@ const PLANS = [[1, ""], [3, ""], [6, "الأكثر طلبا"], [12, "أحسن ق
 export default function Billing() {
   const { store } = useStore();
   const [list, setList] = useState([]), [months, setMonths] = useState(3), [ref, setRef] = useState("");
-  const [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [cp, setCp] = useState("");
+  const [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [cp, setCp] = useState(""), [file, setFile] = useState(null);
   const load = () => supabase.from("payments").select("*").eq("store_id", store.id).order("created_at", { ascending: false }).then(({ data }) => setList(data || []));
   useEffect(() => { load(); }, []);
   const left = daysLeft(store.paid_until), pct = Math.max(0, Math.min(100, left / 30 * 100));
   async function submit(e) {
-    e.preventDefault(); setBusy(true); setErr(""); setMsg("");
-    const { error } = await supabase.from("payments").insert({ store_id: store.id, months, reference: ref.trim() });
+    e.preventDefault(); setErr(""); setMsg("");
+    if (!file) { setErr("زيد صورة وصل الدفع"); return; }
+    if (file.size > 8e6) { setErr("الصورة كبيرة بزاف (الحد 8MB)"); return; }
+    setBusy(true);
+    const { data: { user } } = await supabase.auth.getUser();
+    const path = `${user.id}/${Date.now()}.${(file.name.split(".").pop() || "jpg").toLowerCase()}`;
+    const up = await supabase.storage.from("receipts").upload(path, file, { contentType: file.type });
+    if (up.error) { setBusy(false); setErr(/bucket|not found/i.test(up.error.message) ? "شغّل ملف update-6.sql في Supabase أولا" : errMsg(up.error)); return; }
+    const { error } = await supabase.from("payments").insert({ store_id: store.id, months, reference: ref.trim() || "وصل مرفق", receipt_path: path });
     setBusy(false);
-    if (error) setErr(errMsg(error)); else { setMsg("تم إرسال الدفعة. نفعّلو اشتراكك بعد المراجعة."); setRef(""); load(); }
+    if (error) setErr(errMsg(error)); else { setMsg("تم إرسال الدفعة. نفعّلو اشتراكك بعد المراجعة."); setRef(""); setFile(null); load(); }
   }
   const copy = (t) => { navigator.clipboard?.writeText(t); setCp(t); setTimeout(() => setCp(""), 1500); };
   const ACC = [["CCP", process.env.NEXT_PUBLIC_CCP], ["BaridiMob RIP", process.env.NEXT_PUBLIC_BARIDIMOB], ["RedotPay", process.env.NEXT_PUBLIC_REDOTPAY]].filter(([k, v]) => v || k !== "RedotPay");
@@ -47,10 +54,15 @@ export default function Billing() {
         <div className="bl-steps">
           <div className="bl-step"><span>1</span><div><b>حوّل {dzd(months * PRICE)}</b>
             {ACC.map(([k, v]) => <div key={k} className="bl-acc"><small>{k}</small><code dir="ltr">{v || "—"}</code>{v && <button type="button" onClick={() => copy(v)}><Icon name={cp === v ? "check" : "copy"} size={16} /></button>}</div>)}</div></div>
-          <div className="bl-step"><span>2</span><div><b>ابعث رقم العملية</b>
-            <form onSubmit={submit} className="row" style={{ marginTop: 8 }}>
-              <input className="f" required minLength={3} value={ref} onChange={e => setRef(e.target.value)} placeholder="رقم العملية أو اسم صاحب الحساب" />
-              <button className="btn" disabled={busy}><Icon name="send" size={18} />{busy ? "..." : "إرسال"}</button>
+          <div className="bl-step"><span>2</span><div><b>ابعث صورة وصل الدفع</b>
+            <form onSubmit={submit} style={{ marginTop: 8, display: "grid", gap: 10 }}>
+              <label className={"bl-up" + (file ? " on" : "")}>
+                <input type="file" accept="image/*,application/pdf" hidden onChange={e => setFile(e.target.files?.[0] || null)} />
+                {file ? <>{file.type.startsWith("image/") && <img src={URL.createObjectURL(file)} alt="" />}<span><Icon name="check" size={18} /> {file.name}</span><small>اضغط باش تبدلها</small></>
+                  : <><Icon name="upload" size={30} /><b>اضغط هنا وزيد صورة الوصل</b><small>صورة من الهاتف ولا لقطة شاشة من BaridiMob</small></>}
+              </label>
+              <input value={ref} onChange={e => setRef(e.target.value)} placeholder="رقم العملية (اختياري)" />
+              <button className="btn" disabled={busy}><Icon name="send" size={18} />{busy ? "جاري الإرسال..." : "إرسال"}</button>
             </form>
             {msg && <div className="ok">{msg}</div>}{err && <div className="err">{err}</div>}</div></div>
           <div className="bl-step"><span>3</span><div><b>نفعّلو اشتراكك</b><small className="mute">تشوف الحالة هنا تحت.{process.env.NEXT_PUBLIC_CONTACT ? ` للاستفسار: ${process.env.NEXT_PUBLIC_CONTACT}` : ""}</small></div></div>
@@ -61,7 +73,7 @@ export default function Billing() {
         <CardHead icon="receipt" title="سجل الدفعات" color="#ca8a04" />
         <div className="bl-hist">{list.map(p => <div key={p.id} className="bl-row">
           <span className="o-av" style={{ "--c": ST[p.status][1] }}><Icon name="receipt" size={18} /></span>
-          <div style={{ flex: 1 }}><b>{p.months} شهر · {dzd(p.amount)}</b><small className="mute">{new Date(p.created_at).toLocaleDateString("ar-DZ")} · {p.reference}</small></div>
+          <div style={{ flex: 1 }}><b>{p.months} شهر · {dzd(p.amount)}</b><small className="mute">{new Date(p.created_at).toLocaleDateString("ar-DZ")} · {p.reference}{p.receipt_path && " · 📎 وصل"}</small></div>
           <span className="o-st" style={{ "--c": ST[p.status][1] }}><i />{ST[p.status][0]}</span>
         </div>)}</div>
       </div>}

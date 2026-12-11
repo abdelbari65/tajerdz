@@ -51,7 +51,7 @@ export default function Admin() {
           {pending.length === 0 ? <p className="mute">لا شيء.</p> : (
             <table><thead><tr><th>المتجر</th><th>المدة</th><th>المبلغ</th><th>المرجع</th><th>التاريخ</th><th></th></tr></thead>
               <tbody>{pending.map(p => (
-                <tr key={p.id}><td>{sName(p.store_id)}</td><td>{p.months} شهر</td><td style={{ whiteSpace: "nowrap" }}>{dzd(p.amount)}</td><td>{p.reference}</td>
+                <tr key={p.id}><td>{sName(p.store_id)}</td><td>{p.months} شهر</td><td style={{ whiteSpace: "nowrap" }}>{dzd(p.amount)}</td><td>{p.reference}{p.receipt_path && <> <button className="btn light sm" onClick={async () => { const { data } = await supabase.storage.from("receipts").createSignedUrl(p.receipt_path, 600); data && window.open(data.signedUrl, "_blank"); }}>شوف الوصل</button></>}</td>
                   <td>{new Date(p.created_at).toLocaleString("ar-DZ")}</td>
                   <td className="row"><button className="btn sm" onClick={() => review(p.id, true)}>قبول</button><button className="btn red sm" onClick={() => review(p.id, false)}>رفض</button></td></tr>
               ))}</tbody></table>)}
