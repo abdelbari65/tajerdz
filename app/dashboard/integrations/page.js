@@ -4,6 +4,48 @@ import { supabase, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
 import PageHead from "@/components/PageHead";
 import Icon from "@/components/Icon";
+import { colsOf, labelOf, SHEET_COLS, colLetter } from "@/lib/sheetcols";
+
+const SAMPLE = { id: "a1b2c3d4", date: "2026-12-11 14:32", name: "أمين بن علي", phone: "0555123456", phone2: "", wilaya: "16 - الجزائر", commune: "باب الزوار", address: "حي 200 مسكن", delivery: "منزل", product: "ساعة يد فاخرة", variant: "أسود", offer: "", qty: 1, price: 4000, delivery_fee: 500, discount: 0, total: 4500, status: "جديدة", tracking: "", note: "", source: "facebook" };
+function SheetCols({ store, v, reload, onMsg, onErr }) {
+  const [cols, setCols] = useState(() => colsOf(store.form?.sheet_cols)), [color, setColor] = useState(store.form?.sheet_color || "#6c47ff");
+  const [busy, setBusy] = useState(false), [drag, setDrag] = useState(null);
+  const DEF = Object.fromEntries(SHEET_COLS);
+  const upd = (i, o) => setCols(c => c.map((x, j) => j === i ? { ...x, ...o } : x));
+  const mv = (i, d) => setCols(c => { const a = [...c], j = i + d; if (j < 0 || j >= a.length) return c; [a[i], a[j]] = [a[j], a[i]]; return a; });
+  const drop = i => { if (drag == null || drag === i) return; setCols(c => { const a = [...c]; const [x] = a.splice(drag, 1); a.splice(i, 0, x); return a; }); setDrag(null); };
+  const on = cols.filter(c => c.on);
+  async function save() {
+    setBusy(true); onErr(""); onMsg("");
+    const form = { ...(store.form || {}), sheet_cols: cols.map(({ k, label, on }) => ({ k, label: label || undefined, on })), sheet_color: color };
+    const { error } = await supabase.from("stores").update({ form }).eq("id", store.id);
+    if (error) { setBusy(false); onErr(errMsg(error)); return; }
+    const r = await fetch("/api/google/header", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: v.g_token, sheet: v.g_sheet, cols: form.sheet_cols, color }) }).then(x => x.json()).catch(() => ({ error: "خطأ في الاتصال" }));
+    setBusy(false); reload();
+    if (r.error) onErr(r.error); else onMsg("✅ تم! عناوين الجدول تبدلت، والطلبيات الجديدة تتسجل بالترتيب الجديد.");
+  }
+  return <div className="sc">
+    <div className="sc-prev"><div className="sc-grid" style={{ gridTemplateColumns: `28px repeat(${on.length}, minmax(90px,auto))` }}>
+      <span className="sc-n" />{on.map((c, i) => <span key={c.k} className="sc-l">{colLetter(i)}</span>)}
+      <span className="sc-n">1</span>{on.map(c => <b key={c.k} style={{ background: color }}>{labelOf(c)}</b>)}
+      <span className="sc-n">2</span>{on.map(c => <span key={c.k}>{String(SAMPLE[c.k] ?? "")}</span>)}
+    </div></div>
+    <div className="sc-tools"><span className="small mute">{on.length} عمود ظاهر · اسحب ولا استعمل الأسهم باش ترتب</span>
+      <label className="sc-color">لون العناوين<input type="color" value={color} onChange={e => setColor(e.target.value)} /></label></div>
+    <div className="sc-list">{cols.map((c, i) => <div key={c.k} className={"sc-row" + (c.on ? "" : " off") + (drag === i ? " drag" : "")} draggable onDragStart={() => setDrag(i)} onDragOver={e => e.preventDefault()} onDrop={() => drop(i)}>
+      <span className="sc-h" title="اسحب">⋮⋮</span>
+      <div className="fe-mv"><button type="button" disabled={!i} onClick={() => mv(i, -1)}>▲</button><button type="button" disabled={i === cols.length - 1} onClick={() => mv(i, 1)}>▼</button></div>
+      <input className="sc-in" value={c.label} placeholder={DEF[c.k]} onChange={e => upd(i, { label: e.target.value })} disabled={!c.on} />
+      {c.k === "id" ? <Icon name="lock" size={16} style={{ color: "var(--mute)", margin: "0 10px" }} />
+        : <label className="tg sm" style={{ margin: 0 }}><input type="checkbox" checked={c.on} onChange={e => upd(i, { on: e.target.checked })} /><i /></label>}
+    </div>)}</div>
+    <div className="row" style={{ marginTop: 10 }}>
+      <button className="btn" onClick={save} disabled={busy}><Icon name="check" size={17} />{busy ? "جاري التطبيق على الجدول..." : "حفظ وتطبيق على الجدول"}</button>
+      <button className="btn light" onClick={() => { setCols(colsOf([])); setColor("#6c47ff"); }}><Icon name="undo" size={17} />الترتيب الأصلي</button>
+    </div>
+    <p className="small mute" style={{ marginTop: 8 }}>💡 «رقم الطلب» يبقى دايما ظاهر باش الحالة تتحدث وحدها. الأسطر القديمة تبقى كيما راهي؛ التغيير يطبق على الطلبيات الجديدة.</p>
+  </div>;
+}
 
 const SCRIPT = `// TajerDZ → Google Sheets
 var HEAD = ["ID","التاريخ","الاسم","الهاتف","هاتف 2","الولاية","البلدية","العنوان","التوصيل","المنتج","المتغير","العرض","الكمية","سعر التوصيل","التخفيض","المجموع","الحالة","التتبع","ملاحظة","المصدر"];
@@ -33,7 +75,8 @@ function Card({ icon, color, title, desc, on, children }) {
 const Steps = ({ items }) => <ol className="steps-l">{items.map((t, i) => <li key={i}><span className="st-t">{t}</span></li>)}</ol>;
 
 export default function Integrations() {
-  const { store } = useStore();
+  const { store, reload } = useStore();
+  const [showCols, setShowCols] = useState(false);
   const [v, setV] = useState({}), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState(""), [copied, setCopied] = useState(false);
   const loadSec = () => supabase.from("store_secrets").select("*").eq("store_id", store.id).maybeSingle().then(({ data }) => { setV(data || {}); return data; });
   const [tgBot, setTgBot] = useState(undefined), [tgWait, setTgWait] = useState(false), [manualTg, setManualTg] = useState(false), [manualGs, setManualGs] = useState(false), [gsBusy, setGsBusy] = useState(false);
@@ -117,7 +160,8 @@ export default function Integrations() {
             <button className="btn light" onClick={test}><Icon name="zap" size={17} />بعث طلبية تجربة</button>
             <button className="btn light" style={{ color: "#e11d48" }} onClick={() => confirm("تفصل Google Sheets؟ الجدول يبقى في حسابك، بصح الطلبيات الجديدة ما تتزادش.") && quick({ g_token: null, g_sheet: null, g_email: null }, "تم الفصل")}><Icon name="x" size={17} />فصل</button>
           </div>
-          <div className="ig-cols"><small>الأعمدة:</small>{["رقم الطلب", "التاريخ", "الاسم", "الهاتف", "الولاية", "البلدية", "المنتج", "الكمية", "المجموع", "الحالة", "التتبع", "+9"].map(c => <span key={c}>{c}</span>)}</div>
+          <button type="button" className={"sc-btn" + (showCols ? " on" : "")} onClick={() => setShowCols(!showCols)}><Icon name="layout" size={20} /><div><b>تخصيص الأعمدة</b><small>رتّب، خبّي، وبدّل أسامي الأعمدة في الجدول</small></div><Icon name="down" size={16} style={{ transform: showCols ? "rotate(180deg)" : "" }} /></button>
+          {showCols && <SheetCols store={store} v={v} reload={reload} onMsg={setMsg} onErr={setErr} />}
         </div> : <>
           <div className="ig-flow">{[["cursor", "اضغط «ربط»"], ["users", "اختار حساب Google"], ["layers", "الجدول يتنشأ وحدو ✨"]].map(([ic, t], i) => <div key={i}><span>{i + 1}</span>{t}</div>)}</div>
           <button className="btn ig-big gs" onClick={gsConnect} disabled={gsBusy}>

@@ -915,3 +915,18 @@ body:has(.dz-prev.open) .ai-fab,body:has(.dz-prev.open) .dz-fab{display:none!imp
 .tg-msg small{display:block;text-align:left;color:#4fae4e;font-size:11px}
 .tg-wait{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px;padding:10px 12px;background:#e0f2fe;border-radius:12px;font-size:14px;color:#075985}
 .spin{width:16px;height:16px;border:2px solid #229ed955;border-top-color:#229ed9;border-radius:50%;animation:spn .8s linear infinite;flex:none}@keyframes spn{to{transform:rotate(360deg)}}
+/* sheet columns */
+.sc-btn{display:flex;align-items:center;gap:12px;width:100%;text-align:start;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:#fff;cursor:pointer;font:inherit;color:inherit}
+.sc-btn>div{flex:1}.sc-btn b{display:block}.sc-btn small{color:var(--mute);font-size:12.5px}.sc-btn:hover,.sc-btn.on{border-color:#34d399;background:#f6fef9}.sc-btn>svg:first-child{color:#0f9d58}
+.sc{border:1px solid #a7f3d0;border-radius:16px;padding:12px;background:#fbfffd;display:grid;gap:10px}
+.sc-prev{overflow-x:auto;border:1px solid #dadce0;border-radius:8px;background:#fff;direction:rtl}
+.sc-grid{display:grid;font-size:12px;width:max-content;min-width:100%}
+.sc-grid>*{padding:5px 8px;border-inline-start:1px solid #e2e3e5;border-bottom:1px solid #e2e3e5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.sc-grid b{color:#fff;text-align:center;font-weight:700}.sc-l,.sc-n{background:#f8f9fa;color:#5f6368;text-align:center;font-size:11px}
+.sc-tools{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.sc-color{display:flex;align-items:center;gap:6px;font-size:13px}.sc-color input{width:34px;height:28px;padding:0;border-radius:8px;border:1px solid var(--line);min-height:0}
+.sc-list{display:grid;gap:5px;max-height:420px;overflow-y:auto;padding:2px}
+.sc-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--line);border-radius:12px;background:#fff;transition:.15s}
+.sc-row.off{opacity:.5;background:#fafafa}.sc-row.drag{opacity:.3}.sc-row:hover{border-color:#a7f3d0}
+.sc-h{cursor:grab;color:#b0b3c4;letter-spacing:-2px;user-select:none}
+.sc-in{flex:1;min-width:0;min-height:36px!important;padding:6px 10px!important}
