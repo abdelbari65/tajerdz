@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { supabase, dzd } from "@/lib/supabase";
 import { WILAYAS, wName } from "@/lib/wilayas";
 import { label, ph, shown } from "@/lib/form";
-import { track } from "@/lib/pixel";
+import { track, trackingMeta } from "@/lib/pixel";
 import Icon from "./Icon";
 
 function Timer({ minutes, text, color }) {
@@ -68,12 +68,14 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F, prev
     if ((f.type === "home" && !homeOk) || (f.type === "desk" && !deskOk)) { setErr("هذا النوع من التوصيل غير متوفر لهذه الولاية"); return; }
     setBusy(true);
     const src = new URLSearchParams(location.search).get("utm_source") || (document.referrer.includes("facebook") ? "facebook" : document.referrer.includes("tiktok") ? "tiktok" : document.referrer.includes("instagram") ? "instagram" : "");
-    const { error } = await supabase.rpc("place_order_v3", { p_product: p.id, p_qty: qty, p_name: f.name, p_phone: f.phone, p_wilaya: Number(f.wilaya),
+    const args = { p_product: p.id, p_qty: qty, p_name: f.name, p_phone: f.phone, p_wilaya: Number(f.wilaya),
       p_commune: f.commune, p_address: f.address, p_delivery_type: f.type, p_note: f.note || null, p_variant: variantText || null, p_offer: f.offer,
-      p_coupon: cp ? f.coupon : null, p_phone2: f.phone2 || null, p_source: src || null });
+      p_coupon: cp ? f.coupon : null, p_phone2: f.phone2 || null, p_source: src || null };
+    let { data: oid, error } = await supabase.rpc("place_order_v4", { ...args, p_meta: trackingMeta() });
+    if (error && /place_order_v4|schema cache/.test(error.message)) ({ data: oid, error } = await supabase.rpc("place_order_v3", args));
     setBusy(false);
     if (error) setErr(error.message);
-    else { track("Purchase", { value: total, content_ids: [p.id], content_name: p.name, content_type: "product", num_items: qty }); onDone?.({ total, name: f.name, phone: f.phone, product: p.name, qty, variant: variantText }); }
+    else { track("Purchase", { value: total, content_ids: [p.id], content_name: p.name, content_type: "product", num_items: qty }, oid || undefined); onDone?.({ total, name: f.name, phone: f.phone, product: p.name, qty, variant: variantText }); }
   }
   const L = k => <label htmlFor={"f-" + k}>{label(F, k)}{(k === "address" && !addrReq) || k === "note" || k === "phone2" ? <span className="mute small"> (اختياري)</span> : <span style={{ color: "var(--r)" }}> *</span>}</label>;
   const pct = p.stock != null ? Math.max(8, Math.min(100, p.stock * 5)) : 22;

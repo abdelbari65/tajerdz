@@ -7,9 +7,12 @@ import { StoreCtx } from "./StoreContext";
 import Icon from "@/components/Icon";
 import Logo from "@/components/Logo";
 
+const NC = { "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
+  "/dashboard/form": "#c084fc", "/dashboard/coupons": "#f472b6", "/dashboard/marketing": "#60a5fa", "/dashboard/integrations": "#2dd4bf",
+  "/dashboard/settings": "#a78bfa", "/dashboard/delivery": "#fb923c", "/dashboard/protection": "#4ade80", "/dashboard/billing": "#facc15" };
 const NAV = [
   ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
-  ["البيع", [["/dashboard/form", "فورم الطلب", "edit"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"]]],
+  ["البيع", [["/dashboard/form", "فورم الطلب", "edit"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/integrations", "الربط والتكاملات", "layers"]]],
   ["الإعدادات", [["/dashboard/settings", "المتجر والتصميم", "palette"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];
 
@@ -29,6 +32,21 @@ export default function DashLayout({ children }) {
     if (s) { const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", s.id).eq("status", "pending"); setPending(count || 0); }
   }
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (!store) return; let last = null;
+    if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
+    const tick = async () => {
+      const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", store.id);
+      if (last != null && count > last) {
+        try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.type = "sine";
+          [880, 1320].forEach((f, i) => o.frequency.setValueAtTime(f, c.currentTime + i * .15)); g.gain.setValueAtTime(.2, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.start(); o.stop(c.currentTime + .5); } catch {}
+        try { Notification.permission === "granted" && new Notification("طلبية جديدة!", { body: (count - last) + " طلبية جديدة في " + store.name, icon: "/icon.svg" }); } catch {}
+        setPending(x => x + (count - last));
+      }
+      last = count;
+    };
+    tick(); const t = setInterval(tick, 20000); return () => clearInterval(t);
+  }, [store?.id]);
   useEffect(() => { setOpen(false); }, [path]);
   async function logout() { await supabase.auth.signOut(); r.replace("/login"); }
   if (store === undefined) return <div className="wrap mute">جاري التحميل...</div>;
@@ -45,7 +63,7 @@ export default function DashLayout({ children }) {
               <div className="grp">{g}</div>
               {items.map(([h, t, ic]) => (
                 <Link key={h} href={h} className={"l" + (path === h ? " on" : "")}>
-                  <Icon name={ic} />{t}{h === "/dashboard/orders" && pending > 0 && <span className="cnt">{pending}</span>}
+                  <span className="ni" style={{ "--c": NC[h] || "#a78bfa" }}><Icon name={ic} size={17} /></span>{t}{h === "/dashboard/orders" && pending > 0 && <span className="cnt">{pending}</span>}
                 </Link>
               ))}
             </div>
