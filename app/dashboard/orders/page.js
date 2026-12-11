@@ -7,7 +7,7 @@ import PageHead, { Empty } from "@/components/PageHead";
 import Icon from "@/components/Icon";
 
 const CARRIERS = ["Yalidine", "ZR Express", "Ecotrack", "Maystro Delivery", "Noest Express", "Procolis", "Guepex", "DHD", "World Express", "Anderson", "E-com Delivery", "Speedmail", "أخرى"];
-const TABS = ["all", "pending", "confirmed", "shipped", "delivered", "returned", "cancelled"];
+const TABS = ["all", "pending", "no_answer", "postponed", "confirmed", "shipped", "delivered", "returned", "cancelled"];
 
 export default function Orders() {
   const { store, setPending } = useStore();
@@ -27,6 +27,15 @@ export default function Orders() {
       const m = {}; (h || []).forEach(r => m[r.phone] = r); setHist(m);
       setBlocked(new Set((b || []).map(r => r.phone)));
     }
+  }
+  async function attempt(o) {
+    const n = (o.attempts || 0) + 1;
+    const { error } = await supabase.from("orders").update({ attempts: n, status: o.status === "pending" ? "no_answer" : o.status }).eq("id", o.id);
+    if (error) alert("شغّل ملف update-3.sql في Supabase أولا"); else load();
+  }
+  async function staffNote(o) {
+    const t = prompt("ملاحظة داخلية (ما يشوفهاش الزبون):", o.staff_note || ""); if (t == null) return;
+    await supabase.from("orders").update({ staff_note: t.trim() || null }).eq("id", o.id); load();
   }
   async function manualShip(o) {
     const carrier = prompt("شركة التوصيل؟\n" + CARRIERS.join(" · "), "ZR Express"); if (!carrier) return;
@@ -69,7 +78,7 @@ export default function Orders() {
   }
   const count = (k) => (list || []).filter(o => k === "all" || o.status === k).length;
   const shown = (list || []).filter(o => (filter === "all" || o.status === filter) &&
-    (!q || (o.customer_name + o.phone + o.commune + o.product_name + (o.tracking || "")).toLowerCase().includes(q.toLowerCase())));
+    (!q || (o.customer_name + o.phone + (o.phone2 || "") + o.commune + o.product_name + (o.tracking || "")).toLowerCase().includes(q.toLowerCase())));
   const wa = (p) => "https://wa.me/213" + p.replace(/^0/, "");
   const toggle = (id) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   return (
@@ -117,15 +126,23 @@ export default function Orders() {
                     {o.offer_label && <span className="badge" style={{ background: "#ea580c", marginInlineStart: 6 }}>{o.offer_label}</span>}</div>
                   <div><Icon name="map" size={16} style={{ verticalAlign: -3, color: "var(--mute)" }} /> {wName(o.wilaya)} — {o.commune}{o.address ? "، " + o.address : ""}
                     <span className="mute small"> ({o.delivery_type === "home" ? "للمنزل" : "للمكتب"})</span></div>
+                  {o.phone2 && <div className="small"><Icon name="phone" size={16} style={{ verticalAlign: -3, color: "var(--mute)" }} /> رقم ثاني: <b dir="ltr">{o.phone2}</b></div>}
+                  {(o.coupon || o.source || o.attempts > 0) && <div className="row" style={{ gap: 4 }}>
+                    {o.coupon && <span className="pill p-ship"><Icon name="tag" size={12} /> {o.coupon} −{dzd(o.discount)}</span>}
+                    {o.source && <span className="pill p-conf">{o.source}</span>}
+                    {o.attempts > 0 && <span className="pill" style={{ background: "#fce7f3", color: "#be185d" }}>{o.attempts} محاولة اتصال</span>}</div>}
+                  {o.staff_note && <div className="small" style={{ background: "#fff7e6", borderRadius: 8, padding: "4px 8px" }}><Icon name="edit" size={14} style={{ verticalAlign: -2 }} /> {o.staff_note}</div>}
                   {o.note && <div className="small mute"><Icon name="note" size={16} style={{ verticalAlign: -3 }} /> {o.note}</div>}
                   {o.tracking && <div className="small"><Icon name="truck" size={16} style={{ verticalAlign: -3 }} /> {o.carrier === "yalidine" ? "Yalidine" : (o.carrier || "التتبع")}: <b dir="ltr">{o.tracking}</b></div>}
                   <div className="price" style={{ fontSize: 17 }}>{dzd(o.total)} <span className="mute small" style={{ fontWeight: 400 }}>(منها توصيل {dzd(o.delivery_fee)})</span></div>
                 </div>
                 <div className="row" style={{ marginTop: 12 }}>
-                  {o.status === "pending" && <>
+                  {["pending", "no_answer", "postponed"].includes(o.status) && <>
                     <button className="btn sm" onClick={() => setStatus(o, "confirmed")}><Icon name="check" size={16} />تأكيد</button>
                     <button className="btn light sm" onClick={() => setStatus(o, "cancelled")}>إلغاء</button></>}
                   {o.status === "confirmed" && !o.tracking && <button className="btn soft sm" onClick={() => manualShip(o)}><Icon name="truck" size={16} />شحن مع شركة توصيل</button>}
+                  {["pending", "no_answer"].includes(o.status) && <button className="btn light sm" onClick={() => attempt(o)} title="سجل محاولة اتصال بدون رد"><Icon name="phone" size={16} />لم يرد +1</button>}
+                  <button className="btn light sm" onClick={() => staffNote(o)} aria-label="ملاحظة داخلية"><Icon name="edit" size={16} /></button>
                   <a className="btn light sm" href={"tel:" + o.phone} dir="ltr"><Icon name="phone" size={16} />{o.phone}</a>
                   <a className="btn light sm" href={wa(o.phone)} target="_blank" rel="noopener">واتساب</a>
                   <select style={{ width: "auto", minHeight: 36, padding: "4px 10px", fontSize: 14 }} value={o.status} onChange={e => setStatus(o, e.target.value)} aria-label="تغيير الحالة">

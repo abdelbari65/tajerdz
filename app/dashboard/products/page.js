@@ -40,6 +40,7 @@ export default function Products() {
       compare_price: form.compare_price === "" || form.compare_price == null ? null : Number(form.compare_price), image_url: form.image_url || null, images: form.images || [], active: form.active,
       offers: (form.offers || []).filter(o => Number(o.qty) > 0 && o.price !== "").map(o => ({ qty: Number(o.qty), price: Number(o.price), label: (o.label || "").trim() || `${o.qty} قطع بـ ${o.price} دج` })),
       variants: (form.variants || []).filter(v => v.name.trim() && v.values.length).map(v => ({ name: v.name.trim(), values: v.values })) };
+    if ("stock" in form) row.stock = form.stock === "" || form.stock == null ? null : Math.max(0, parseInt(form.stock) || 0);
     const q = form.id ? supabase.from("products").update(row).eq("id", form.id) : supabase.from("products").insert(row);
     const { error } = await q; setBusy(false);
     if (error) setErr(errMsg(error)); else { setForm(null); load(); }
@@ -60,6 +61,7 @@ export default function Products() {
         <div className="row">
           <div className="f"><label htmlFor="p">السعر (دج)</label><input id="p" type="number" min="0" required value={form.price} onChange={e => set("price", e.target.value)} /></div>
           <div className="f"><label htmlFor="c">السعر القديم (اختياري)</label><input id="c" type="number" min="0" value={form.compare_price ?? ""} onChange={e => set("compare_price", e.target.value)} /></div>
+          <div className="f"><label htmlFor="st">المخزون (اختياري)</label><input id="st" type="number" min="0" placeholder="بلا حد" value={form.stock ?? ""} onChange={e => set("stock", e.target.value)} /><div className="hint">ينقص وحدو مع كل طلبية.</div></div>
         </div>
         <label htmlFor="d">الوصف</label><textarea id="d" value={form.description || ""} onChange={e => set("description", e.target.value)} />
         <label htmlFor="i">صور المنتج (حتى 10، الأولى هي الرئيسية)</label>
@@ -117,6 +119,7 @@ export default function Products() {
               <div className="pimg">{p.image_url ? <img src={p.image_url} alt="" /> : <span className="mute">بدون صورة</span>}</div>
               <h3 style={{ marginTop: 10 }}>{p.name}</h3>
               <div><span className="price">{dzd(p.price)}</span>{p.compare_price ? <span className="old">{dzd(p.compare_price)}</span> : null}</div>
+              {p.stock != null && <div className="small" style={{ color: p.stock < 5 ? "var(--r)" : "var(--mute)" }}><Icon name="layers" size={14} style={{ verticalAlign: -2 }} /> المخزون: {p.stock}</div>}
               <div className="row" style={{ gap: 4, marginTop: 4 }}>{!p.active && <span className="badge" style={{ background: "#6b7280" }}>مخفي</span>}
                 {p.offers?.length > 0 && <span className="badge" style={{ background: "#ea580c" }}>{p.offers.length} عرض</span>}
                 {p.variants?.length > 0 && <span className="badge" style={{ background: "#1d4ed8" }}>{p.variants.map(v => v.name).join("، ")}</span>}</div>

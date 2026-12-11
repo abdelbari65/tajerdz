@@ -8,8 +8,9 @@ import Icon from "@/components/Icon";
 import Logo from "@/components/Logo";
 
 const NAV = [
-  ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
-  ["الإعدادات", [["/dashboard/settings", "المتجر والتصميم", "palette"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/billing", "الاشتراك", "card"]]],
+  ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
+  ["البيع", [["/dashboard/form", "فورم الطلب", "edit"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"]]],
+  ["الإعدادات", [["/dashboard/settings", "المتجر والتصميم", "palette"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];
 
 export default function DashLayout({ children }) {

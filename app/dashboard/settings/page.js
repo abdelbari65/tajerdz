@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Icon from "@/components/Icon";
 import { supabase, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
 import { useSaveStore } from "../useSaveStore";
@@ -10,7 +11,7 @@ const COLORS = ["var(--g)", "#111827", "#1d4ed8", "#7c3aed", "#be185d", "#d21034
 export default function Settings() {
   const { store, user } = useStore();
   const f = useSaveStore([["name", ""], ["phone", ""], ["description", ""], ["color", "var(--g)"], ["logo_url", ""], ["banner_url", ""],
-    ["whatsapp", ""], ["button_text", ""], ["require_address", false], ["show_note", true]]);
+    ["whatsapp", ""]]);
   const { v, set } = f;
   const [up, setUp] = useState("");
   async function upload(file, key) {
@@ -24,7 +25,7 @@ export default function Settings() {
   }
   function submit(e) {
     e.preventDefault();
-    f.save({ ...v, logo_url: v.logo_url || null, banner_url: v.banner_url || null, whatsapp: v.whatsapp || null, button_text: (v.button_text || "").trim() || null });
+    f.save({ ...v, logo_url: v.logo_url || null, banner_url: v.banner_url || null, whatsapp: v.whatsapp || null });
   }
   const Img = ({ k, w, h, label }) => (
     <div className="f">
@@ -67,13 +68,9 @@ export default function Settings() {
         </div>
       </div>
       <div className="card">
-        <CardHead icon="orders" title="فورم الطلب" desc="كيفاش يبان فورم الطلب للزبون." />
-        <div className="row">
-          <div className="f"><label htmlFor="bt">نص زر الطلب</label><input id="bt" placeholder="تأكيد الطلب" maxLength={40} value={v.button_text || ""} onChange={e => set("button_text", e.target.value)} /><div className="hint">مثال: اطلب الآن — الدفع عند الاستلام</div></div>
-          <div className="f"><label htmlFor="wa">رقم واتساب</label><input id="wa" dir="ltr" placeholder="0555123456" value={v.whatsapp || ""} onChange={e => set("whatsapp", e.target.value)} /><div className="hint">يبان زر واتساب أخضر في المتجر.</div></div>
-        </div>
-        <label className="check"><input type="checkbox" checked={!!v.require_address} onChange={e => set("require_address", e.target.checked)} />العنوان إجباري (للتوصيل للمنزل)</label>
-        <label className="check"><input type="checkbox" checked={v.show_note !== false} onChange={e => set("show_note", e.target.checked)} />إظهار خانة "ملاحظة"</label>
+        <CardHead icon="phone" title="التواصل" desc="زر واتساب أخضر يبان في المتجر." />
+        <label htmlFor="wa">رقم واتساب</label><input id="wa" dir="ltr" placeholder="0555123456" value={v.whatsapp || ""} onChange={e => set("whatsapp", e.target.value)} />
+        <a href="/dashboard/form" className="btn soft sm" style={{ marginTop: 14 }}><Icon name="orders" size={16} />إعدادات فورم الطلب صارت في صفحة "فورم الطلب"</a>
       </div>
       <SaveBar {...f} />
     </form>
