@@ -38,6 +38,20 @@ export default function Integrations() {
   useEffect(() => { supabase.from("store_secrets").select("*").eq("store_id", store.id).maybeSingle().then(({ data }) => setV(data || {})); }, []);
   const set = (k, x) => setV(o => ({ ...o, [k]: x }));
   const t = k => (v[k] || "").trim() || null;
+  const [tgBusy, setTgBusy] = useState(false);
+  async function tgDetect() {
+    setErr(""); setMsg("");
+    const tok = (v.tg_token || "").trim();
+    if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(tok)) { setErr("حط توكن البوت الصحيح أولا"); return; }
+    setTgBusy(true);
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${tok}/getUpdates`).then(x => x.json());
+      if (!r.ok) { setErr("التوكن غالط — عاود انسخو من BotFather"); return; }
+      const m = [...(r.result || [])].reverse().map(u => u.message || u.my_chat_member || u.channel_post).find(x => x?.chat?.id);
+      if (!m) { setErr("ما لقيناش رسالة. افتح البوت تاعك في تيليغرام، اضغط Start واكتب أي حاجة، ومن بعد عاود اضغط هنا."); return; }
+      set("tg_chat", String(m.chat.id)); setMsg("تم الربط مع " + (m.chat.first_name || m.chat.title || "حسابك") + " ✓ — اضغط حفظ");
+    } catch { setErr("ما قدرناش نتصلو بتيليغرام، عاود جرب"); } finally { setTgBusy(false); }
+  }
   async function save() {
     setBusy(true); setErr(""); setMsg("");
     if (t("sheets_url") && !/^https:\/\/script\.google\.com\//.test(t("sheets_url"))) { setBusy(false); setErr("رابط Google Sheets لازم يبدا بـ https://script.google.com/"); return; }
@@ -72,9 +86,10 @@ export default function Integrations() {
 
       <Card icon="bell" color="linear-gradient(135deg,#229ed9,#5ac8fa)" title="إشعارات تيليغرام" desc="توصلك رسالة في التليفون مع كل طلبية جديدة." on={!!(v.tg_token && v.tg_chat)}>
         <Steps items={[<>في تيليغرام، ابحث على <b dir="ltr">@BotFather</b> واكتب <b dir="ltr">/newbot</b>، اختار اسم، ينطيك <b>توكن</b>.</>,
-          <>افتح البوت تاعك واضغط <bdi className="ltr-k">Start</bdi>.</>, <>ابحث على <b dir="ltr">@userinfobot</b> واضغط Start، ينطيك <bdi className="ltr-k">Id</bdi> تاعك (أرقام).</>]} />
+          <>افتح البوت تاعك، اضغط <bdi className="ltr-k">Start</bdi> واكتبلو أي رسالة.</>, <>ارجع هنا واضغط «جيب Chat ID تلقائيا» — وخلاص!</>]} />
         <label>توكن البوت</label><input dir="ltr" placeholder="123456789:AA..." value={v.tg_token || ""} onChange={e => set("tg_token", e.target.value)} />
-        <label>Chat ID</label><input dir="ltr" placeholder="123456789" value={v.tg_chat || ""} onChange={e => set("tg_chat", e.target.value)} />
+        <label>Chat ID</label><div className="row" style={{ flexWrap: "nowrap" }}><input dir="ltr" placeholder="123456789" value={v.tg_chat || ""} onChange={e => set("tg_chat", e.target.value)} />
+          <button type="button" className="btn light" style={{ flex: "none" }} onClick={tgDetect} disabled={tgBusy}><Icon name="sparkles" size={17} />{tgBusy ? "..." : "جيب Chat ID تلقائيا"}</button></div>
         <label className="check"><input type="checkbox" checked={!!v.tg_status} onChange={e => set("tg_status", e.target.checked)} />بعثلي حتى كي تتبدل حالة طلبية</label>
       </Card>
 

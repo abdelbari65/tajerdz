@@ -18,7 +18,19 @@ function Timer({ minutes, text, color }) {
     <div className="tm" dir="ltr">{[hh, mm, ss].map((x, i) => <b key={i}>{x}</b>)}</div></div>);
 }
 
-export default function OrderForm({ store, p, fees = {}, communes, form: F, preview = false, onDone }) {
+export default function OrderForm({ store, p, fees = {}, communes, form: F0, preview = false, onDone, abForce }) {
+  const [abv, setAbv] = useState(abForce || "A");
+  useEffect(() => {
+    if (abForce) { setAbv(abForce); return; }
+    if (preview || !F0.ab?.on) return;
+    const k = "tdz_ab_" + store.id; let v = localStorage.getItem(k);
+    if (v !== "A" && v !== "B") { v = Math.random() < .5 ? "A" : "B"; localStorage.setItem(k, v); }
+    setAbv(v);
+    const sk = "tdz_abv_" + store.id + p.id;
+    if (!sessionStorage.getItem(sk)) { sessionStorage.setItem(sk, 1); supabase.rpc("ab_hit", { p_store: store.id, p_variant: v, p_kind: "view" }); }
+  }, [abForce, F0.ab?.on]);
+  const B = F0.ab || {}, isB = abv === "B" && (B.on || abForce);
+  const F = isB ? { ...F0, title: B.title || F0.title, subtitle: B.subtitle || F0.subtitle, btn_color: B.btn_color || F0.btn_color, badge: B.badge ?? F0.badge, btn_anim: B.btn_anim || F0.btn_anim, btn_price: B.btn_price ?? F0.btn_price } : F0;
   const [f, setF] = useState({ name: "", phone: "", phone2: "", wilaya: "", commune: "", address: "", type: F.default_delivery || "home", qty: 1, note: "", offer: null, vars: {}, coupon: "", cx: {} });
   const [busy, setBusy] = useState(false), [err, setErr] = useState(""), [started, setStarted] = useState(false);
   const [cp, setCp] = useState(null), [cpMsg, setCpMsg] = useState(""), [viewers, setViewers] = useState(12);
@@ -38,7 +50,7 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F, prev
   const wilayasOpen = WILAYAS.map((_, i) => i + 1).filter(w => !anyFees || (fees[w] && (fees[w].home_fee != null || fees[w].desk_fee != null)));
   const comList = communes && f.wilaya ? communes[f.wilaya] || [] : [];
   const variantText = variants.map(v => f.vars[v.name] ? `${v.name}: ${f.vars[v.name]}` : null).filter(Boolean).join(" / ");
-  const btn = store.button_text || "تأكيد الطلب", accent = F.accent || color;
+  const btn = (isB && B.btn_text) || store.button_text || "تأكيد الطلب", accent = F.accent || color;
   const normPhone = s => s.replace(/\D/g, "").replace(/^213/, "0");
   const addrReq = (store.require_address || req(F, "address")) && f.type === "home" && shown(F, "address");
   const custom = F.custom || [];
@@ -79,7 +91,7 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F, prev
     if (error && /place_order_v4|schema cache/.test(error.message)) ({ data: oid, error } = await supabase.rpc("place_order_v3", args));
     setBusy(false);
     if (error) setErr(error.message);
-    else { track("Purchase", { value: total, content_ids: [p.id], content_name: p.name, content_type: "product", num_items: qty }, oid || undefined); onDone?.({ total, name: f.name, phone: f.phone, product: p.name, qty, variant: variantText }); }
+    else { track("Purchase", { value: total, content_ids: [p.id], content_name: p.name, content_type: "product", num_items: qty }, oid || undefined); if (F0.ab?.on) supabase.rpc("ab_hit", { p_store: store.id, p_variant: abv, p_kind: "order" }); onDone?.({ oid, total, name: f.name, phone: f.phone, product: p.name, qty, variant: variantText }); }
   }
   const L = (k, opt) => F.label_mode === "none" ? null : <label htmlFor={"f-" + k}>{label(F, k)}{opt ? <span className="mute small"> (اختياري)</span> : <span style={{ color: "var(--r)" }}> *</span>}</label>;
   const pct = p.stock != null ? Math.max(8, Math.min(100, p.stock * 5)) : 22;

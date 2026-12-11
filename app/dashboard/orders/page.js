@@ -5,6 +5,7 @@ import { wName, WILAYAS } from "@/lib/wilayas";
 import { useStore } from "../StoreContext";
 import PageHead, { Empty } from "@/components/PageHead";
 import Icon from "@/components/Icon";
+import { formOf, fill, waLink } from "@/lib/form";
 
 const CARRIERS = ["Yalidine", "ZR Express", "Ecotrack", "Maystro Delivery", "Noest Express", "Procolis", "Guepex", "DHD", "World Express", "Anderson", "E-com Delivery", "Speedmail", "أخرى"];
 const TABS = ["all", "pending", "no_answer", "postponed", "confirmed", "shipped", "delivered", "returned", "cancelled"];
@@ -84,6 +85,8 @@ export default function Orders() {
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })); a.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
   }
   const wa = (p) => "https://wa.me/213" + p.replace(/^0/, "");
+  const FM = formOf(store);
+  const waMsg = (o, tpl) => waLink(o.phone, fill(tpl, { name: o.customer_name, store: store.name, product: o.product_name + (o.variant ? " (" + o.variant + ")" : ""), qty: o.qty, total: o.total, wilaya: wName(o.wilaya), commune: o.commune, tracking: o.tracking || "—" }));
   const toggle = (id) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const allSel = shown.length > 0 && shown.every(o => sel.has(o.id));
   const cur = open && (list || []).find(o => o.id === open);
@@ -143,7 +146,7 @@ export default function Orders() {
                 {["pending", "no_answer", "postponed"].includes(o.status) && <button className="ib ok" onClick={() => setStatus(o, "confirmed")} title="تأكيد"><Icon name="check" size={18} /></button>}
                 {o.status === "confirmed" && !o.tracking && <button className="ib" onClick={() => manualShip(o)} title="شحن"><Icon name="truck" size={18} /></button>}
                 <a className="ib" href={"tel:" + o.phone} title="اتصال"><Icon name="phone" size={18} /></a>
-                <a className="ib wa" href={wa(o.phone)} target="_blank" rel="noopener" title="واتساب"><Icon name="whatsapp" size={18} /></a>
+                <a className="ib wa" href={waMsg(o, o.tracking ? FM.wa_ship : FM.wa_confirm)} target="_blank" rel="noopener" title="واتساب"><Icon name="whatsapp" size={18} /></a>
               </div>
             </div>); })}
         </div>
@@ -174,7 +177,7 @@ export default function Orders() {
           <div className="o-stgrid">{Object.entries(STATUS).map(([k, [t, c]]) => <button key={k} className={cur.status === k ? "on" : ""} style={{ "--c": c }} onClick={() => setStatus(cur, k)}>{t}</button>)}</div>
           <div className="o-dact">
             <a className="btn" href={"tel:" + cur.phone}><Icon name="phone" size={18} />اتصل</a>
-            <a className="btn light" href={wa(cur.phone)} target="_blank" rel="noopener"><Icon name="whatsapp" size={18} />واتساب</a>
+            <a className="btn light wa-c" href={waMsg(cur, ["shipped", "delivered"].includes(cur.status) || cur.tracking ? FM.wa_ship : FM.wa_confirm)} target="_blank" rel="noopener"><Icon name="whatsapp" size={18} />{["shipped", "delivered"].includes(cur.status) || cur.tracking ? "رسالة الشحن" : "تأكيد بالواتساب"}</a>
             {["pending", "no_answer"].includes(cur.status) && <button className="btn light" onClick={() => attempt(cur)}><Icon name="phoneX" size={18} />لم يرد +1</button>}
             {cur.status === "confirmed" && !cur.tracking && <button className="btn light" onClick={() => manualShip(cur)}><Icon name="truck" size={18} />شحن</button>}
             <button className="btn light" onClick={() => staffNote(cur)}><Icon name="edit" size={18} />ملاحظة</button>

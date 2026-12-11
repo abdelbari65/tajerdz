@@ -7,7 +7,7 @@ import OrderForm from "@/components/OrderForm";
 import Icon from "@/components/Icon";
 import { FIELDS, LOCKED, formOf, BLOCKS, FORM_PRESETS, isHalf, req } from "@/lib/form";
 
-const TABS = [["fields", "الخانات والترتيب", "edit"], ["style", "شكل الاستمارة", "brush"], ["design", "الزر والنصوص", "palette"], ["boost", "أدوات البيع", "zap"], ["thanks", "الشكر والرسائل", "check"], ["rules", "الحماية والقواعد", "shield"]];
+const TABS = [["fields", "الخانات والترتيب", "edit"], ["style", "شكل الاستمارة", "brush"], ["design", "الزر والنصوص", "palette"], ["boost", "أدوات البيع", "zap"], ["upsell", "البيع الإضافي", "gift"], ["ab", "تجربة A/B", "chart"], ["thanks", "الشكر والرسائل", "check"], ["rules", "الحماية والقواعد", "shield"]];
 const ANIMS = [["none", "بدون"], ["pulse", "نبض"], ["shake", "اهتزاز"], ["glow", "توهج"]];
 const PRESET = ["#5b3df5", "#14c38e", "#ff4d6d", "#f59e0b", "#0ea5e9", "#111827", "#d21034", "#0b6e4f"];
 
@@ -27,7 +27,18 @@ export default function FormBuilder() {
   const [F, setF] = useState(() => formOf(store));
   const [s, setS] = useState({ button_text: store.button_text || "", require_address: !!store.require_address, free_ship_over: store.free_ship_over ?? "" });
   const [tab, setTab] = useState("fields"), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState("");
-  const [prod, setProd] = useState(null), [k, setK] = useState(0);
+  const [prod, setProd] = useState(null), [k, setK] = useState(0), [prods, setProds] = useState([]), [abS, setAbS] = useState(null), [abPrev, setAbPrev] = useState("A");
+  useEffect(() => { supabase.from("products").select("id,name,price,image_url").eq("store_id", store.id).eq("active", true).order("created_at", { ascending: false }).then(({ data }) => setProds(data || [])); }, []);
+  const loadAb = async () => {
+    const q = (v, kd) => supabase.from("ab_events").select("id", { count: "exact", head: true }).eq("store_id", store.id).eq("variant", v).eq("kind", kd);
+    const r = await Promise.all([q("A", "view"), q("A", "order"), q("B", "view"), q("B", "order")]);
+    if (r[0].error) { setAbS({ err: true }); return; }
+    setAbS({ A: [r[0].count || 0, r[1].count || 0], B: [r[2].count || 0, r[3].count || 0] });
+  };
+  useEffect(() => { if (tab === "ab") loadAb(); }, [tab]);
+  const setU = (key, v) => setF(x => ({ ...x, upsell: { ...(x.upsell || {}), [key]: v } }));
+  const setAB = (key, v) => setF(x => ({ ...x, ab: { ...(x.ab || {}), [key]: v } }));
+  const resetAb = async () => { if (!confirm("تمسح كل نتائج التجربة وتبدا من جديد؟")) return; await supabase.from("ab_events").delete().eq("store_id", store.id); loadAb(); };
   useEffect(() => { supabase.from("products").select("*").eq("store_id", store.id).limit(1).then(({ data }) => setProd(data?.[0] || null)); }, []);
   useEffect(() => setK(x => x + 1), [F.default_delivery]);
   const set = (key, v) => setF(x => ({ ...x, [key]: v }));
@@ -164,12 +175,56 @@ export default function FormBuilder() {
           <div className="hint">مثال: 8000 — كل طلبية فوق هذا المبلغ توصيلها مجاني.</div>
         </div>}
 
+
+        {tab === "upsell" && <div className="card">
+          <CardHead icon="gift" title="البيع الإضافي بعد الطلب" desc="كي يكمل الزبون الطلب، يبانلو منتج ثاني بسعر خاص. بضغطة وحدة يتزاد لنفس الطلبية، بلا مصاريف توصيل زايدة." />
+          <Toggle on={F.upsell?.on} set={v => setU("on", v)} title="تفعيل العرض الإضافي" desc="يبان في صفحة الشكر لمدة 10 دقائق" />
+          {F.upsell?.on && <>
+            <label>المنتج اللي تقترحو</label>
+            <div className="ups-pick">{prods.map(x => <button type="button" key={x.id} className={F.upsell?.product === x.id ? "on" : ""} onClick={() => setU("product", x.id)}>
+              {x.image_url ? <img src={x.image_url} alt="" /> : <span><Icon name="bag" size={22} /></span>}<b>{x.name}</b><small>{x.price} دج</small></button>)}</div>
+            {!prods.length && <p className="small mute">زيد منتجات أولا.</p>}
+            <label>السعر الخاص (دج)</label><input type="number" min={0} placeholder="فارغ = السعر العادي" value={F.upsell?.price ?? ""} onChange={e => setU("price", e.target.value)} />
+            <div className="hint">نصيحة: دير تخفيض بين 20% و 40% باش الزبون ما يترددش.</div>
+            <label>العنوان</label><input placeholder="عرض خاص غير ليك!" value={F.upsell?.title || ""} onChange={e => setU("title", e.target.value)} />
+            <label>الوصف</label><input placeholder="زيدو لطلبيتك بسعر خاص..." value={F.upsell?.text || ""} onChange={e => setU("text", e.target.value)} />
+            <label>نص الزر</label><input placeholder="إيه، زيدو لطلبيتي" value={F.upsell?.btn || ""} onChange={e => setU("btn", e.target.value)} />
+            <p className="small mute" style={{ marginTop: 10 }}>⚠️ يخدم بعد ما تشغّل ملف update-8.sql في Supabase.</p>
+          </>}
+        </div>}
+
+        {tab === "ab" && <div className="card">
+          <CardHead icon="chart" title="تجربة A/B" desc="نص الزوار يشوفو النسخة A (الأصلية) والنص الآخر النسخة B. النظام يحسب أي وحدة تجيب طلبيات أكثر." />
+          <Toggle on={F.ab?.on} set={v => setAB("on", v)} title="تشغيل التجربة" />
+          <h4 className="fe-h">النسخة B — بدّل اللي تحب تجربو</h4>
+          <label>عنوان الاستمارة</label><input placeholder={F.title} value={F.ab?.title || ""} onChange={e => setAB("title", e.target.value)} />
+          <label>نص الزر</label><input placeholder={s.button_text || "تأكيد الطلب"} value={F.ab?.btn_text || ""} onChange={e => setAB("btn_text", e.target.value)} />
+          <label>الشارة فوق العنوان</label><input placeholder="مثلا: 🔥 آخر القطع" value={F.ab?.badge || ""} onChange={e => setAB("badge", e.target.value)} />
+          <label>لون الزر</label>
+          <div className="row">{PRESET.map(c => <button key={c} className="sw" style={{ background: c, outline: F.ab?.btn_color === c ? "3px solid var(--ink)" : "" }} onClick={() => setAB("btn_color", c)} aria-label={c} />)}{F.ab?.btn_color && <button className="btn light sm" onClick={() => setAB("btn_color", "")}>نفس A</button>}</div>
+          <label>حركة الزر</label>
+          <div className="row">{ANIMS.map(([v, t]) => <button key={v} className={"chip" + (F.ab?.btn_anim === v ? " on" : "")} onClick={() => setAB("btn_anim", v)}>{t}</button>)}</div>
+          <div className="row" style={{ margin: "12px 0" }}><span className="small mute">المعاينة:</span>{["A", "B"].map(v => <button key={v} className={"chip" + (abPrev === v ? " on" : "")} onClick={() => setAbPrev(v)}>النسخة {v}</button>)}</div>
+          <h4 className="fe-h">النتائج</h4>
+          {abS?.err ? <p className="small mute">شغّل ملف update-8.sql في Supabase باش تبان النتائج.</p> : abS && <div className="ab-res">{["A", "B"].map(v => {
+            const [vw, od] = abS[v], cr = vw ? od * 100 / vw : 0, other = abS[v === "A" ? "B" : "A"], ocr = other[0] ? other[1] * 100 / other[0] : 0;
+            const win = vw >= 30 && other[0] >= 30 && cr > ocr;
+            return <div key={v} className={"ab-c2" + (win ? " win" : "")}><div className="row between"><b>النسخة {v}</b>{win && <span className="pill p-new">🏆 الرابحة</span>}</div>
+              <div className="ab-n"><span><small>زيارات</small><b>{vw}</b></span><span><small>طلبيات</small><b>{od}</b></span><span><small>نسبة التحويل</small><b>{cr.toFixed(1)}%</b></span></div>
+              <div className="bar"><i style={{ width: Math.min(100, cr * 5) + "%" }} /></div></div>;
+          })}</div>}
+          {abS && !abS.err && <p className="small mute">النتيجة تولّي موثوقة بعد 30 زيارة على الأقل لكل نسخة. <button className="btn light sm" onClick={resetAb}>مسح النتائج</button></p>}
+        </div>}
         {tab === "thanks" && <div className="card">
           <CardHead icon="check" title="صفحة الشكر" desc="تقدر تستعمل {name} لاسم الزبون و {phone} لرقمه." />
           <label>العنوان</label><input value={F.thanks_title} onChange={e => set("thanks_title", e.target.value)} />
           <label>الرسالة</label><textarea rows={3} value={F.thanks_text} onChange={e => set("thanks_text", e.target.value)} />
           <label>نص زر الرجوع</label><input value={F.thanks_btn} onChange={e => set("thanks_btn", e.target.value)} />
           <Toggle on={F.thanks_summary !== false} set={v => set("thanks_summary", v)} title="إظهار ملخص الطلب" />
+          <h4 className="fe-h">رسائل الواتساب للزبون</h4>
+          <p className="small mute">تخرجلك هاذ الرسائل جاهزة في صفحة الطلبيات بضغطة وحدة. الكلمات: {"{name} {product} {qty} {total} {wilaya} {commune} {tracking} {store}"}</p>
+          <label>رسالة تأكيد الطلب</label><textarea rows={6} value={F.wa_confirm} onChange={e => set("wa_confirm", e.target.value)} />
+          <label>رسالة الشحن</label><textarea rows={4} value={F.wa_ship} onChange={e => set("wa_ship", e.target.value)} />
           <h4 className="fe-h">رسائل الخطأ</h4>
           <label>إذا الاسم غالط</label><input placeholder="اكتب اسمك الكامل" value={F.err_name} onChange={e => set("err_name", e.target.value)} />
           <label>إذا الرقم غالط</label><input placeholder="رقم الهاتف غير صحيح (مثال: 0555123456)" value={F.err_phone} onChange={e => set("err_phone", e.target.value)} />
@@ -188,7 +243,7 @@ export default function FormBuilder() {
       <div className="fb-prev">
         <div className="small mute" style={{ marginBottom: 8, display: "flex", gap: 6, alignItems: "center" }}><Icon name="eye" size={16} />معاينة مباشرة {prod ? "— " + prod.name : "(منتج تجريبي)"}</div>
         <div className="phone-frame"><div className="phone-in">
-          <OrderForm key={k} store={pstore} p={sample} form={F} preview />
+          <OrderForm key={k + abPrev} store={pstore} p={sample} form={F} preview abForce={tab === "ab" ? abPrev : undefined} />
         </div></div>
       </div>
     </div>
