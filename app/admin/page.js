@@ -7,7 +7,7 @@ import Logo from "@/components/Logo";
 
 export default function Admin() {
   const r = useRouter();
-  const [ok, setOk] = useState(null), [stores, setStores] = useState([]), [pays, setPays] = useState([]), [q, setQ] = useState(""), [err, setErr] = useState("");
+  const [ok, setOk] = useState(null), [stores, setStores] = useState([]), [pays, setPays] = useState([]), [q, setQ] = useState(""), [err, setErr] = useState(""), [tgMsg, setTgMsg] = useState("");
   async function load() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) { r.replace("/login"); return; }
@@ -36,7 +36,6 @@ export default function Admin() {
   const active = stores.filter(s => !s.suspended && daysLeft(s.paid_until) > 0).length;
   const income = pays.filter(p => p.status === "approved").reduce((a, p) => a + p.amount, 0);
   const pending = pays.filter(p => p.status === "pending");
-  const [tgMsg, setTgMsg] = useState("");
   async function setupTg() {
     setTgMsg("...");
     const { data: { session } } = await supabase.auth.getSession();
