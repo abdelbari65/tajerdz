@@ -8,7 +8,7 @@ import Icon from "@/components/Icon";
 import Logo from "@/components/Logo";
 import Assistant from "@/components/Assistant";
 
-const NC = { "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
+const NC = { "/dashboard/tracking": "#38bdf8", "/dashboard/apps": "#c084fc", "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
   "/dashboard/form": "#c084fc", "/dashboard/coupons": "#f472b6", "/dashboard/marketing": "#60a5fa", "/dashboard/integrations": "#2dd4bf",
   "/dashboard/settings": "#a78bfa", "/dashboard/landing": "#fb923c", "/dashboard/design": "#f472b6", "/dashboard/delivery": "#fb923c", "/dashboard/protection": "#4ade80", "/dashboard/billing": "#facc15" };
 const NAV = [
@@ -68,8 +68,8 @@ export default function DashLayout({ children }) {
               <div key={g}>
                 <div className="grp">{g}</div>
                 {items.map(([h, t, ic]) => (
-                  <Link key={h} href={h} className={"l" + (path === h ? " on" : "")} >
-                    <Icon name={ic} size={20} weight={path === h ? "fill" : "regular"} />{t}{h === "/dashboard/orders" && pending > 0 && <span className="cnt">{pending}</span>}
+                  <Link key={h} href={h} className={"l" + (path === h ? " on" : "")} style={{ "--c": NC[h] || "#a78bfa" }}>
+                    <Icon name={ic} size={20} weight={path === h ? "fill" : "duotone"} />{t}{h === "/dashboard/orders" && pending > 0 && <span className="cnt">{pending}</span>}
                   </Link>
                 ))}
               </div>

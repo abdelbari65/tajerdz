@@ -1107,3 +1107,22 @@ body:has(.pro) .ai-av{background:#18181b!important}
 body:has(.pro) .btn,body:has(.pro) .btn:hover{box-shadow:none!important}
 .pro .dwrap{background:none}
 .pro .main{background:var(--bg)!important}
+/* pro: dark sidebar with coloured icons */
+.pro .side{background:#0b0b0d!important;border-inline-end:0;color:#d4d4d8}
+.pro .side .grp{color:#71717a}
+.pro .side a.l,.pro .side button.l{color:#a1a1aa}
+.pro .side a.l svg,.pro .side button.l svg{color:var(--c,#a1a1aa)!important}
+.pro .side a.l:hover,.pro .side button.l:hover{background:rgba(255,255,255,.06);color:#fff}
+.pro .side a.l.on{background:rgba(255,255,255,.1)!important;color:#fff}
+.pro .side a.l.on svg{color:var(--c)!important}
+.pro .side .cnt{background:#fff;color:#18181b;border:0}
+.pro .side-logo *,.pro .side .logo,.pro .side .logo *{color:#fff!important}
+.pro .side-store{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08)}
+.pro .side-store:hover{background:rgba(255,255,255,.09)}
+.pro .side-store b{color:#fff}.pro .side-store small,.pro .side-store svg{color:#a1a1aa}
+.pro .side-store>span{background:#fff!important;color:#18181b}
+.pro .side-sub{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.08);color:#e4e4e7}
+.pro .side-sub .bar{background:rgba(255,255,255,.12)}
+.pro .side-sub .btn{background:#fff;color:#18181b}
+.pro .side-sub .pill{background:rgba(255,255,255,.1)!important;color:#fff!important}
+.pro .side-out{color:#a1a1aa!important}
