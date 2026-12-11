@@ -10,11 +10,11 @@ import Assistant from "@/components/Assistant";
 
 const NC = { "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
   "/dashboard/form": "#c084fc", "/dashboard/coupons": "#f472b6", "/dashboard/marketing": "#60a5fa", "/dashboard/integrations": "#2dd4bf",
-  "/dashboard/settings": "#a78bfa", "/dashboard/delivery": "#fb923c", "/dashboard/protection": "#4ade80", "/dashboard/billing": "#facc15" };
+  "/dashboard/settings": "#a78bfa", "/dashboard/design": "#f472b6", "/dashboard/delivery": "#fb923c", "/dashboard/protection": "#4ade80", "/dashboard/billing": "#facc15" };
 const NAV = [
   ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
   ["البيع", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
-  ["الإعدادات", [["/dashboard/settings", "المتجر والتصميم", "brush"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/billing", "الاشتراك", "card"]]],
+  ["الإعدادات", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];
 
 export default function DashLayout({ children }) {

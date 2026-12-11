@@ -70,10 +70,10 @@ export default function Product() {
     </div>);
   const extras = (p.reviews?.length > 0 || p.faq?.length > 0) && (
     <div className="wrap" style={{ display: "grid", gap: 18, marginTop: 10 }}>
-      {p.reviews?.length > 0 && <section><h2 className="sx-h">آراء الزبائن <span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={16} />)}</span> <span className="small mute">({p.reviews.length})</span></h2>
+      {p.reviews?.length > 0 && <section className="pp-revs"><h2 className="sx-h">آراء الزبائن <span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={16} />)}</span> <span className="small mute">({p.reviews.length})</span></h2>
         <div className="revs">{p.reviews.map((r, i) => <div key={i} className="card rev"><div className="row between"><b>{r.name}</b><span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={14} style={{ opacity: n <= (r.stars || 5) ? 1 : .2 }} />)}</span></div>
           {r.wilaya && <div className="small mute">{r.wilaya} · <Icon name="check" size={12} stroke={3} style={{ color: "#0a7a59", verticalAlign: -1 }} /> طلب مؤكد</div>}<p style={{ margin: "8px 0 0" }}>{r.text}</p></div>)}</div></section>}
-      {p.faq?.length > 0 && <section><h2 className="sx-h">أسئلة شائعة</h2>{p.faq.map((x, i) => <details key={i} className="faq"><summary>{x.q}</summary><p className="mute" style={{ margin: "10px 0 0", whiteSpace: "pre-wrap" }}>{x.a}</p></details>)}</section>}
+      {p.faq?.length > 0 && <section className="pp-faq"><h2 className="sx-h">أسئلة شائعة</h2>{p.faq.map((x, i) => <details key={i} className="faq"><summary>{x.q}</summary><p className="mute" style={{ margin: "10px 0 0", whiteSpace: "pre-wrap" }}>{x.a}</p></details>)}</section>}
     </div>);
   const form = <OrderForm store={store} p={p} fees={fees} communes={communes} form={F} onDone={finish} />;
   return (
@@ -84,7 +84,7 @@ export default function Product() {
         <div className="s-right">{form}</div>
       </div>
       {extras}
-      <div className="wrap"><TrustBar color={color} /></div>
+      <div className="wrap pp-trust"><TrustBar color={color} store={store} /></div>
       <ShopFooter store={store} />
       {F.sticky && <a href="#order" className="btn buybar" style={{ background: F.btn_color || color }}><Icon name="bag" size={18} />{btn} — {dzd(p.price)}</a>}
       <WhatsAppButton store={store} text={"السلام عليكم، حاب نسقسي على: " + p.name} />

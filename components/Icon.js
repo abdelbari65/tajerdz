@@ -1,5 +1,5 @@
 "use client";
-import { PaperPlaneTilt, Robot, PhoneX,
+import { PaperPlaneTilt, Robot, PhoneX, FacebookLogo, InstagramLogo, TiktokLogo, YoutubeLogo, Desktop, ArrowCounterClockwise, TextAa, Layout, SquaresFour, Swatches, Code, Image as ImageIcon, Moon,
   House, ClipboardText, Package, ChartLineUp, Truck, Megaphone, ShieldCheck, Palette, CreditCard, GearSix, Crown, SignOut, Storefront,
   Phone, Copy, ArrowSquareOut, Plus, DownloadSimple, Check, Lightning, User, Tag, MapPin, DeviceMobile, List, Trash, Prohibit, PencilSimple,
   Eye, MagnifyingGlass, ArrowsClockwise, LockSimple, WhatsappLogo, Gift, Money, Buildings, X, Note, WarningCircle, ArrowsCounterClockwise,
@@ -15,7 +15,7 @@ const M = {
   lock: LockSimple, whatsapp: WhatsappLogo, mail: EnvelopeSimple, gift: Gift, cash: Money, building: Buildings, x: X, note: Note, alert: WarningCircle,
   repeat: ArrowsCounterClockwise, sparkles: Sparkle, sparkle: Sparkle, send: PaperPlaneTilt, robot: Robot, phoneX: PhoneX, user: User, bag: ShoppingBag, globe: Globe, wallet: Wallet, bell: Bell, rocket: RocketLaunch, layers: Stack,
   headset: Headset, star: Star, trend: TrendUp, receipt: Receipt, filter: Funnel, caret: CaretLeft, down: CaretDown, pie: ChartPie, clock: Clock,
-  fire: Fire, plug: PlugsConnected, target: Target, brush: PaintBrush,
+  fire: Fire, plug: PlugsConnected, target: Target, brush: PaintBrush, facebook: FacebookLogo, instagram: InstagramLogo, tiktok: TiktokLogo, youtube: YoutubeLogo, desktop: Desktop, undo: ArrowCounterClockwise, text: TextAa, layout: Layout, grid: SquaresFour, swatch: Swatches, code: Code, image: ImageIcon, moon: Moon,
 };
 
 export default function Icon({ name, size = 20, stroke, weight, style, className }) {

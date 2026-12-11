@@ -3,19 +3,31 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase, dzd } from "@/lib/supabase";
 import { initPixels } from "@/lib/pixel";
+import { themeOf, applyTheme, list, THEME_DEFAULT } from "@/lib/theme";
 
 const COLS = "*";
+
+let previewTheme = null;
+const withTheme = (data, t) => { t = t || (previewTheme && { ...themeOf(data), ...previewTheme }); const theme = t || themeOf(data); applyTheme(theme); return { ...data, theme, color: theme.primary }; };
 
 export function useShop(slug) {
   const [store, setStore] = useState(undefined);
   useEffect(() => {
     supabase.from("stores").select(COLS).eq("slug", slug).maybeSingle().then(({ data }) => {
-      setStore(data || null);
+      setStore(data ? withTheme(data) : null);
       if (data) initPixels(data);
     });
   }, [slug]);
+  // live preview from the dashboard designer
+  useEffect(() => {
+    const on = (e) => { if (e.data?.type === "tajer-theme" && e.data.theme && e.origin === location.origin) { previewTheme = e.data.theme; applyTheme({ ...THEME_DEFAULT, ...e.data.theme }); } if (e.data?.type === "tajer-theme" && e.data.theme && e.origin === location.origin) setStore(s => s ? withTheme(s, { ...themeOf(s), ...e.data.theme }) : s); };
+    window.addEventListener("message", on);
+    return () => window.removeEventListener("message", on);
+  }, []);
   return store;
 }
+const T = (store) => store.theme || themeOf(store);
+const ICS = ["truck", "cash", "shield", "phone", "star", "repeat"];
 
 import Icon from "@/components/Icon";
 const wa = store => { const n = (store.whatsapp || "").replace(/\D/g, ""); return n.length < 9 ? null : "https://wa.me/" + (n.startsWith("213") ? n : "213" + n.replace(/^0/, "")); };
@@ -23,8 +35,8 @@ const wa = store => { const n = (store.whatsapp || "").replace(/\D/g, ""); retur
 export function ShopHeader({ store }) {
   const w = wa(store);
   return (<>
-    <div className="s-ann" style={{ background: store.color }}><div className="s-ann-in">
-      {[...Array(2)].map((_, k) => <span key={k}><Icon name="truck" size={15} />توصيل لـ 58 ولاية<i />  <Icon name="cash" size={15} />الدفع عند الاستلام<i />  <Icon name="shield" size={15} />جودة مضمونة<i />  <Icon name="phone" size={15} />نتصلو بيك لتأكيد الطلب<i /></span>)}
+    <div className="s-ann"><div className="s-ann-in">
+      {[...Array(T(store).ann_anim ? 2 : 1)].map((_, k) => <span key={k}>{list(T(store).ann_items).map((x, i) => <span key={i}><Icon name={ICS[i % ICS.length]} size={15} />{x}<i /></span>)}</span>)}
     </div></div>
     <header className="s-head">
       <div className="wrap s-head-in">
@@ -40,8 +52,10 @@ export function ShopHeader({ store }) {
     </header></>);
 }
 
-export function TrustBar({ color }) {
-  return <div className="s-trust">{[["truck", "توصيل سريع", "لكل الولايات"], ["cash", "الدفع عند الاستلام", "خلّص كي توصلك"], ["repeat", "استبدال سهل", "إذا كان فيه مشكل"], ["headset", "خدمة الزبائن", "نجاوبوك بسرعة"]].map(([ic, t, d]) =>
+const TICS = ["truck", "cash", "repeat", "headset", "shield", "star"];
+export function TrustBar({ color, store }) {
+  const items = store ? list(T(store).trust_items).map((x, i) => [TICS[i % TICS.length], ...x.split(":").map(y => y.trim()), ""]) : [["truck", "توصيل سريع", "لكل الولايات"], ["cash", "الدفع عند الاستلام", "خلّص كي توصلك"], ["repeat", "استبدال سهل", "إذا كان فيه مشكل"], ["headset", "خدمة الزبائن", "نجاوبوك بسرعة"]];
+  return <div className="s-trust">{items.map(([ic, t, d]) =>
     <div key={t}><span style={{ background: `color-mix(in srgb, ${color} 12%, #fff)`, color }}><Icon name={ic} size={22} /></span><div><b>{t}</b><small>{d}</small></div></div>)}</div>;
 }
 
@@ -50,15 +64,17 @@ export function ShopFooter({ store }) {
   return <footer className="s-foot"><div className="wrap">
     <div className="s-foot-g">
       <div><div className="s-brand" style={{ color: "#fff" }}>{store.logo_url ? <img src={store.logo_url} alt="" /> : <span className="s-mono" style={{ background: store.color }}>{(store.name || "?").trim()[0]}</span>}<b>{store.name}</b></div>
-        {store.description && <p style={{ opacity: .7, marginTop: 10 }}>{store.description}</p>}</div>
+        {(T(store).foot_about || store.description) && <p style={{ opacity: .7, marginTop: 10 }}>{T(store).foot_about || store.description}</p>}
+        <div className="s-soc">{[["fb", "facebook"], ["ig", "instagram"], ["tt", "tiktok"], ["yt", "youtube"]].filter(([k]) => T(store)[k]).map(([k, ic]) => <a key={k} href={T(store)[k]} target="_blank" rel="noopener" aria-label={ic}><Icon name={ic} size={18} /></a>)}</div></div>
       <div><h4>تواصل معنا</h4>{store.phone && <a href={"tel:" + store.phone} dir="ltr"><Icon name="phone" size={16} />{store.phone}</a>}{w && <a href={w} target="_blank" rel="noopener"><Icon name="whatsapp" size={16} />واتساب</a>}</div>
       <div><h4>التوصيل والدفع</h4><span><Icon name="truck" size={16} />58 ولاية</span><span><Icon name="cash" size={16} />الدفع عند الاستلام</span></div>
     </div>
-    <div className="s-foot-b">© {new Date().getFullYear()} {store.name} · متجر مصنوع بـ <a href="/">TajerDZ</a></div>
+    <div className="s-foot-b">© {new Date().getFullYear()} {store.name}{T(store).foot_note && <> · {T(store).foot_note}</>}<span className="s-pow"> · متجر مصنوع بـ <a href="/">TajerDZ</a></span></div>
   </div></footer>;
 }
 
-export function WhatsAppButton({ store, text }) {
+export function WhatsAppButton({ store, text: t0 }) {
+  const text = T(store).wa_text || t0;
   const n = (store.whatsapp || "").replace(/\D/g, "");
   if (n.length < 9) return null;
   const intl = n.startsWith("213") ? n : "213" + n.replace(/^0/, "");
@@ -79,7 +95,7 @@ export function Stars({ list, size = 14 }) {
   return <span className="s-rate"><span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={size} style={{ opacity: n <= Math.round(avg) ? 1 : .25 }} />)}</span><small>({list.length})</small></span>;
 }
 
-export function ProductCard({ p, slug, color }) {
+export function ProductCard({ p, slug, color, btn }) {
   const disc = p.compare_price > p.price ? Math.round(100 - p.price * 100 / p.compare_price) : 0;
   const out = p.stock === 0;
   return (
@@ -92,8 +108,8 @@ export function ProductCard({ p, slug, color }) {
         {p.category && <small className="mute">{p.category}</small>}
         <h3>{p.name}</h3>
         <Stars list={p.reviews} size={13} />
-        <div className="s-pr"><b style={{ color }}>{dzd(p.price)}</b>{disc > 0 && <s>{dzd(p.compare_price)}</s>}</div>
-        <span className="s-buy" style={{ background: color }}><Icon name="bag" size={17} />اطلب الآن</span>
+        <div className="s-pr"><b>{dzd(p.price)}</b>{disc > 0 && <s>{dzd(p.compare_price)}</s>}</div>
+        <span className="s-buy"><Icon name="bag" size={17} />{btn || "اطلب الآن"}</span>
       </div>
     </Link>);
 }
