@@ -36,6 +36,13 @@ export default function Admin() {
   const active = stores.filter(s => !s.suspended && daysLeft(s.paid_until) > 0).length;
   const income = pays.filter(p => p.status === "approved").reduce((a, p) => a + p.amount, 0);
   const pending = pays.filter(p => p.status === "pending");
+  const [tgMsg, setTgMsg] = useState("");
+  async function setupTg() {
+    setTgMsg("...");
+    const { data: { session } } = await supabase.auth.getSession();
+    const r = await fetch("/api/telegram/setup", { method: "POST", headers: { Authorization: "Bearer " + session?.access_token } }).then(x => x.json()).catch(() => ({ error: "خطأ في الاتصال" }));
+    setTgMsg(r.ok ? "✅ البوت @" + r.bot + " مفعّل. التجار يقدرو يربطو بضغطة." : "❌ " + r.error);
+  }
   const shown = stores.filter(s => !q || (s.name + s.slug + (s.phone || "")).toLowerCase().includes(q.toLowerCase()));
   return (
     <>
@@ -45,6 +52,10 @@ export default function Admin() {
         <div className="grid">
           {[["كل المتاجر", stores.length], ["متاجر نشطة", active], ["دفعات تنتظر", pending.length], ["المداخيل المقبولة", dzd(income)]].map(([t, v]) => (
             <div className="card" key={t}><div className="mute small">{t}</div><div className="stat">{v}</div></div>))}
+        </div>
+        <div className="card" style={{ marginTop: 16, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+          <div style={{ flex: 1 }}><b>بوت تيليغرام للمنصة</b><div className="small mute">بعد ما تزيد TELEGRAM_BOT_TOKEN في Vercel، اضغط هنا مرة وحدة.</div></div>
+          <button className="btn" onClick={setupTg}>تفعيل البوت</button>{tgMsg && <span className="small">{tgMsg}</span>}
         </div>
         <div className="card scroll" style={{ marginTop: 16 }}>
           <h2>دفعات تنتظر المراجعة</h2>
