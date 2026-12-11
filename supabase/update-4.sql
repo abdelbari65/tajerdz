@@ -15,13 +15,15 @@ alter table public.store_secrets add column if not exists tg_status boolean not 
 create or replace function public._sha(t text) returns text language sql immutable as $$
   select encode(extensions.digest(lower(trim(t)), 'sha256'), 'hex') $$;
 
-create or replace function public._order_json(o public.orders) returns jsonb language sql stable set search_path = public as $$
-  select jsonb_build_object('id', o.id, 'date', to_char(o.created_at at time zone 'Africa/Algiers', 'YYYY-MM-DD HH24:MI'),
+create or replace function public._order_json(o public.orders) returns jsonb language plpgsql stable set search_path = public as $$
+begin
+  return jsonb_build_object('id', o.id, 'date', to_char(o.created_at at time zone 'Africa/Algiers', 'YYYY-MM-DD HH24:MI'),
     'name', o.customer_name, 'phone', o.phone, 'phone2', o.phone2, 'wilaya', o.wilaya, 'commune', o.commune,
     'address', o.address, 'delivery', case when o.delivery_type = 'home' then 'منزل' else 'مكتب' end,
     'product', o.product_name, 'variant', o.variant, 'offer', o.offer_label, 'qty', o.qty, 'price', o.unit_price,
     'delivery_fee', o.delivery_fee, 'discount', o.discount, 'total', o.total, 'status', o.status, 'note', o.note,
-    'source', o.source, 'tracking', o.tracking) $$;
+    'source', o.source, 'tracking', o.tracking);
+end $$;
 
 create or replace function public.send_order_hooks(p_order uuid, p_meta jsonb default '{}'::jsonb, p_event text default 'new')
 returns void language plpgsql security definer set search_path = public as $$
