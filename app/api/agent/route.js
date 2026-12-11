@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { WILAYAS } from "@/lib/wilayas";
-import { gemini, geminiOn, textOf } from "@/lib/gemini";
+import { gemini, geminiOn, textOf, fixArgs } from "@/lib/gemini";
 
 export const maxDuration = 60;
 const MODEL = "claude-opus-5-5";
@@ -154,14 +154,14 @@ export async function POST(req) {
         const calls = (c.parts || []).filter(p => p.functionCall);
         if (!calls.length) return Response.json({ reply: textOf(c) || "تم.", actions });
         const parts = await Promise.all(calls.map(async ({ functionCall: f }) => {
-          try { const out = await run(sb, store, f.name, f.args || {}); if (!/^(list_|get_|store_overview|sales_report)/.test(f.name)) actions.push(f.name);
+          try { const out = await run(sb, store, f.name, fixArgs(f.args || {})); if (!/^(list_|get_|store_overview|sales_report)/.test(f.name)) actions.push(f.name);
             return { functionResponse: { name: f.name, response: { result: (j => j.length > 30000 ? j.slice(0, 30000) : out ?? null)(JSON.stringify(out ?? null)) } } }; }
           catch (e) { return { functionResponse: { name: f.name, response: { error: e?.message || String(e) } } }; }
         }));
         contents.push({ role: "user", parts });
       }
       return Response.json({ reply: "نفّذتُ خطوات كثيرة، أخبرني بما أكمل.", actions });
-    } catch (e) { return Response.json({ error: e.busy ? "تجاوزت الحد المجاني المؤقت، أعد المحاولة بعد دقيقة." : "حدثت مشكلة، أعد المحاولة." }, { status: e.busy ? 429 : 500 }); }
+    } catch (e) { return Response.json({ error: e.busy ? "تجاوزت الحد المجاني المؤقت، أعد المحاولة بعد دقيقة." : "حدثت مشكلة: " + String(e?.message || e).slice(0, 300) }, { status: e.busy ? 429 : 500 }); }
   }
   const client = new Anthropic();
   try {

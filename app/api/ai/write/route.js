@@ -26,7 +26,7 @@ export async function POST(req) {
       const m = textOf(c).match(/\{[\s\S]*\}/); const out = m ? JSON.parse(m[0]) : null;
       if (!out?.description) return Response.json({ error: "أعد المحاولة" }, { status: 502 });
       return Response.json(out);
-    } catch (e) { return Response.json({ error: e.busy ? "تجاوزت الحد المجاني المؤقت، أعد المحاولة بعد دقيقة." : "حدثت مشكلة، أعد المحاولة." }, { status: e.busy ? 429 : 500 }); }
+    } catch (e) { return Response.json({ error: e.busy ? "تجاوزت الحد المجاني المؤقت، أعد المحاولة بعد دقيقة." : "حدثت مشكلة: " + String(e?.message || e).slice(0, 300) }, { status: e.busy ? 429 : 500 }); }
   }
   try {
     const client = new Anthropic();
