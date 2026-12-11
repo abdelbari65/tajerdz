@@ -5,6 +5,7 @@ import { supabase, dzd } from "@/lib/supabase";
 import { WILAYAS, wName } from "@/lib/wilayas";
 import { useShop, ShopHeader, Closed, WhatsAppButton } from "../../../shop";
 import { track } from "@/lib/pixel";
+import Icon from "@/components/Icon";
 
 export default function Product() {
   const { slug, id } = useParams();
@@ -57,7 +58,7 @@ export default function Product() {
   if (done != null) return (
     <><ShopHeader store={store} />
       <div className="wrap"><div className="card" style={{ maxWidth: 520, margin: "30px auto", textAlign: "center" }}>
-        <div style={{ width: 72, height: 72, borderRadius: "50%", background: store.color, color: "#fff", display: "grid", placeItems: "center", margin: "0 auto 12px", fontSize: 36 }}>✓</div>
+        <div style={{ width: 72, height: 72, borderRadius: "50%", background: store.color, color: "#fff", display: "grid", placeItems: "center", margin: "0 auto 12px" }}><Icon name="check" size={36} stroke={3} /></div>
         <h2>شكرا {f.name}!</h2>
         <p>تم استلام طلبك بنجاح. غادي نتصلو بيك قريبا على <b dir="ltr">{f.phone}</b> لتأكيد الطلب.</p>
         <p className="price" style={{ color: store.color }}>المجموع: {dzd(done)} — الدفع عند الاستلام</p>
@@ -69,7 +70,7 @@ export default function Product() {
       <ShopHeader store={store} />
       <div className="wrap" style={{ display: "grid", gap: 24, gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))" }}>
         <div>
-          <div className="pimg" style={{ position: "relative" }}>{pics.length ? <img src={pics[img] || pics[0]} alt={p.name} /> : <span style={{ fontSize: 60 }}>🛍️</span>}
+          <div className="pimg" style={{ position: "relative" }}>{pics.length ? <img src={pics[img] || pics[0]} alt={p.name} /> : <Icon name="bag" size={64} stroke={1.2} />}
             {save > 0 && <span className="badge" style={{ position: "absolute", top: 12, insetInlineStart: 12, background: "#d21034", fontSize: 14 }}>-{save}%</span>}</div>
           {pics.length > 1 && (
             <div className="row" style={{ marginTop: 8, flexWrap: "nowrap", overflowX: "auto" }}>
@@ -79,7 +80,7 @@ export default function Product() {
             </div>)}
           <h1 style={{ marginTop: 16, fontSize: 26 }}>{p.name}</h1>
           <div><span className="price" style={{ color: store.color, fontSize: 26 }}>{dzd(p.price)}</span>{p.compare_price > p.price ? <span className="old">{dzd(p.compare_price)}</span> : null}</div>
-          <div className="row small mute" style={{ marginTop: 10, gap: 14 }}><span>🚚 توصيل لـ 58 ولاية</span><span>💵 الدفع عند الاستلام</span></div>
+          <div className="row small mute" style={{ marginTop: 10, gap: 14 }}><span className="row" style={{ gap: 6 }}><Icon name="truck" size={18} />توصيل لـ 58 ولاية</span><span className="row" style={{ gap: 6 }}><Icon name="cash" size={18} />الدفع عند الاستلام</span></div>
           {p.description && <p style={{ whiteSpace: "pre-wrap", marginTop: 14 }}>{p.description}</p>}
         </div>
         <form className="card" id="order" onSubmit={order} onFocus={startForm} style={{ borderColor: store.color, borderWidth: 2, alignSelf: "start" }}>
@@ -113,9 +114,9 @@ export default function Product() {
           </div>
           <label>التوصيل</label>
           <div className="row" style={{ flexWrap: "nowrap" }}>
-            {[["home", "🏠 للمنزل", homeOk], ["desk", "🏢 للمكتب", deskOk]].map(([k, t, ok]) => (
+            {[["home", "للمنزل", homeOk, "home"], ["desk", "للمكتب", deskOk, "building"]].map(([k, t, ok, ic]) => (
               <div key={k} className={"opt" + (f.type === k ? " on" : "")} style={{ flex: 1, margin: 0, opacity: ok ? 1 : .45, cursor: ok ? "pointer" : "not-allowed" }} onClick={() => ok && set("type", k)}>
-                <input type="radio" disabled={!ok} checked={f.type === k} readOnly /><div><div style={{ fontWeight: 600 }}>{t}</div>
+                <Icon name={ic} size={22} style={{ color: f.type === k ? store.color : "var(--mute)" }} /><div><div style={{ fontWeight: 600 }}>{t}</div>
                   {f.wilaya && fr && <div className="small mute">{dzd(k === "home" ? fr.home_fee : fr.desk_fee)}</div>}</div></div>))}
           </div>
           {f.type === "home" && <><label htmlFor="a">العنوان {store.require_address ? "" : "(اختياري)"}</label><input id="a" required={store.require_address} autoComplete="street-address" value={f.address} onChange={e => set("address", e.target.value)} /></>}

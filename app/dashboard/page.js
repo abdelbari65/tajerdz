@@ -22,15 +22,15 @@ export default function Home() {
   const steps = [["أضف منتجك الأول", "/dashboard/products", counts.p > 0], ["حدد أسعار التوصيل", "/dashboard/delivery", counts.f > 0],
     ["زيد اللوغو واللون", "/dashboard/settings", !!store.logo_url], ["اربط بيكسل فيسبوك", "/dashboard/marketing", !!store.fb_pixel]];
   const doneSteps = steps.filter(s => s[2]).length;
-  const KPI = [["طلبيات اليوم", today, "orders", "#0b6e4f"], ["في الانتظار", by("pending").length, "refresh", "#b45309"], ["تم التسليم", by("delivered").length, "check", "#047857"], ["المبيعات", dzd(revenue), "chart", "#1d4ed8"]];
+  const KPI = [["طلبيات اليوم", today, "orders", "var(--g)"], ["في الانتظار", by("pending").length, "refresh", "#b45309"], ["تم التسليم", by("delivered").length, "check", "#047857"], ["المبيعات", dzd(revenue), "chart", "#1d4ed8"]];
   return (
     <>
-      <PageHead title={`مرحبا 👋`} sub={store.name} />
-      <div className="card" style={{ background: "linear-gradient(135deg,#0b6e4f,#064433)", color: "#fff", border: 0 }}>
+      <PageHead title="مرحبا بك" sub={store.name} />
+      <div className="card" style={{ background: "linear-gradient(135deg,var(--g),var(--g2))", color: "#fff", border: 0 }}>
         <div className="small" style={{ opacity: .8 }}>رابط متجرك، شاركه في فيسبوك وإنستغرام وتيك توك</div>
         <div className="row" style={{ marginTop: 8 }}>
           <a href={url} target="_blank" rel="noopener" dir="ltr" style={{ color: "#fff", fontWeight: 600, wordBreak: "break-all", flex: 1 }}>{url}</a>
-          <button className="btn sm" style={{ background: "#fff", color: "#0b6e4f" }} onClick={copy}><Icon name={copied ? "check" : "copy"} size={16} />{copied ? "تم النسخ" : "نسخ"}</button>
+          <button className="btn sm" style={{ background: "#fff", color: "var(--g)" }} onClick={copy}><Icon name={copied ? "check" : "copy"} size={16} />{copied ? "تم النسخ" : "نسخ"}</button>
         </div>
       </div>
       <div className="grid" style={{ marginTop: 16 }}>

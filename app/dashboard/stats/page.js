@@ -35,7 +35,7 @@ export default function Stats() {
       </PageHead>
       {o.length === 0 ? <div className="card"><Empty icon="chart" title="ما كاين حتى طلبية فهاد الفترة" /></div> : <>
         <div className="grid">
-          {[["الطلبيات", o.length, "#0b6e4f"], ["المبيعات (مسلّمة)", dzd(revenue), "#047857"], ["نسبة التأكيد", pct(conf.length, o.length) + "%", "#0369a1"],
+          {[["الطلبيات", o.length, "var(--g)"], ["المبيعات (مسلّمة)", dzd(revenue), "#047857"], ["نسبة التأكيد", pct(conf.length, o.length) + "%", "#0369a1"],
             ["نسبة التسليم", pct(done.length, conf.length) + "%", "#6d28d9"], ["نسبة المرتجع", pct(by("returned").length, conf.length) + "%", "#d21034"]].map(([t, v, c]) => (
             <div className="card" key={t} style={{ borderTop: `3px solid ${c}` }}><div className="mute small">{t}</div><div className="stat">{v}</div></div>))}
         </div>

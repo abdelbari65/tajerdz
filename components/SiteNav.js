@@ -22,7 +22,7 @@ export function SiteFooter() {
         <div><b style={{ color: "#fff" }}>قانوني</b><div style={{ display: "grid", gap: 6, marginTop: 10 }}>
           <Link href="/terms" style={{ color: "inherit" }}>شروط الاستخدام</Link><Link href="/privacy" style={{ color: "inherit" }}>سياسة الخصوصية</Link></div></div>
       </div>
-      <div className="wrap small" style={{ borderTop: "1px solid #24332c", paddingBlock: 16 }}>© {new Date().getFullYear()} TajerDZ — صنع في الجزائر 🇩🇿</div>
+      <div className="wrap small" style={{ borderTop: "1px solid #24332c", paddingBlock: 16 }}>© {new Date().getFullYear()} TajerDZ — صنع في الجزائر</div>
     </footer>
   );
 }

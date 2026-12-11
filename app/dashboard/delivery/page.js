@@ -27,14 +27,14 @@ export default function Delivery() {
     let { error } = rows.length ? await supabase.from("delivery_fees").upsert(rows) : { error: null };
     if (!error && empty.length) ({ error } = await supabase.from("delivery_fees").delete().eq("store_id", store.id).in("wilaya", empty));
     setBusy(false);
-    if (error) setFeeErr(errMsg(error)); else { setFeeMsg("تم حفظ الأسعار ✓"); setTimeout(() => setFeeMsg(""), 2500); }
+    if (error) setFeeErr(errMsg(error)); else { setFeeMsg("تم حفظ الأسعار"); setTimeout(() => setFeeMsg(""), 2500); }
   }
   async function saveKey(e) {
     e.preventDefault(); setKeyMsg(""); setKeyErr("");
     const row = { store_id: store.id, yalidine_id: key.id.trim() || null, updated_at: new Date().toISOString() };
     if (key.token.trim()) row.yalidine_token = key.token.trim();
     const { error } = await supabase.from("store_secrets").upsert(row);
-    if (error) setKeyErr(errMsg(error)); else { setHasKey(!!row.yalidine_id); setKey(k => ({ ...k, token: "" })); setKeyMsg("تم حفظ المفاتيح ✓"); }
+    if (error) setKeyErr(errMsg(error)); else { setHasKey(!!row.yalidine_id); setKey(k => ({ ...k, token: "" })); setKeyMsg("تم حفظ المفاتيح"); }
   }
   const setFee = (i, k, val) => setFees(x => x.map((r, j) => j === i ? { ...r, [k]: val } : r));
   return (
@@ -73,7 +73,7 @@ export default function Delivery() {
           <div className="f"><label htmlFor="yt">API TOKEN</label><input id="yt" dir="ltr" type="password" placeholder={hasKey ? "•••••••• (محفوظ، اكتب جديد للتغيير)" : ""} value={key.token} onChange={e => setKey({ ...key, token: e.target.value })} /></div>
         </div>
         <div style={{ marginTop: 16 }}><button className="btn">حفظ المفاتيح</button>
-          {hasKey && <span className="badge" style={{ background: "#047857", marginInlineStart: 10 }}>✓ مربوط</span>}
+          {hasKey && <span className="badge" style={{ background: "#047857", marginInlineStart: 10 }}>مربوط</span>}
           {keyMsg && <span className="ok" style={{ display: "inline-block", marginInlineStart: 10 }}>{keyMsg}</span>}{keyErr && <div className="err">{keyErr}</div>}</div>
         <p className="hint" style={{ marginTop: 12 }}>ملاحظة: التوصيل للمكتب (Stop desk) يحتاج اختيار المكتب في Yalidine؛ الطلبيات ديال المكتب سجلها يدويا إذا رفضتها Yalidine.</p>
       </form>

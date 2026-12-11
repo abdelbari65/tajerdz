@@ -3,6 +3,7 @@ import { useStore } from "../StoreContext";
 import { useSaveStore } from "../useSaveStore";
 import PageHead, { CardHead, SaveBar } from "@/components/PageHead";
 import Blacklist from "./Blacklist";
+import Icon from "@/components/Icon";
 
 export default function Protection() {
   const { store } = useStore();
@@ -18,7 +19,7 @@ export default function Protection() {
       </form>
       <div className="card">
         <CardHead icon="eye" title="تاريخ الزبون" desc="في صفحة الطلبيات تبان علامات على كل طلب:" />
-        <div className="row"><span className="badge" style={{ background: "#d21034" }}>⚠️ مرتجع من قبل</span><span className="badge" style={{ background: "#6d28d9" }}>🔁 طلبيات متكررة</span><span className="badge" style={{ background: "#047857" }}>✓ زبون موثوق</span><span className="badge" style={{ background: "#111" }}>🚫 محظور</span></div>
+        <div className="row"><span className="badge" style={{ background: "var(--r)" }}><Icon name="alert" size={13} />مرتجع من قبل</span><span className="badge" style={{ background: "#7c3aed" }}><Icon name="repeat" size={13} />طلبيات متكررة</span><span className="badge" style={{ background: "var(--a)" }}><Icon name="check" size={13} />زبون موثوق</span><span className="badge" style={{ background: "#111" }}><Icon name="ban" size={13} />محظور</span></div>
       </div>
       <Blacklist store={store} />
     </>

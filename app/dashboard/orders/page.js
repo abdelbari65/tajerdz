@@ -6,6 +6,7 @@ import { useStore } from "../StoreContext";
 import PageHead, { Empty } from "@/components/PageHead";
 import Icon from "@/components/Icon";
 
+const CARRIERS = ["Yalidine", "ZR Express", "Ecotrack", "Maystro Delivery", "Noest Express", "Procolis", "Guepex", "DHD", "World Express", "Anderson", "E-com Delivery", "Speedmail", "أخرى"];
 const TABS = ["all", "pending", "confirmed", "shipped", "delivered", "returned", "cancelled"];
 
 export default function Orders() {
@@ -27,6 +28,12 @@ export default function Orders() {
       setBlocked(new Set((b || []).map(r => r.phone)));
     }
   }
+  async function manualShip(o) {
+    const carrier = prompt("شركة التوصيل؟\n" + CARRIERS.join(" · "), "ZR Express"); if (!carrier) return;
+    const tracking = prompt("رقم التتبع (Tracking):"); if (!tracking) return;
+    const { error } = await supabase.from("orders").update({ carrier: carrier.trim(), tracking: tracking.trim(), status: "shipped" }).eq("id", o.id);
+    if (error) alert(error.message); else load();
+  }
   useEffect(() => { load(); const t = setInterval(load, 30000); return () => clearInterval(t); }, []);
   async function setStatus(o, status) {
     setList(l => l.map(x => x.id === o.id ? { ...x, status } : x));
@@ -45,7 +52,7 @@ export default function Orders() {
     const body = await res.json().catch(() => ({}));
     if (!res.ok) { setShip(""); setShipErr(body.error || "خطأ"); return; }
     const ok = body.results.filter(r => r.ok).length, bad = body.results.filter(r => !r.ok);
-    setShip(`تم إرسال ${ok} طرد ✓`);
+    setShip(`تم إرسال ${ok} طرد`);
     if (bad.length) setShipErr(bad.map(b => b.message).join(" — "));
     setSel(new Set()); load();
   }
@@ -100,24 +107,25 @@ export default function Orders() {
                 </div>
                 <div className="small mute">{new Date(o.created_at).toLocaleString("ar-DZ")}</div>
                 <div className="row" style={{ gap: 4, marginTop: 6 }}>
-                  {blocked.has(o.phone) && <span className="badge" style={{ background: "#111" }}>🚫 محظور</span>}
-                  {h?.returned > 0 && <span className="badge" style={{ background: "#d21034" }}>⚠️ {h.returned} مرتجع/ملغى من قبل</span>}
-                  {h?.total > 1 && <span className="badge" style={{ background: "#6d28d9" }}>🔁 {h.total} طلبيات بهذا الرقم</span>}
-                  {h?.delivered > 0 && <span className="badge" style={{ background: "#047857" }}>✓ زبون موثوق ({h.delivered})</span>}
+                  {blocked.has(o.phone) && <span className="badge" style={{ background: "#111" }}><Icon name="ban" size={13} />محظور</span>}
+                  {h?.returned > 0 && <span className="badge" style={{ background: "var(--r)" }}><Icon name="alert" size={13} />{h.returned} مرتجع/ملغى من قبل</span>}
+                  {h?.total > 1 && <span className="badge" style={{ background: "#7c3aed" }}><Icon name="repeat" size={13} />{h.total} طلبيات بهذا الرقم</span>}
+                  {h?.delivered > 0 && <span className="badge" style={{ background: "var(--a)" }}><Icon name="check" size={13} stroke={2.6} />زبون موثوق ({h.delivered})</span>}
                 </div>
                 <div style={{ marginTop: 10, display: "grid", gap: 3 }}>
                   <div><Icon name="box" size={16} style={{ verticalAlign: -3, color: "var(--mute)" }} /> {o.product_name}{o.variant && <b> — {o.variant}</b>} × {o.qty}
                     {o.offer_label && <span className="badge" style={{ background: "#ea580c", marginInlineStart: 6 }}>{o.offer_label}</span>}</div>
                   <div><Icon name="map" size={16} style={{ verticalAlign: -3, color: "var(--mute)" }} /> {wName(o.wilaya)} — {o.commune}{o.address ? "، " + o.address : ""}
                     <span className="mute small"> ({o.delivery_type === "home" ? "للمنزل" : "للمكتب"})</span></div>
-                  {o.note && <div className="small mute">📝 {o.note}</div>}
-                  {o.tracking && <div className="small"><Icon name="truck" size={16} style={{ verticalAlign: -3 }} /> {o.carrier === "yalidine" ? "Yalidine" : "التتبع"}: <b dir="ltr">{o.tracking}</b></div>}
+                  {o.note && <div className="small mute"><Icon name="note" size={16} style={{ verticalAlign: -3 }} /> {o.note}</div>}
+                  {o.tracking && <div className="small"><Icon name="truck" size={16} style={{ verticalAlign: -3 }} /> {o.carrier === "yalidine" ? "Yalidine" : (o.carrier || "التتبع")}: <b dir="ltr">{o.tracking}</b></div>}
                   <div className="price" style={{ fontSize: 17 }}>{dzd(o.total)} <span className="mute small" style={{ fontWeight: 400 }}>(منها توصيل {dzd(o.delivery_fee)})</span></div>
                 </div>
                 <div className="row" style={{ marginTop: 12 }}>
                   {o.status === "pending" && <>
                     <button className="btn sm" onClick={() => setStatus(o, "confirmed")}><Icon name="check" size={16} />تأكيد</button>
                     <button className="btn light sm" onClick={() => setStatus(o, "cancelled")}>إلغاء</button></>}
+                  {o.status === "confirmed" && !o.tracking && <button className="btn soft sm" onClick={() => manualShip(o)}><Icon name="truck" size={16} />شحن مع شركة توصيل</button>}
                   <a className="btn light sm" href={"tel:" + o.phone} dir="ltr"><Icon name="phone" size={16} />{o.phone}</a>
                   <a className="btn light sm" href={wa(o.phone)} target="_blank" rel="noopener">واتساب</a>
                   <select style={{ width: "auto", minHeight: 36, padding: "4px 10px", fontSize: 14 }} value={o.status} onChange={e => setStatus(o, e.target.value)} aria-label="تغيير الحالة">

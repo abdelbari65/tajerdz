@@ -5,11 +5,11 @@ import { useStore } from "../StoreContext";
 import { useSaveStore } from "../useSaveStore";
 import PageHead, { CardHead, SaveBar } from "@/components/PageHead";
 
-const COLORS = ["#0b6e4f", "#111827", "#1d4ed8", "#7c3aed", "#be185d", "#d21034", "#ea580c", "#0f766e"];
+const COLORS = ["var(--g)", "#111827", "#1d4ed8", "#7c3aed", "#be185d", "#d21034", "#ea580c", "#0f766e"];
 
 export default function Settings() {
   const { store, user } = useStore();
-  const f = useSaveStore([["name", ""], ["phone", ""], ["description", ""], ["color", "#0b6e4f"], ["logo_url", ""], ["banner_url", ""],
+  const f = useSaveStore([["name", ""], ["phone", ""], ["description", ""], ["color", "var(--g)"], ["logo_url", ""], ["banner_url", ""],
     ["whatsapp", ""], ["button_text", ""], ["require_address", false], ["show_note", true]]);
   const { v, set } = f;
   const [up, setUp] = useState("");
@@ -69,7 +69,7 @@ export default function Settings() {
       <div className="card">
         <CardHead icon="orders" title="فورم الطلب" desc="كيفاش يبان فورم الطلب للزبون." />
         <div className="row">
-          <div className="f"><label htmlFor="bt">نص زر الطلب</label><input id="bt" placeholder="تأكيد الطلب" maxLength={40} value={v.button_text || ""} onChange={e => set("button_text", e.target.value)} /><div className="hint">مثال: اطلب الآن 🔥 — الدفع عند الاستلام</div></div>
+          <div className="f"><label htmlFor="bt">نص زر الطلب</label><input id="bt" placeholder="تأكيد الطلب" maxLength={40} value={v.button_text || ""} onChange={e => set("button_text", e.target.value)} /><div className="hint">مثال: اطلب الآن — الدفع عند الاستلام</div></div>
           <div className="f"><label htmlFor="wa">رقم واتساب</label><input id="wa" dir="ltr" placeholder="0555123456" value={v.whatsapp || ""} onChange={e => set("whatsapp", e.target.value)} /><div className="hint">يبان زر واتساب أخضر في المتجر.</div></div>
         </div>
         <label className="check"><input type="checkbox" checked={!!v.require_address} onChange={e => set("require_address", e.target.checked)} />العنوان إجباري (للتوصيل للمنزل)</label>

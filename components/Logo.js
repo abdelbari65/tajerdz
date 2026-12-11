@@ -2,11 +2,12 @@ import Link from "next/link";
 export function LogoMark({ size = 34 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true" style={{ flex: "none" }}>
-      <rect width="40" height="40" rx="11" fill="#0b6e4f" />
-      <path d="M11 15h18l-1.6 15.2a2 2 0 0 1-2 1.8H14.6a2 2 0 0 1-2-1.8z" fill="#fff" />
-      <path d="M15 15v-2.5a5 5 0 0 1 10 0V15" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-      <path d="M15.5 21h9M20 21v7" stroke="#0b6e4f" strokeWidth="2.6" strokeLinecap="round" />
-      <circle cx="31" cy="9" r="4" fill="#d21034" stroke="#0b6e4f" strokeWidth="1.5" />
+      <defs><linearGradient id="tjg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#5b3df5" /><stop offset=".6" stopColor="#8b5cf6" /><stop offset="1" stopColor="#c084fc" /></linearGradient></defs>
+      <rect width="40" height="40" rx="12" fill="url(#tjg)" />
+      <path d="M11.5 15.5h17l-1.5 14a2.2 2.2 0 0 1-2.2 2H15.2a2.2 2.2 0 0 1-2.2-2z" fill="#fff" />
+      <path d="M15.5 15.5V13a4.5 4.5 0 0 1 9 0v2.5" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+      <path d="M16 21h8M20 21v6.5" stroke="#5b3df5" strokeWidth="2.6" strokeLinecap="round" />
+      <circle cx="31" cy="9.5" r="3.6" fill="#14c38e" stroke="#fff" strokeWidth="1.6" />
     </svg>
   );
 }

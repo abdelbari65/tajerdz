@@ -67,10 +67,10 @@ export default function Products() {
         <div className="row" style={{ marginTop: 8 }}>
           {[form.image_url, ...(form.images || [])].filter(Boolean).map((u, i) => (
             <div key={u} style={{ position: "relative" }}>
-              <img src={u} alt="" style={{ width: 84, height: 84, objectFit: "cover", borderRadius: 10, border: i === 0 ? "3px solid #0b6e4f" : "1px solid #ddd" }} />
+              <img src={u} alt="" style={{ width: 84, height: 84, objectFit: "cover", borderRadius: 10, border: i === 0 ? "3px solid var(--g)" : "1px solid #ddd" }} />
               <div className="row" style={{ gap: 2, justifyContent: "center" }}>
                 {i > 0 && <button type="button" className="btn light sm" style={{ minHeight: 26, padding: "0 6px", fontSize: 11 }} onClick={() => makeMain(u)}>رئيسية</button>}
-                <button type="button" className="btn light sm" style={{ minHeight: 26, padding: "0 6px", fontSize: 11, color: "#d21034" }} onClick={() => removeImg(u)}>✕</button>
+                <button type="button" className="btn light sm" style={{ minHeight: 26, padding: "0 6px", fontSize: 11, color: "#d21034" }} onClick={() => removeImg(u)} aria-label="حذف"><Icon name="x" size={13} /></button>
               </div>
             </div>))}
         </div>
@@ -80,7 +80,7 @@ export default function Products() {
             <div className="row" key={i} style={{ marginBottom: 8 }}>
               <input type="number" min="1" placeholder="الكمية" style={{ flex: "0 0 90px" }} value={o.qty} onChange={e => setOffer(i, "qty", e.target.value)} aria-label="الكمية" />
               <input type="number" min="0" placeholder="الثمن الإجمالي" style={{ flex: "0 0 140px" }} value={o.price} onChange={e => setOffer(i, "price", e.target.value)} aria-label="الثمن" />
-              <input className="f" placeholder="العنوان (اختياري): الأكثر طلبا 🔥" value={o.label || ""} onChange={e => setOffer(i, "label", e.target.value)} aria-label="العنوان" />
+              <input className="f" placeholder="العنوان (اختياري): الأكثر طلبا" value={o.label || ""} onChange={e => setOffer(i, "label", e.target.value)} aria-label="العنوان" />
               <button type="button" className="btn light sm" onClick={() => setForm(f => ({ ...f, offers: f.offers.filter((_, j) => j !== i) }))} aria-label="حذف"><Icon name="trash" size={16} /></button>
             </div>))}
           <button type="button" className="btn soft sm" onClick={() => setForm(f => ({ ...f, offers: [...(f.offers || []), { qty: 2, price: "", label: "" }] }))}><Icon name="plus" size={16} />إضافة عرض</button>

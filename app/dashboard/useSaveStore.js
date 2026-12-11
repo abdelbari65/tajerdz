@@ -12,7 +12,7 @@ export function useSaveStore(fields) {
     setBusy(true); setMsg(""); setErr("");
     const { error } = await supabase.from("stores").update(row || v).eq("id", store.id);
     setBusy(false);
-    if (error) setErr(errMsg(error)); else { setMsg("تم الحفظ ✓"); reload(); setTimeout(() => setMsg(""), 2500); }
+    if (error) setErr(errMsg(error)); else { setMsg("تم الحفظ"); reload(); setTimeout(() => setMsg(""), 2500); }
   }
   return { v, set, save, busy, msg, err, setErr };
 }
