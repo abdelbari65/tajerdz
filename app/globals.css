@@ -1515,3 +1515,12 @@ body.shop>div:has(>.s-foot)>.s-trust,body.shop>div:has(>.s-foot)>section,body.sh
 @media(max-width:600px){.oe fieldset{grid-template-columns:1fr}.oe{width:100vw}}
 .o-row.ex .o-more{flex:1 1 40%;display:flex;align-items:center;justify-content:center;gap:6px}
 .oe label{margin:0!important}.oe label>input,.oe label>select,.oe label>textarea{margin:0!important}.oe fieldset{row-gap:12px}
+.fin-day,.fin-day+.card{margin:14px 0}
+.fin-bars{display:flex;align-items:flex-end;gap:3px;height:120px;margin:6px 0 8px}
+.fin-bars>div{flex:1;height:100%;display:flex;align-items:flex-end}
+.fin-bars i{display:block;width:100%;border-radius:4px 4px 0 0;background:#10b981;min-height:2px}.fin-bars i.neg{background:#f43f5e}
+.fin-t{display:flex;flex-direction:column}
+.fin-tr{display:grid;grid-template-columns:2fr .7fr 1fr 1.2fr 1.2fr;gap:10px;padding:10px 4px;border-bottom:1px solid #f1eff7;align-items:center;font-size:14px}
+.fin-tr.hd{font-size:12px;color:#8b90a5;font-weight:600}.fin-tr b:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:600px){.fin-tr{grid-template-columns:1.6fr .6fr .8fr 1fr;font-size:13px}.fin-tr>:nth-child(4){display:none}}
+.s-eta{display:flex;align-items:center;gap:8px;margin:10px 0 4px;padding:10px 12px;border-radius:12px;background:#f0fdf4;color:#166534;font-size:14px}.s-eta svg{flex:none}

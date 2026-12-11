@@ -1,5 +1,5 @@
 "use client";
-import { t as tr, tv } from "@/lib/i18n";
+import { t as tr, tv, getLang } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase, dzd } from "@/lib/supabase";
@@ -88,6 +88,7 @@ export default function Product() {
       <Stars list={p.reviews} size={16} />
       <div className="s-price"><b style={{ color }}>{dzd(p.price)}</b>{p.compare_price > p.price && <><s>{dzd(p.compare_price)}</s><span className="s-save">{tr("وفّر")} {dzd(p.compare_price - p.price)}</span></>}</div>
       {p.stock != null && p.stock > 0 && p.stock < 10 && <div className="s-low"><span className="live" />{tr("لم يبقَ إلا")} {p.stock} {tr("قطع في المخزون")}</div>}
+      <div className="s-eta"><Icon name="truck" size={18} /><span>{tr("التوصيل المتوقع")}: <b>{(() => { const f = d => new Date(Date.now() + d * 864e5).toLocaleDateString(getLang() === "ar" ? "ar-DZ" : getLang() === "fr" ? "fr-FR" : "en-GB", { day: "numeric", month: "long" }); return f(1) + " – " + f(3); })()}</b></span></div>
       <div className="s-mini">{[["truck", tr("توصيل 58 ولاية")], ["cash", tr("الدفع عند الاستلام")], ["shield", tr("جودة مضمونة")]].map(([ic, t]) => <span key={t}><Icon name={ic} size={18} style={{ color }} />{t}</span>)}</div>
       {p.description && <div className="s-desc">{p.description}</div>}
       {p.features?.length > 0 && <ul className="feat">{p.features.map((x, i) => <li key={i}><span style={{ background: color }}><Icon name="check" size={13} stroke={3} /></span>{x.t}</li>)}</ul>}

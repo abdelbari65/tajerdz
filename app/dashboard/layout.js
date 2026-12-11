@@ -48,11 +48,21 @@ export default function DashLayout({ children }) {
     setStore(st || null); setAdmin(!!a);
     if (st) { const s = st; const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", s.id).eq("status", "pending"); setPending(count || 0); }
   }
+  // Auto-sync parcel statuses with the delivery companies (at most every 2 hours)
+  useEffect(() => {
+    if (!store?.id) return; const k = "tj-sync-" + store.id;
+    if (Date.now() - Number(localStorage.getItem(k) || 0) < 2 * 3600e3) return;
+    localStorage.setItem(k, Date.now());
+    (async () => { const { data: { session } } = await supabase.auth.getSession(); if (!session) return;
+      const r = await fetch("/api/ship/sync", { method: "POST", headers: { Authorization: "Bearer " + session.access_token } }).then(x => x.json()).catch(() => ({}));
+      if (r.changed > 0) setSynced(r.changed); })();
+  }, [store?.id]);
   // Mobile: tap a .fold card to show/hide its secondary details (.fx)
   useEffect(() => {
     const h = e => { if (innerWidth > 900) return; const f = e.target.closest(".fold"); if (!f || e.target.closest("a,button,input,select,textarea,label,img,.pimg")) return; f.classList.toggle("ex"); };
     document.addEventListener("click", h); return () => document.removeEventListener("click", h);
   }, []);
+  const [synced, setSynced] = useState(0);
   useEffect(() => { load(); if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
   useEffect(() => {
     if (!store) return; let last = null;
@@ -112,7 +122,7 @@ export default function DashLayout({ children }) {
               {!store.suspended && <Link href="/dashboard/billing">جدّد الآن</Link>}
             </div>
           )}
-          <div className="wrap dwrap">{children}</div>
+          <div className="wrap dwrap">{synced > 0 && <div className="o-moved" style={{ marginBottom: 14 }}><Icon name="truck" size={18} /><span>تحدّثت حالة {synced} {synced === 1 ? "طرد" : "طرود"} من شركة التوصيل تلقائيًا.</span><a href="/dashboard/orders" style={{ fontWeight: 700, color: "#065f46" }}>عرض الطلبات</a><button className="x" onClick={() => setSynced(0)} aria-label="إغلاق"><Icon name="x" size={16} /></button></div>}{children}</div>
         </div>
       </div>
       <Assistant />
