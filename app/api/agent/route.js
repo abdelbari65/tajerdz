@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@supabase/supabase-js";
 import { WILAYAS } from "@/lib/wilayas";
+import { gemini, geminiOn, textOf } from "@/lib/gemini";
 
 export const maxDuration = 60;
 const MODEL = "claude-opus-5-5";
@@ -125,7 +126,7 @@ async function run(sb, store, name, a) {
 }
 
 export async function POST(req) {
-  if (!process.env.ANTHROPIC_API_KEY) return Response.json({ error: "المساعد غير مفعّل بعد: يجب على صاحب المنصة إضافة مفتاح ANTHROPIC_API_KEY في Vercel." }, { status: 503 });
+  if (!process.env.ANTHROPIC_API_KEY && !process.env.GEMINI_API_KEY) return Response.json({ error: "المساعد غير مفعّل بعد: يجب على صاحب المنصة إضافة مفتاح GEMINI_API_KEY (مجاني) في Vercel." }, { status: 503 });
   const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
   if (!token) return Response.json({ error: "غير مسجل" }, { status: 401 });
   const { messages } = await req.json().catch(() => ({}));
@@ -143,8 +144,26 @@ export async function POST(req) {
     .map(m => ({ role: m.role, content: m.content.slice(0, 4000) }));
   if (convo[0]?.role !== "user") return Response.json({ error: "طلب غير صحيح" }, { status: 400 });
 
-  const client = new Anthropic();
   const actions = [];
+  if (geminiOn()) {
+    const contents = convo.map(m => ({ role: m.role === "assistant" ? "model" : "user", parts: [{ text: m.content }] }));
+    try {
+      for (let i = 0; i < 10; i++) {
+        const c = await gemini({ system: SYSTEM, contents, tools: TOOLS });
+        contents.push({ role: "model", parts: c.parts || [] });
+        const calls = (c.parts || []).filter(p => p.functionCall);
+        if (!calls.length) return Response.json({ reply: textOf(c) || "تم.", actions });
+        const parts = await Promise.all(calls.map(async ({ functionCall: f }) => {
+          try { const out = await run(sb, store, f.name, f.args || {}); if (!/^(list_|get_|store_overview|sales_report)/.test(f.name)) actions.push(f.name);
+            return { functionResponse: { name: f.name, response: { result: (j => j.length > 30000 ? j.slice(0, 30000) : out ?? null)(JSON.stringify(out ?? null)) } } }; }
+          catch (e) { return { functionResponse: { name: f.name, response: { error: e?.message || String(e) } } }; }
+        }));
+        contents.push({ role: "user", parts });
+      }
+      return Response.json({ reply: "نفّذتُ خطوات كثيرة، أخبرني بما أكمل.", actions });
+    } catch (e) { return Response.json({ error: e.busy ? "تجاوزت الحد المجاني المؤقت، أعد المحاولة بعد دقيقة." : "حدثت مشكلة، أعد المحاولة." }, { status: e.busy ? 429 : 500 }); }
+  }
+  const client = new Anthropic();
   try {
     for (let i = 0; i < 10; i++) {
       const res = await client.beta.messages.create({
