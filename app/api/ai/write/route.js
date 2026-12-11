@@ -1,0 +1,38 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { createClient } from "@supabase/supabase-js";
+
+const MODEL = "claude-opus-5-5";
+export const maxDuration = 60;
+const SYSTEM = `أنت كاتب إعلانات محترف للتجارة الإلكترونية في الجزائر (الدفع عند الاستلام).
+اكتب بالدارجة الجزائرية المفهومة بحروف عربية، جمل قصيرة، بلا مبالغة كاذبة وبلا وعود صحية أو طبية.
+رجّع JSON برك بهذا الشكل بلا أي نص آخر:
+{"description":"وصف المنتج 3-5 أسطر","features":["ميزة قصيرة",...5 ميزات],"faq":[{"q":"سؤال","a":"جواب"},...3],"ad":"نص إعلان فيسبوك/تيك توك قصير مع إيموجي ودعوة للطلب","headline":"عنوان قصير جذاب"}`;
+
+export async function POST(req) {
+  if (!process.env.ANTHROPIC_API_KEY) return Response.json({ error: "الكتابة بالذكاء غير مفعّلة: صاحب المنصة لازم يضيف ANTHROPIC_API_KEY في Vercel." }, { status: 503 });
+  const token = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+  const sb = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { global: { headers: { Authorization: `Bearer ${token}` } }, auth: { persistSession: false } });
+  const { data: { user } } = token ? await sb.auth.getUser(token) : { data: {} };
+  if (!user) return Response.json({ error: "غير مسجل" }, { status: 401 });
+  const { name, price, notes, image } = await req.json().catch(() => ({}));
+  if (!name || String(name).length > 200) return Response.json({ error: "اكتب اسم المنتج قبل" }, { status: 400 });
+  const content = [];
+  if (typeof image === "string" && /^https:\/\//.test(image)) content.push({ type: "image", source: { type: "url", url: image } });
+  content.push({ type: "text", text: `المنتج: ${name}\nالسعر: ${price || "؟"} دج\nملاحظات التاجر: ${String(notes || "").slice(0, 1500)}` });
+  try {
+    const client = new Anthropic();
+    const res = await client.beta.messages.create({
+      model: MODEL, max_tokens: 3000, betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+      output_config: { effort: "low" }, system: SYSTEM, messages: [{ role: "user", content }],
+    });
+    if (res.stop_reason === "refusal") return Response.json({ error: "ما قدرتش نكتب على هذا المنتج." }, { status: 400 });
+    const txt = res.content.filter(b => b.type === "text").map(b => b.text).join("");
+    const m = txt.match(/\{[\s\S]*\}/);
+    const out = m ? JSON.parse(m[0]) : null;
+    if (!out?.description) return Response.json({ error: "عاود جرب" }, { status: 502 });
+    return Response.json(out);
+  } catch (e) {
+    if (e instanceof Anthropic.RateLimitError) return Response.json({ error: "مشغول، عاود بعد دقيقة." }, { status: 429 });
+    return Response.json({ error: "صرا مشكل، عاود جرب." }, { status: 500 });
+  }
+}

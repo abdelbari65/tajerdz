@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
-import { THEME_DEFAULT, PRESETS, FONTS, themeOf } from "@/lib/theme";
+import { THEME_DEFAULT, PRESETS, NICHES, FONTS, themeOf } from "@/lib/theme";
 import Icon from "@/components/Icon";
 
 const TABS = [
@@ -59,6 +59,9 @@ export default function Designer() {
   const panels = {
     presets: <>
       <p className="dz-intro">اختار قالب بضغطة وحدة، ومن بعد عدّل كل تفصيلة كيما تحب.</p>
+      <h4 className="dz-sub">قوالب حسب نشاطك (ألوان + نصوص)</h4>
+      <div className="dz-niche">{NICHES.map(([name, , o]) => <button type="button" key={name} onClick={() => confirm("نطبّق قالب " + name + "؟ النصوص والألوان يتبدلو.") && merge({ muted: THEME_DEFAULT.muted, footer_text: THEME_DEFAULT.footer_text, ...o })} style={{ "--p": o.primary, "--b": o.bg, color: o.text }}><i /><span>{name}</span></button>)}</div>
+      <h4 className="dz-sub">ألوان برك</h4>
       <div className="dz-presets">{PRESETS.map(([name, o]) => {
         const on = o.primary === t.primary && o.bg === t.bg;
         return <button type="button" key={name} className={"dz-pre" + (on ? " on" : "")} onClick={() => merge({ muted: THEME_DEFAULT.muted, footer_text: THEME_DEFAULT.footer_text, ...o })}>

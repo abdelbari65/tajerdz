@@ -29,6 +29,16 @@ export default function Customers() {
   const tabs = { all: () => true, vip: c => risk(c) === "vip", risk: c => ["high", "mid"].includes(risk(c)), new: c => c.orders.length === 1, blocked: c => blk.has(norm(c.phone)) };
   const shown = list.filter(tabs[tab]).filter(c => !s || (c.name + c.phone).toLowerCase().includes(s))
     .sort((a, b) => sort === "spent" ? b.spent - a.spent : sort === "orders" ? b.orders.length - a.orders.length : new Date(b.last) - new Date(a.last));
+  const T = store.theme || {}, pts = c => T.points_on ? Math.floor(c.spent / (T.points_per || 100)) : 0;
+  async function redeem(c) {
+    const p = pts(c), val = Math.floor(p / 100 * (T.points_value || 500));
+    if (p < 100) return alert("لازم 100 نقطة على الأقل");
+    if (!confirm(`نبدّل ${p} نقطة بكوبون ${val} دج؟`)) return;
+    const code = "PTS" + Math.random().toString(36).slice(2, 7).toUpperCase();
+    const { error } = await supabase.from("coupons").insert({ store_id: store.id, code, kind: "fixed", value: val, max_uses: 1 });
+    if (error) return alert(error.message);
+    navigator.clipboard?.writeText(code); alert("الكوبون: " + code + " (تنسخ). ابعثو للزبون.");
+  }
   async function toggleBlock(c) {
     const k = norm(c.phone);
     if (blk.has(k)) { await supabase.from("blacklist").delete().eq("store_id", store.id).eq("phone", c.phone); setBlk(x => { const n = new Set(x); n.delete(k); return n; }); }
@@ -68,6 +78,7 @@ export default function Customers() {
             <div className="row" style={{ marginBottom: 10 }}>
               <a className="btn sm light" href={"tel:" + c.phone}><Icon name="phone" size={15} />اتصل</a>
               <a className="btn sm light" target="_blank" rel="noopener" href={"https://wa.me/" + norm(c.phone).replace(/^0/, "213")}><Icon name="whatsapp" size={15} />واتساب</a>
+              {T.points_on && <button className="btn sm light" onClick={() => redeem(c)}><Icon name="star" size={15} />{pts(c)} نقطة — بدّل بكوبون</button>}
               <button className="btn sm light" onClick={() => toggleBlock(c)} style={{ color: blk.has(k) ? undefined : "#e11d48" }}><Icon name="ban" size={15} />{blk.has(k) ? "نحي الحظر" : "احظر هذا الرقم"}</button>
             </div>
             {c.orders.map(o => <div key={o.id} className="cu-o"><span dir="ltr" className="mute small">#{o.id.slice(0, 8).toUpperCase()}</span><span>{o.product_name} ×{o.qty}</span><span className="mute small">{new Date(o.created_at).toLocaleDateString("fr-DZ")}</span><b>{dzd(o.total)}</b><span className={"st st-" + o.status}>{STATUS[o.status][0]}</span></div>)}

@@ -87,7 +87,8 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F0, pre
     if (addrReq && f.address.trim().length < 3) { setErr(tr("العنوان مطلوب")); return; }
     if ((f.type === "home" && !homeOk) || (f.type === "desk" && !deskOk)) { setErr(tr("هذا النوع من التوصيل غير متوفر لهذه الولاية")); return; }
     setBusy(true);
-    const src = new URLSearchParams(location.search).get("utm_source") || (document.referrer.includes("facebook") ? "facebook" : document.referrer.includes("tiktok") ? "tiktok" : document.referrer.includes("instagram") ? "instagram" : "");
+    const _u = new URLSearchParams(location.search), camp = _u.get("utm_campaign"), ref = document.referrer;
+    const src = [_u.get("utm_source") || (ref.includes("facebook") ? "facebook" : ref.includes("tiktok") ? "tiktok" : ref.includes("instagram") ? "instagram" : ""), camp].filter(Boolean).join(" · ").slice(0, 80);
     const args = { p_product: p.id, p_qty: qty, p_name: f.name, p_phone: f.phone, p_wilaya: Number(f.wilaya),
       p_commune: f.commune, p_address: f.address, p_delivery_type: f.type, p_note: [f.note, ...custom.filter(c => f.cx[c.id]).map(c => c.label + ": " + f.cx[c.id])].filter(Boolean).join("\n") || null, p_variant: variantText || null, p_offer: f.offer,
       p_coupon: cp ? f.coupon : null, p_phone2: f.phone2 || null, p_source: src || null };
@@ -157,6 +158,7 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F0, pre
       {F.subtitle && <p className="of-s">{F.subtitle}</p>}
       {F.live_viewers && <div className="viewers"><span className="live" />{viewers} {tr("شخص يشاهد هذا المنتج الآن")}</div>}
       {F.timer && <Timer minutes={Number(F.timer_minutes) || 15} text={F.timer_text} color={accent} />}
+      {!F.stock_bar && p.stock != null && p.stock > 0 && p.stock <= (store.theme?.low_stock ?? 10) && <div className="lowst"><i />{tr("بقات")} <b>{p.stock}</b> {tr("قطع برك — اطلب قبل ما تكمل")}</div>}
       {F.stock_bar && <div className="stock"><div className="row between small"><b style={{ color: "var(--r)" }}><Icon name="alert" size={15} style={{ verticalAlign: -2 }} /> {F.stock_text}</b>{p.stock != null && <span className="mute">{tr("بقي")} {p.stock}</span>}</div><div className="bar"><i style={{ width: pct + "%" }} /></div></div>}
 
       {variants.map(v => {

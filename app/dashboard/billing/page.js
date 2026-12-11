@@ -9,6 +9,20 @@ const ST = { pending: ["قيد المراجعة", "#d97706"], approved: ["مقب
 const PERKS = ["طلبيات ومنتجات بلا حدود", "فورم طلب احترافي وصفحات هبوط", "ربط Yalidine وشركات التوصيل", "Facebook و TikTok Pixel + API", "Google Sheets و Telegram", "المساعد الذكي يخدم بلاصتك", "حماية من الطلبيات المزيفة", "دعم فني بالدارجة"];
 const PLANS = [[1, ""], [3, ""], [6, "الأكثر طلبا"], [12, "أحسن قيمة"]];
 
+function Referral({ store }) {
+  const [r, setR] = useState(null), [ok, setOk] = useState(false);
+  useEffect(() => { supabase.rpc("my_referrals").then(({ data }) => setR(data?.[0] || { total: 0, paid: 0 })); }, []);
+  const link = (typeof window !== "undefined" ? location.origin : "") + "/signup?ref=" + store.slug;
+  return <div className="card ref">
+    <CardHead icon="gift" title="جيب صاحبك واربح شهر مجاني" desc="كل تاجر يسجّل بالرابط تاعك ويدفع اشتراكو، تربح شهر مجاني." />
+    <div className="row" style={{ flexWrap: "nowrap" }}><input readOnly dir="ltr" value={link} style={{ flex: 1 }} onFocus={e => e.target.select()} />
+      <button type="button" className="btn" onClick={() => { navigator.clipboard?.writeText(link); setOk(true); setTimeout(() => setOk(false), 1500); }}><Icon name={ok ? "check" : "copy"} size={16} />{ok ? "تنسخ" : "نسخ"}</button>
+      <a className="btn light" href={"https://wa.me/?text=" + encodeURIComponent("دير متجرك الإلكتروني بالدفع عند الاستلام في دقايق 🚀 " + link)} target="_blank" rel="noopener"><Icon name="whatsapp" size={16} /></a></div>
+    <div className="ref-s"><span><b>{r ? r.total : "…"}</b>سجّلو</span><span><b>{r ? r.paid : "…"}</b>دفعو</span><span><b>{r ? r.paid : "…"}</b>شهر ربحتو</span></div>
+    <p className="small mute">الأشهر المجانية يزيدهم فريق TajerDZ لاشتراكك بعد التحقق.</p>
+  </div>;
+}
+
 export default function Billing() {
   const { store } = useStore();
   const [list, setList] = useState([]), [months, setMonths] = useState(3), [ref, setRef] = useState("");
@@ -41,6 +55,7 @@ export default function Billing() {
   return (
     <>
       <PageHead title="الاشتراك" sub={`${dzd(PRICE)} في الشهر — كل المزايا مشمولة، بلا عمولة على المبيعات.`} />
+      <Referral store={store} />
       <div className="bl-grid">
         <div className={"bl-hero" + (left <= 0 ? " off" : "")}>
           <div className="row between"><span className="bl-pill"><Icon name="crown" size={16} weight="fill" /> باقة TajerDZ Pro</span><span className="bl-pill">{left > 0 ? "نشط" : "منتهي"}</span></div>

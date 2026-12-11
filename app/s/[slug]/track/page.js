@@ -42,6 +42,7 @@ export default function Track() {
         </form>
         {err && <div className="err">{err}</div>}
         {res && !res.length && <div className="trk-empty"><Icon name="search" size={28} /><b>{tr("ما لقينا حتى طلبية بهذا الرقم")}</b><span>{tr("تأكد من الرقم، أو تواصل معنا.")}</span></div>}
+        {res && store.theme?.points_on && res.some(o => o.status === "delivered") && (() => { const pts = Math.floor(res.filter(o => o.status === "delivered").reduce((a, o) => a + o.total, 0) / (store.theme.points_per || 100)); return <div className="card pts"><Icon name="star" size={22} /><div><b>{tr("نقاطك")}: {pts}</b><small>= {dzd(Math.floor(pts / 100 * (store.theme.points_value || 500)))}</small></div></div>; })()}
         {res && res.map(o => {
           const i = IDX[o.status], bad = i === undefined;
           return <div key={o.code + o.created_at} className="trk-c">

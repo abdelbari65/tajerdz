@@ -53,6 +53,18 @@ export default function Editor({ initial, store, user, categories, onClose }) {
   }
   const moveImg = (i, d) => { const a = [...pics], j = i + d; if (j < 0 || j >= a.length) return; [a[i], a[j]] = [a[j], a[i]]; setPics(a); };
 
+  const [aiBusy, setAiBusy] = useState(false), [aiOut, setAiOut] = useState(""), [aiErr, setAiErr] = useState("");
+  async function aiWrite() {
+    if (!f.name?.trim()) { setAiErr("اكتب اسم المنتج قبل"); return; }
+    if ((f.description || "").trim() && !confirm("نبدّل الوصف الحالي؟")) return;
+    setAiBusy(true); setAiErr("");
+    const { data: { session } } = await supabase.auth.getSession();
+    const r = await fetch("/api/ai/write", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session?.access_token }, body: JSON.stringify({ name: f.name, price: f.price, notes: f.description, image: pics[0] }) }).then(r => r.json()).catch(() => ({ error: "صرا مشكل" }));
+    setAiBusy(false);
+    if (r.error) return setAiErr(r.error);
+    setF(x => ({ ...x, description: r.description, features: (x.features || []).length ? x.features : (r.features || []).map(t => ({ t })), faq: (x.faq || []).length ? x.faq : r.faq || [] }));
+    setAiOut([r.headline, r.ad].filter(Boolean).join("\n\n"));
+  }
   async function save(e, again) {
     e?.preventDefault(); setErr("");
     if (!f.name.trim()) return setErr("اكتب اسم المنتج");
@@ -93,7 +105,10 @@ export default function Editor({ initial, store, user, categories, onClose }) {
             <label htmlFor="pn">اسم المنتج <span style={{ color: "var(--r)" }}>*</span></label>
             <input id="pn" required maxLength={120} placeholder="مثال: ساعة يد رجالية فاخرة مقاومة للماء" value={f.name} onChange={e => set("name", e.target.value)} />
             <div className="hint" style={{ textAlign: "end" }}>{f.name.length}/120</div>
-            <label htmlFor="pd">الوصف</label>
+            <div className="ai-w"><label htmlFor="pd" style={{ margin: 0 }}>الوصف</label>
+              <button type="button" className="btn soft sm" disabled={aiBusy} onClick={aiWrite}><Icon name="sparkle" size={15} />{aiBusy ? "يكتب..." : "اكتب بالذكاء الاصطناعي"}</button></div>
+            {aiOut && <div className="ai-out"><b>نص إعلان جاهز:</b><p>{aiOut}</p><button type="button" className="btn light sm" onClick={() => navigator.clipboard?.writeText(aiOut)}><Icon name="copy" size={14} />نسخ</button></div>}
+            {aiErr && <div className="err">{aiErr}</div>}
             <textarea id="pd" rows={7} placeholder={"اشرح المنتج: المميزات، المقاسات، المادة، طريقة الاستعمال...\nكل سطر يبان في سطر وحدو."} value={f.description || ""} onChange={e => set("description", e.target.value)} />
             <div className="row">
               <div className="f"><label htmlFor="pc">التصنيف</label><input id="pc" list="cats" placeholder="مثال: ساعات" value={f.category || ""} onChange={e => set("category", e.target.value)} />

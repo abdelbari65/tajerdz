@@ -8,7 +8,7 @@ import Icon from "@/components/Icon";
 import Logo from "@/components/Logo";
 import Assistant from "@/components/Assistant";
 
-const NC = { "/dashboard/inventory": "#fbbf24", "/dashboard/reviews": "#facc15", "/dashboard/finance": "#4ade80", "/dashboard/pages": "#f472b6", "/dashboard/domain": "#60a5fa", "/dashboard/team": "#fb923c", "/dashboard/customers": "#f472b6", "/dashboard/print": "#94a3b8", "/dashboard/tracking": "#38bdf8", "/dashboard/apps": "#c084fc", "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
+const NC = { "/dashboard/growth": "#a3e635", "/dashboard/ads": "#38bdf8", "/dashboard/inventory": "#fbbf24", "/dashboard/reviews": "#facc15", "/dashboard/finance": "#4ade80", "/dashboard/pages": "#f472b6", "/dashboard/domain": "#60a5fa", "/dashboard/team": "#fb923c", "/dashboard/customers": "#f472b6", "/dashboard/print": "#94a3b8", "/dashboard/tracking": "#38bdf8", "/dashboard/apps": "#c084fc", "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
   "/dashboard/form": "#c084fc", "/dashboard/coupons": "#f472b6", "/dashboard/marketing": "#60a5fa", "/dashboard/integrations": "#2dd4bf",
   "/dashboard/settings": "#a78bfa", "/dashboard/landing": "#fb923c", "/dashboard/design": "#f472b6", "/dashboard/delivery": "#fb923c", "/dashboard/protection": "#4ade80", "/dashboard/billing": "#facc15" };
 // sidebar tree: [title, icon, color, children[[href, label, icon]]] or a single link [href, label, icon]
@@ -17,7 +17,7 @@ const MENU = [
   ["الطلبيات", "orders", "#22d3ee", [["/dashboard/orders", "كل الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/customers", "الزبائن", "users"]]],
   ["المنتجات", "box", "#fbbf24", [["/dashboard/products", "كل المنتجات", "box"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/inventory", "المخزون", "layers"], ["/dashboard/reviews", "آراء الزبائن", "star"]]],
   ["الإحصائيات", "chart", "#34d399", [["/dashboard/stats", "إحصائيات المبيعات", "chart"], ["/dashboard/finance", "المالية والأرباح", "wallet"]]],
-  ["البيع والتسويق", "megaphone", "#60a5fa", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/protection", "الحماية من الوهمي", "shield"]]],
+  ["البيع والتسويق", "megaphone", "#60a5fa", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/protection", "الحماية من الوهمي", "shield"], ["/dashboard/growth", "أدوات النمو", "rocket"], ["/dashboard/ads", "إحصائيات الإشهار", "chart"]]],
   ["التطبيقات", "grid", "#c084fc", [["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
   ["تصميم المتجر", "palette", "#f472b6", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/design?tab=lang", "لغات المتجر", "globe"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/pages", "صفحات المتجر", "note"], ["/dashboard/domain", "دومين خاص و SEO", "globe"]]],
   ["الإعدادات", "settings", "#fb923c", [["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/team", "الفريق", "team"], ["/dashboard/billing", "الاشتراك", "card"]]],
@@ -25,7 +25,7 @@ const MENU = [
 const STAFF_OK = ["/dashboard", "/dashboard/orders", "/dashboard/tracking", "/dashboard/abandoned", "/dashboard/customers", "/dashboard/print", "/dashboard/products", "/dashboard/inventory", "/dashboard/reviews", "/dashboard/stats"];
 const menuFor = role => !role || role === "owner" ? MENU : MENU.map(m => typeof m[3] === "object" ? [m[0], m[1], m[2], m[3].filter(k => STAFF_OK.includes(k[0]))] : STAFF_OK.includes(m[0]) ? m : null).filter(m => m && (typeof m[3] !== "object" || m[3].length));
 const NAV = [
-  ["المزيد", [["/dashboard/inventory", "المخزون", "layers"], ["/dashboard/reviews", "آراء الزبائن", "star"], ["/dashboard/finance", "المالية والأرباح", "wallet"], ["/dashboard/pages", "صفحات المتجر", "note"], ["/dashboard/domain", "دومين خاص و SEO", "globe"], ["/dashboard/team", "الفريق", "team"]]],
+  ["المزيد", [["/dashboard/inventory", "المخزون", "layers"], ["/dashboard/reviews", "آراء الزبائن", "star"], ["/dashboard/finance", "المالية والأرباح", "wallet"], ["/dashboard/pages", "صفحات المتجر", "note"], ["/dashboard/domain", "دومين خاص و SEO", "globe"], ["/dashboard/team", "الفريق", "team"], ["/dashboard/growth", "أدوات النمو", "rocket"], ["/dashboard/ads", "إحصائيات الإشهار", "chart"]]],
   ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/customers", "الزبائن", "users"], ["/dashboard/print", "الطباعة", "orders"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
   ["البيع", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
   ["الإعدادات", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/team", "الفريق", "team"], ["/dashboard/billing", "الاشتراك", "card"]]],
@@ -48,7 +48,7 @@ export default function DashLayout({ children }) {
     setStore(st || null); setAdmin(!!a);
     if (st) { const s = st; const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("store_id", s.id).eq("status", "pending"); setPending(count || 0); }
   }
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
   useEffect(() => {
     if (!store) return; let last = null;
     if ("Notification" in window && Notification.permission === "default") Notification.requestPermission();
@@ -57,7 +57,7 @@ export default function DashLayout({ children }) {
       if (last != null && count > last) {
         try { const c = new AudioContext(), o = c.createOscillator(), g = c.createGain(); o.connect(g); g.connect(c.destination); o.type = "sine";
           [880, 1320].forEach((f, i) => o.frequency.setValueAtTime(f, c.currentTime + i * .15)); g.gain.setValueAtTime(.2, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + .5); o.start(); o.stop(c.currentTime + .5); } catch {}
-        try { Notification.permission === "granted" && new Notification("طلبية جديدة!", { body: (count - last) + " طلبية جديدة في " + store.name, icon: "/icon.svg" }); } catch {}
+        try { if (Notification.permission === "granted") { const o = { body: (count - last) + " طلبية جديدة في " + store.name, icon: "/icon.svg", tag: "order" }; navigator.serviceWorker?.ready.then(r => r.showNotification("طلبية جديدة! 🛒", o)).catch(() => new Notification("طلبية جديدة!", o)); } } catch {}
         setPending(x => x + (count - last));
       }
       last = count;
@@ -135,7 +135,7 @@ function CreateStore({ onDone }) {
   async function submit(e) {
     e.preventDefault(); setBusy(true); setErr("");
     const { data: { user } } = await supabase.auth.getUser();
-    const { error } = await supabase.from("stores").insert({ owner_id: user.id, name, slug: slug.toLowerCase(), phone });
+    const { error } = await supabase.from("stores").insert({ owner_id: user.id, name, slug: slug.toLowerCase(), phone, ...(localStorage.getItem("tdz_ref") ? { referred_by: localStorage.getItem("tdz_ref").slice(0, 40) } : {}) });
     setBusy(false);
     if (error) setErr(/check constraint.*slug/i.test(error.message) ? "الرابط: حروف إنجليزية صغيرة وأرقام و - فقط (3 أحرف على الأقل)" : errMsg(error)); else onDone();
   }

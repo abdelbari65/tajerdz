@@ -10,6 +10,7 @@ import { formOf, fill, waLink } from "@/lib/form";
 const CARRIERS = ["Yalidine", "ZR Express", "Ecotrack", "Maystro Delivery", "Noest Express", "Procolis", "Guepex", "DHD", "World Express", "Anderson", "E-com Delivery", "Speedmail", "أخرى"];
 const TABS = ["all", "pending", "no_answer", "postponed", "confirmed", "shipped", "delivered", "returned", "cancelled"];
 const SI = { all: "layers", pending: "clock", no_answer: "phoneX", postponed: "repeat", confirmed: "check", shipped: "truck", delivered: "gift", returned: "alert", cancelled: "x" };
+const DEF_TAGS = [{ n: "عاجل", c: "#e11d48" }, { n: "يعيط غدوة", c: "#f59e0b" }, { n: "ما ردّش مرتين", c: "#a855f7" }, { n: "زبون VIP", c: "#059669" }];
 const RANGES = [["all", "كل الأوقات"], ["1", "اليوم"], ["7", "آخر 7 أيام"], ["30", "آخر 30 يوم"]];
 const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 6e4); return m < 1 ? "الآن" : m < 60 ? `قبل ${m} د` : m < 1440 ? `قبل ${Math.round(m / 60)} سا` : `قبل ${Math.round(m / 1440)} يوم`; };
 const initials = (n = "") => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("");
@@ -17,6 +18,7 @@ const initials = (n = "") => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).jo
 export default function Orders() {
   const { store, setPending } = useStore();
   const [list, setList] = useState(null), [filter, setFilter] = useState("pending"), [q, setQ] = useState(""), [range, setRange] = useState("all"), [wil, setWil] = useState("");
+  const [net, setNet] = useState({}), [mine, setMine] = useState(false), [myEmail, setMyEmail] = useState("");
   const [hist, setHist] = useState({}), [blocked, setBlocked] = useState(new Set()), [open, setOpen] = useState(null);
   const [sel, setSel] = useState(new Set()), [ship, setShip] = useState(""), [shipErr, setShipErr] = useState("");
   async function load() {
@@ -28,8 +30,10 @@ export default function Orders() {
       const [{ data: h }, { data: b }] = await Promise.all([supabase.rpc("phone_history", { p_phones: phones }), supabase.from("blacklist").select("phone").eq("store_id", store.id)]);
       const m = {}; (h || []).forEach(r => m[r.phone] = r); setHist(m);
       setBlocked(new Set((b || []).map(r => r.phone)));
+      supabase.rpc("network_risk", { p_phones: phones.slice(0, 500) }).then(({ data: n }) => { const m = {}; (n || []).forEach(r => m[r.phone] = r); setNet(m); });
     }
   }
+  useEffect(() => { supabase.auth.getUser().then(({ data }) => setMyEmail((data.user?.email || "").toLowerCase())); }, []);
   useEffect(() => { load(); const t = setInterval(load, 30000); const f = () => load(); window.addEventListener("store-changed", f); return () => { clearInterval(t); window.removeEventListener("store-changed", f); }; }, []);
   const patch = (id, ch) => setList(l => l.map(x => x.id === id ? { ...x, ...ch } : x));
   async function setStatus(o, status) {
@@ -82,8 +86,8 @@ export default function Orders() {
     setShip(`تم إرسال ${ok} طرد`); if (bad.length) setShipErr(bad.map(b => b.message).join(" — "));
     setSel(new Set()); load();
   }
-  const base = useMemo(() => (list || []).filter(o => (range === "all" || Date.now() - new Date(o.created_at) < Number(range) * 864e5) && (!wil || String(o.wilaya) === wil) &&
-    (!q || (o.customer_name + o.phone + (o.phone2 || "") + o.commune + o.product_name + (o.tracking || "")).toLowerCase().includes(q.toLowerCase()))), [list, range, wil, q]);
+  const base = useMemo(() => (list || []).filter(o => (range === "all" || Date.now() - new Date(o.created_at) < Number(range) * 864e5) && (!wil || String(o.wilaya) === wil) && (!mine || o.assigned_to === myEmail) &&
+    (!q || (o.customer_name + o.phone + (o.phone2 || "") + o.commune + o.product_name + (o.tracking || "")).toLowerCase().includes(q.toLowerCase()))), [list, range, wil, q, mine, myEmail]);
   const shown = base.filter(o => filter === "all" || o.status === filter);
   const count = (k) => base.filter(o => k === "all" || o.status === k).length;
   const sum = shown.reduce((s, o) => s + (o.total || 0), 0);
@@ -96,7 +100,7 @@ export default function Orders() {
   }
   const wa = (p) => "https://wa.me/213" + p.replace(/^0/, "");
   const FM = formOf(store);
-  const waMsg = (o, tpl) => waLink(o.phone, fill(tpl, { name: o.customer_name, store: store.name, product: o.product_name + (o.variant ? " (" + o.variant + ")" : ""), qty: o.qty, total: o.total, wilaya: wName(o.wilaya), commune: o.commune, tracking: o.tracking || "—" }));
+  const waMsg = (o, tpl) => waLink(o.phone, fill(tpl, { name: o.customer_name, store: store.name, product: o.product_name + (o.variant ? " (" + o.variant + ")" : ""), qty: o.qty, total: o.total, wilaya: wName(o.wilaya), commune: o.commune, tracking: o.tracking || "—", link: location.origin + "/s/" + store.slug + "/c/" + o.id, code: o.back_code || "" }) + (["pending", "no_answer", "postponed"].includes(o.status) && !/\{link\}/.test(tpl || "") ? "\n\n👇 أكّد ولا ألغي طلبيتك من هنا:\n" + location.origin + "/s/" + store.slug + "/c/" + o.id : "") + (o.back_code && !/\{code\}/.test(tpl || "") && o.status === "delivered" ? "\n\n🎁 كود تخفيض لطلبيتك الجاية: " + o.back_code : ""));
   const toggle = (id) => setSel(s => { const n = new Set(s); n.has(id) ? n.delete(id) : n.add(id); return n; });
   const allSel = shown.length > 0 && shown.every(o => sel.has(o.id));
   const cur = open && (list || []).find(o => o.id === open);
@@ -106,6 +110,7 @@ export default function Orders() {
     <>
       <PageHead title="الطلبيات" sub="أكّد، اشحن وتابع كل طلبية من بلاصة وحدة.">
         <button className="btn light" onClick={() => window.dispatchEvent(new Event("open-assistant"))}><Icon name="sparkle" size={18} />اطلب من المساعد</button>
+        {store._role && store._role !== "owner" && <button className={"btn " + (mine ? "" : "light")} onClick={() => setMine(m => !m)}><Icon name="user" size={18} />طلبياتي برك</button>}
         <button className="btn light" onClick={load}><Icon name="refresh" size={18} />تحديث</button>
         <button className="btn" onClick={exportCsv} disabled={!shown.length}><Icon name="download" size={18} />تصدير Excel</button>
       </PageHead>
@@ -149,7 +154,7 @@ export default function Orders() {
               <div className="o-cust">
                 <span className="o-av" style={{ "--c": sc }}>{initials(o.customer_name)}</span>
                 <div><b>{o.customer_name}</b><small dir="ltr">{o.phone}</small>
-                  <div className="o-tags">{r && <i style={{ "--c": r[1] }}>{r[0]}</i>}{o.attempts > 0 && <i style={{ "--c": "#db2777" }}>{o.attempts} اتصال</i>}{o.source && <i style={{ "--c": "#0284c7" }}>{o.source}</i>}</div></div>
+                  <div className="o-tags">{r && <i style={{ "--c": r[1] }}>{r[0]}</i>}{o.attempts > 0 && <i style={{ "--c": "#db2777" }}>{o.attempts} اتصال</i>}{o.source && <i style={{ "--c": "#0284c7" }}>{o.source}</i>}{net[o.phone]?.returned > 0 && <i style={{ "--c": "#b91c1c" }} title="رجّع عند متاجر أخرى في TajerDZ">⚠ رجّع {net[o.phone].returned} عند غيرك</i>}{o.tag && <i style={{ "--c": (store.theme?.tags || []).find(t => t.n === o.tag)?.c || "#52525b" }}>{o.tag}</i>}{o.assigned_to && <i style={{ "--c": "#64748b" }}>👤 {o.assigned_to.split("@")[0]}</i>}</div></div>
               </div>
               <div className="o-prod"><b>{o.product_name}</b><small>{o.variant && <>{o.variant} · </>}× {o.qty}{o.offer_label && <> · <em>{o.offer_label}</em></>}</small></div>
               <div className="o-addr"><b>{wName(o.wilaya)}</b><small>{o.commune} · {o.delivery_type === "home" ? "منزل" : "مكتب"}</small></div>
@@ -186,6 +191,10 @@ export default function Orders() {
           <div className="o-bill"><div><span>التوصيل</span><b>{dzd(cur.delivery_fee)}</b></div><div className="t"><span>المجموع</span><b>{dzd(cur.total)}</b></div></div>
           {cur.staff_note && <div className="o-note"><Icon name="edit" size={16} /> {cur.staff_note}</div>}
           {hist[cur.phone] && <div className="o-hist"><b>تاريخ هذا الرقم:</b> {hist[cur.phone].total} طلبيات · {hist[cur.phone].delivered || 0} مستلمة · {hist[cur.phone].returned || 0} مرتجعة/ملغاة</div>}
+          {net[cur.phone] && <div className="o-hist" style={{ background: net[cur.phone].returned ? "#fff1f2" : undefined }}><b>في متاجر TajerDZ الأخرى:</b> طلب من {net[cur.phone].stores} متجر · {net[cur.phone].delivered} مستلمة · {net[cur.phone].returned} مرتجعة</div>}
+          <label className="o-lbl">تصنيف</label>
+          <div className="o-tagset">{[...(store.theme?.tags || DEF_TAGS)].map(t => <button key={t.n} className={cur.tag === t.n ? "on" : ""} style={{ "--c": t.c }} onClick={async () => { const tag = cur.tag === t.n ? null : t.n; patch(cur.id, { tag }); await supabase.from("orders").update({ tag }).eq("id", cur.id); }}>{t.n}</button>)}</div>
+          {cur.ip && <div className="small mute" style={{ margin: "8px 0" }}>IP: <span dir="ltr">{cur.ip}</span> <button className="lnk" onClick={async () => { if (!confirm("نحظر هذا الـ IP؟ أي طلبية منو تتبلوكا.")) return; const { error } = await supabase.from("blocked_ips").insert({ store_id: store.id, ip: cur.ip }); alert(error ? error.message : "تم حظر الـ IP"); }}>حظر IP</button></div>}
           <label className="o-lbl">تغيير الحالة</label>
           <div className="o-stgrid">{Object.entries(STATUS).map(([k, [t, c]]) => <button key={k} className={cur.status === k ? "on" : ""} style={{ "--c": c }} onClick={() => setStatus(cur, k)}>{t}</button>)}</div>
           <div className="o-dact">
