@@ -10,6 +10,9 @@ import { riskOf, RISK_UI, wilayaRates } from "@/lib/risk";
 
 const CARRIERS = ["Yalidine", "ZR Express", "Ecotrack", "Maystro Delivery", "Noest Express", "Procolis", "Guepex", "DHD", "World Express", "Anderson", "E-com Delivery", "Speedmail", "أخرى"];
 const TABS = ["all", "pending", "no_answer", "postponed", "confirmed", "shipped", "delivered", "returned", "cancelled"];
+// Tabs follow the order's path: confirm → ship → result
+const GROUPS = [["1", "التأكيد", [["pending", "جديدة"], ["no_answer", "لم يرد"], ["postponed", "مؤجلة"]]], ["2", "الشحن", [["confirmed", "جاهزة للشحن"], ["shipped", "قيد التوصيل"]]], ["3", "النتيجة", [["delivered", "سُلّمت"], ["returned", "مرتجعة"], ["cancelled", "ملغاة"]]]];
+const LABEL = Object.fromEntries(GROUPS.flatMap(g => g[2]));
 const SI = { all: "layers", pending: "clock", no_answer: "phoneX", postponed: "repeat", confirmed: "check", shipped: "truck", delivered: "gift", returned: "alert", cancelled: "x" };
 const DEF_TAGS = [{ n: "عاجل", c: "#e11d48" }, { n: "يتصل غدًا", c: "#f59e0b" }, { n: "لم يرد مرتين", c: "#a855f7" }, { n: "زبون VIP", c: "#059669" }];
 const RANGES = [["all", "كل الأوقات"], ["1", "اليوم"], ["7", "آخر 7 أيام"], ["30", "آخر 30 يوم"]];
@@ -38,13 +41,13 @@ export default function Orders() {
   useEffect(() => { load(); const t = setInterval(load, 30000); const f = () => load(); window.addEventListener("store-changed", f); return () => { clearInterval(t); window.removeEventListener("store-changed", f); }; }, []);
   const patch = (id, ch) => setList(l => l.map(x => x.id === id ? { ...x, ...ch } : x));
   async function setStatus(o, status) {
-    patch(o.id, { status });
+    patch(o.id, { status }); if (status !== o.status) setMoved({ n: 1, to: status });
     await supabase.from("orders").update({ status }).eq("id", o.id);
     if (o.status === "pending" || status === "pending") setPending(n => n + (status === "pending" ? 1 : -1));
   }
   async function bulk(status) {
     const ids = [...sel]; if (!ids.length) return;
-    setList(l => l.map(x => sel.has(x.id) ? { ...x, status } : x));
+    setList(l => l.map(x => sel.has(x.id) ? { ...x, status } : x)); setMoved({ n: ids.length, to: status });
     await supabase.from("orders").update({ status }).in("id", ids); setSel(new Set()); load();
   }
   async function attempt(o) {
@@ -68,18 +71,23 @@ export default function Orders() {
     if (o.status === "pending") setStatus(o, "cancelled");
   }
   async function send(carrier) {
+    const ids = [...sel].filter(id => { const o = (list || []).find(x => x.id === id); return o && !o.tracking && !["shipped", "delivered", "returned", "cancelled"].includes(o.status); });
+    const skip = sel.size - ids.length;
+    if (!ids.length) { setShip(""); setShipErr("الطلبات المحددة مشحونة من قبل أو ملغاة — اختر طلبات «جاهزة للشحن»."); return; }
     setShip("..."); setShipErr("");
     const { data: { session } } = await supabase.auth.getSession();
-    const res = await fetch(carrier === "yalidine" ? "/api/yalidine" : "/api/ship", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ carrier, orderIds: [...sel] }) });
+    const res = await fetch(carrier === "yalidine" ? "/api/yalidine" : "/api/ship", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ carrier, orderIds: ids }) });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) { setShip(""); setShipErr(body.error || "تعذّر الإرسال، أعد المحاولة"); return; }
+    const done = body.results.filter(r => r.ok); setList(l => l.map(x => { const r = done.find(d => d.id === x.id); return r ? { ...x, status: "shipped", tracking: r.tracking } : x; }));
+    if (done.length) setMoved({ n: done.length, to: "shipped" });
     const ok = body.results.filter(r => r.ok).length, bad = body.results.filter(r => !r.ok);
-    setShip(ok ? `تم إرسال ${ok} ${ok === 1 ? "طرد" : "طرود"} بنجاح` : "");
+    setShip(ok ? `تم إرسال ${ok} ${ok === 1 ? "طرد" : "طرود"} بنجاح` + (skip ? ` (تُجوهل ${skip} مشحون من قبل)` : "") : "");
     if (bad.length) setShipErr(`لم يُرسل ${bad.length}: ` + bad.map(b => (b.name || (list || []).find(o => o.id === b.id)?.customer_name || "") + " — " + b.message).join(" · "));
     if (ok) setSel(new Set(bad.map(b => b.id))); load();
   }
   const [carriers, setCarriers] = useState(null);
-  const [exp, setExp] = useState(new Set());
+  const [exp, setExp] = useState(new Set()), [moved, setMoved] = useState(null);
   useEffect(() => { (async () => { const { data: { session } } = await supabase.auth.getSession(); if (!session) return;
     const r = await fetch("/api/ship", { headers: { Authorization: "Bearer " + session.access_token } }).then(r => r.json()).catch(() => ({})); setCarriers(r.ready || []); })(); }, []);
   const base = useMemo(() => (list || []).filter(o => (range === "all" || Date.now() - new Date(o.created_at) < Number(range) * 864e5) && (!wil || String(o.wilaya) === wil) && (!mine || o.assigned_to === myEmail) &&
@@ -112,12 +120,13 @@ export default function Orders() {
         <button className="btn" onClick={exportCsv} disabled={!shown.length}><Icon name="download" size={18} />تصدير Excel</button>
       </PageHead>
 
-      <div className="o-tabs scroll">
-        {TABS.map(k => { const c = k === "all" ? "#6c47ff" : STATUS[k][1]; return (
-          <button key={k} className={"o-tab" + (filter === k ? " on" : "")} style={{ "--c": c }} onClick={() => { setFilter(k); setSel(new Set()); }}>
-            <Icon name={SI[k]} size={18} weight={filter === k ? "fill" : "duotone"} /><span>{k === "all" ? "الكل" : STATUS[k][0]}</span><b>{count(k)}</b>
-          </button>); })}
+      <div className="o-flow">
+        <button className={"o-tab o-all" + (filter === "all" ? " on" : "")} style={{ "--c": "#6c47ff" }} onClick={() => { setFilter("all"); setSel(new Set()); }}><Icon name={SI.all} size={17} /><span>الكل</span><b>{count("all")}</b></button>
+        {GROUPS.map(([n, gt, tabs]) => <div key={n} className="o-grp"><span className="o-gt"><i>{n}</i>{gt}</span>
+          <div className="o-gtabs">{tabs.map(([k, t]) => <button key={k} className={"o-tab" + (filter === k ? " on" : "")} style={{ "--c": STATUS[k][1] }} onClick={() => { setFilter(k); setSel(new Set()); }}>
+            <Icon name={SI[k]} size={17} weight={filter === k ? "fill" : "duotone"} /><span>{t}</span><b>{count(k)}</b></button>)}</div></div>)}
       </div>
+      {moved && <div className="o-moved"><Icon name="check" size={18} /><span>{moved.n} {moved.n === 1 ? "طلب انتقل" : "طلبات انتقلت"} إلى «{LABEL[moved.to] || STATUS[moved.to]?.[0]}»</span><button onClick={() => { setFilter(moved.to); setMoved(null); setSel(new Set()); }}>عرضها</button><button className="x" onClick={() => setMoved(null)} aria-label="إغلاق"><Icon name="x" size={16} /></button></div>}
 
       <div className="o-tools">
         <div className="o-search"><Icon name="search" size={18} /><input placeholder="ابحث بالاسم، الهاتف، البلدية، المنتج أو رقم التتبع..." value={q} onChange={e => setQ(e.target.value)} /></div>
