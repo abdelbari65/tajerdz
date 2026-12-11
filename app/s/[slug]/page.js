@@ -1,4 +1,5 @@
 "use client";
+import { t as tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -28,7 +29,7 @@ export default function Shop() {
       <section className={"s-hero hs-" + t.hero_style} style={heroBg}>
         <div className="wrap">
           {t.hero_pill && <span className="s-pill"><Icon name="sparkles" size={14} />{t.hero_pill.replace("{store}", store.name)}</span>}
-          <h1>{t.hero_title || store.description || "أحسن المنتجات بأحسن الأسعار"}</h1>
+          <h1>{t.hero_title || store.description || tr("أحسن المنتجات بأحسن الأسعار")}</h1>
           {t.hero_sub && <p>{t.hero_sub}</p>}
           {t.hero_btn && <a href="#products" className="btn s-cta"><Icon name="bag" size={19} />{t.hero_btn}</a>}
         </div>
@@ -37,11 +38,11 @@ export default function Shop() {
       <main className="wrap" id="products" style={{ paddingBottom: 40 }}>
         <div className="s-bar">
           <h2>{t.products_title} {items && <small className="mute">({items.length})</small>}</h2>
-          {(items?.length > 4 || t.show_search === "always") && <div className="inp" style={{ maxWidth: 280, flex: 1 }}><Icon name="search" size={18} /><input placeholder="ابحث على منتج..." value={q} onChange={e => setQ(e.target.value)} /></div>}
+          {(items?.length > 4 || t.show_search === "always") && <div className="inp" style={{ maxWidth: 280, flex: 1 }}><Icon name="search" size={18} /><input placeholder={tr("ابحث على منتج...")} value={q} onChange={e => setQ(e.target.value)} /></div>}
         </div>
-        {cats.length > 0 && <div className="tabs s-cats" style={{ "--g": color }}>{["", ...cats].map(c => <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{c || "الكل"}</button>)}</div>}
+        {cats.length > 0 && <div className="tabs s-cats" style={{ "--g": color }}>{["", ...cats].map(c => <button key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{c || tr("الكل")}</button>)}</div>}
         {!items ? <div className="s-skel">{[1, 2, 3, 4].map(i => <div key={i} />)}</div>
-          : !shown.length ? <div className="card" style={{ textAlign: "center", padding: 40 }}><Icon name="bag" size={40} stroke={1.3} style={{ color: "var(--mute)" }} /><p className="mute">لا توجد منتجات حاليا.</p></div>
+          : !shown.length ? <div className="card" style={{ textAlign: "center", padding: 40 }}><Icon name="bag" size={40} stroke={1.3} style={{ color: "var(--mute)" }} /><p className="mute">{tr("لا توجد منتجات حاليا.")}</p></div>
           : <div className="s-grid">{shown.map(p => <ProductCard key={p.id} p={p} slug={slug} color={color} btn={t.card_btn_text} />)}</div>}
       </main>
       <ShopFooter store={store} />

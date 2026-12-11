@@ -1,4 +1,5 @@
 "use client";
+import { t as tr, tv } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { supabase, dzd } from "@/lib/supabase";
@@ -17,15 +18,15 @@ function Upsell({ store, F, done }) {
   if (!U.on || !up || !done.oid || st === "no" || up.name === done.product) return null;
   const price = U.price ? Number(U.price) : up.price, old = Math.max(up.price, up.compare_price || 0);
   async function add() { setSt("busy"); const { error } = await supabase.rpc("add_upsell", { p_order: done.oid }); if (error) { setSt(""); setMsg(error.message); } else { setSt("ok"); track("Purchase", { value: price, content_ids: [up.id], content_name: up.name, content_type: "product", num_items: 1 }); } }
-  if (st === "ok") return <div className="ups ok"><Icon name="check" size={28} stroke={3} /><div><b>تمت الإضافة!</b><p>{up.name} يجيك مع نفس الطلبية، بلا مصاريف توصيل زايدة.</p></div></div>;
+  if (st === "ok") return <div className="ups ok"><Icon name="check" size={28} stroke={3} /><div><b>{tr("تمت الإضافة!")}</b><p>{up.name} {tr("يجيك مع نفس الطلبية، بلا مصاريف توصيل زايدة.")}</p></div></div>;
   return <div className="ups" style={{ "--c": store.color }}>
-    <div className="ups-h"><Icon name="gift" size={20} />{U.title || "عرض خاص غير ليك!"}<span dir="ltr">{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</span></div>
+    <div className="ups-h"><Icon name="gift" size={20} />{U.title || tr("عرض خاص غير ليك!")}<span dir="ltr">{String(Math.floor(left / 60)).padStart(2, "0")}:{String(left % 60).padStart(2, "0")}</span></div>
     <div className="ups-b">{up.image_url ? <img src={up.image_url} alt="" /> : <span className="ups-ph"><Icon name="bag" size={34} /></span>}
-      <div><b>{up.name}</b><p>{U.text || "زيدو لطلبيتك بسعر خاص، ويجيك في نفس الكولي بلا توصيل زايد."}</p>
+      <div><b>{up.name}</b><p>{U.text || tr("زيدو لطلبيتك بسعر خاص، ويجيك في نفس الكولي بلا توصيل زايد.")}</p>
         <div className="ups-p"><b>{dzd(price)}</b>{old > price && <s>{dzd(old)}</s>}{old > price && <em>-{Math.round(100 - price * 100 / old)}%</em>}</div></div></div>
     {msg && <div className="err">{msg}</div>}
-    <button type="button" className="btn block ups-btn" disabled={st === "busy" || !left} onClick={add}><Icon name="plus" size={19} stroke={2.6} />{st === "busy" ? "جاري الإضافة..." : (U.btn || "إيه، زيدو لطلبيتي")}</button>
-    <button type="button" className="ups-no" onClick={() => setSt("no")}>لا شكرا</button>
+    <button type="button" className="btn block ups-btn" disabled={st === "busy" || !left} onClick={add}><Icon name="plus" size={19} stroke={2.6} />{st === "busy" ? tr("جاري الإضافة...") : (U.btn || tr("إيه، زيدو لطلبيتي"))}</button>
+    <button type="button" className="ups-no" onClick={() => setSt("no")}>{tr("لا شكرا")}</button>
   </div>;
 }
 
@@ -45,11 +46,11 @@ export default function Product() {
   }, [store, id]);
   if (store === undefined || (store && p === undefined)) return <div className="wrap mute">...</div>;
   if (!store) return <Closed />;
-  if (!p) return <><ShopHeader store={store} /><div className="wrap">المنتج غير متوفر.</div></>;
+  if (!p) return <><ShopHeader store={store} /><div className="wrap">{tr("المنتج غير متوفر.")}</div></>;
 
   const F = formOf(store), color = store.color;
   const pics = [p.image_url, ...(p.images || [])].filter(Boolean);
-  const btn = F.sticky_text || store.button_text || "اطلب الآن";
+  const btn = F.sticky_text || store.button_text || tr("اطلب الآن");
   const save = p.compare_price > p.price ? Math.round(100 - (p.price / p.compare_price) * 100) : 0;
   const finish = d => { setDone(d); window.scrollTo(0, 0); if (F.thanks_whatsapp && store.whatsapp && !F.upsell?.on) setTimeout(() => { location.href = "https://wa.me/" + store.whatsapp.replace(/\D/g, "").replace(/^0/, "213") + "?text=" + encodeURIComponent(`السلام عليكم، طلبت: ${d.product}${d.variant ? " (" + d.variant + ")" : ""} ×${d.qty}\nالاسم: ${d.name}\nالمجموع: ${dzd(d.total)}`); }, 2500); };
   if (done) return (
@@ -60,11 +61,11 @@ export default function Product() {
         <p>{fill(F.thanks_text, done)}</p>
         {F.thanks_summary !== false && <div className="summary" style={{ textAlign: "start" }}>
           <div className="row between"><span>{done.product}{done.qty > 1 ? ` ×${done.qty}` : ""}</span>{done.variant && <span className="mute small">{done.variant}</span>}</div>
-          <div className="row between tot"><span>المجموع (الدفع عند الاستلام)</span><span style={{ color }}>{dzd(done.total)}</span></div></div>}
+          <div className="row between tot"><span>{tr("المجموع (الدفع عند الاستلام)")}</span><span style={{ color }}>{dzd(done.total)}</span></div></div>}
         <Upsell store={store} F={F} done={done} />
-        {F.thanks_whatsapp && store.whatsapp && F.upsell?.on && <a className="btn light" style={{ marginTop: 10 }} href={"https://wa.me/" + store.whatsapp.replace(/\D/g, "").replace(/^0/, "213") + "?text=" + encodeURIComponent(`السلام عليكم، طلبت: ${done.product}${done.variant ? " (" + done.variant + ")" : ""} ×${done.qty}\nالاسم: ${done.name}\nالمجموع: ${dzd(done.total)}`)} target="_blank" rel="noopener"><Icon name="whatsapp" size={18} />أكّد طلبك على واتساب</a>}
-        {F.thanks_whatsapp && store.whatsapp && !F.upsell?.on && <p className="small mute" style={{ marginTop: 12 }}>جاري تحويلك لواتساب لتأكيد طلبك...</p>}
-        <a className="btn" style={{ background: color, marginTop: 14 }} href={"/s/" + slug}>{F.thanks_btn || "متابعة التسوق"}</a>
+        {F.thanks_whatsapp && store.whatsapp && F.upsell?.on && <a className="btn light" style={{ marginTop: 10 }} href={"https://wa.me/" + store.whatsapp.replace(/\D/g, "").replace(/^0/, "213") + "?text=" + encodeURIComponent(`السلام عليكم، طلبت: ${done.product}${done.variant ? " (" + done.variant + ")" : ""} ×${done.qty}\nالاسم: ${done.name}\nالمجموع: ${dzd(done.total)}`)} target="_blank" rel="noopener"><Icon name="whatsapp" size={18} />{tr("أكّد طلبك على واتساب")}</a>}
+        {F.thanks_whatsapp && store.whatsapp && !F.upsell?.on && <p className="small mute" style={{ marginTop: 12 }}>{tr("جاري تحويلك لواتساب لتأكيد طلبك...")}</p>}
+        <a className="btn" style={{ background: color, marginTop: 14 }} href={"/s/" + slug}>{F.thanks_btn || tr("متابعة التسوق")}</a>
       </div></div></div>
   );
   const yt = ((p.video_url || "").match(/(?:youtu\.be\/|v=|shorts\/|embed\/)([\w-]{11})/) || [])[1];
@@ -72,20 +73,20 @@ export default function Product() {
   const gallery = (
     <div className="s-gal">
       <div className="s-main">{pics.length ? <img key={img} src={pics[img] || pics[0]} alt={p.name} /> : <Icon name="bag" size={64} stroke={1.2} />}
-        <div className="s-tags">{save > 0 && <span className="pdisc" style={{ position: "static", fontSize: 14 }}>-{save}%</span>}{p.badge && <span className="pbadge" style={{ position: "static", background: color }}>{p.badge}</span>}</div>
-        {pics.length > 1 && <><button className="s-arr r" onClick={() => go(-1)} aria-label="السابقة">›</button><button className="s-arr l" onClick={() => go(1)} aria-label="التالية">‹</button>
+        <div className="s-tags">{save > 0 && <span className="pdisc" style={{ position: "static", fontSize: 14 }}>-{save}%</span>}{p.badge && <span className="pbadge" style={{ position: "static", background: color }}>{tv(p.badge)}</span>}</div>
+        {pics.length > 1 && <><button className="s-arr r" onClick={() => go(-1)} aria-label={tr("السابقة")}>›</button><button className="s-arr l" onClick={() => go(1)} aria-label={tr("التالية")}>‹</button>
           <div className="s-dots">{pics.map((_, i) => <i key={i} className={i === img ? "on" : ""} />)}</div></>}
       </div>
-      {pics.length > 1 && <div className="s-thumbs">{pics.map((u, i) => <button key={u} type="button" className={i === img ? "on" : ""} onClick={() => setImg(i)} aria-label={"صورة " + (i + 1)}><img src={u} alt="" /></button>)}</div>}
+      {pics.length > 1 && <div className="s-thumbs">{pics.map((u, i) => <button key={u} type="button" className={i === img ? "on" : ""} onClick={() => setImg(i)} aria-label={tr("صورة") + " " + (i + 1)}><img src={u} alt="" /></button>)}</div>}
     </div>);
   const info = (
     <div className="s-info">
-      <nav className="s-crumb"><a href={"/s/" + slug}>الرئيسية</a><span>/</span>{p.category && <><span>{p.category}</span><span>/</span></>}<b>{p.name}</b></nav>
+      <nav className="s-crumb"><a href={"/s/" + slug}>{tr("الرئيسية")}</a><span>/</span>{p.category && <><span>{p.category}</span><span>/</span></>}<b>{p.name}</b></nav>
       <h1>{p.name}</h1>
       <Stars list={p.reviews} size={16} />
-      <div className="s-price"><b style={{ color }}>{dzd(p.price)}</b>{p.compare_price > p.price && <><s>{dzd(p.compare_price)}</s><span className="s-save">وفّر {dzd(p.compare_price - p.price)}</span></>}</div>
-      {p.stock != null && p.stock > 0 && p.stock < 10 && <div className="s-low"><span className="live" />بقات غير {p.stock} قطع في المخزون</div>}
-      <div className="s-mini">{[["truck", "توصيل 58 ولاية"], ["cash", "الدفع عند الاستلام"], ["shield", "جودة مضمونة"]].map(([ic, t]) => <span key={t}><Icon name={ic} size={18} style={{ color }} />{t}</span>)}</div>
+      <div className="s-price"><b style={{ color }}>{dzd(p.price)}</b>{p.compare_price > p.price && <><s>{dzd(p.compare_price)}</s><span className="s-save">{tr("وفّر")} {dzd(p.compare_price - p.price)}</span></>}</div>
+      {p.stock != null && p.stock > 0 && p.stock < 10 && <div className="s-low"><span className="live" />{tr("بقات غير")} {p.stock} {tr("قطع في المخزون")}</div>}
+      <div className="s-mini">{[["truck", tr("توصيل 58 ولاية")], ["cash", tr("الدفع عند الاستلام")], ["shield", tr("جودة مضمونة")]].map(([ic, t]) => <span key={t}><Icon name={ic} size={18} style={{ color }} />{t}</span>)}</div>
       {p.description && <div className="s-desc">{p.description}</div>}
       {p.features?.length > 0 && <ul className="feat">{p.features.map((x, i) => <li key={i}><span style={{ background: color }}><Icon name="check" size={13} stroke={3} /></span>{x.t}</li>)}</ul>}
       {yt ? <div className="vid"><iframe src={"https://www.youtube.com/embed/" + yt} title={p.name} allow="accelerometer; encrypted-media; picture-in-picture" allowFullScreen loading="lazy" /></div>
@@ -93,10 +94,10 @@ export default function Product() {
     </div>);
   const extras = (p.reviews?.length > 0 || p.faq?.length > 0) && (
     <div className="wrap" style={{ display: "grid", gap: 18, marginTop: 10 }}>
-      {p.reviews?.length > 0 && <section className="pp-revs"><h2 className="sx-h">آراء الزبائن <span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={16} />)}</span> <span className="small mute">({p.reviews.length})</span></h2>
+      {p.reviews?.length > 0 && <section className="pp-revs"><h2 className="sx-h">{tr("آراء الزبائن")} <span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={16} />)}</span> <span className="small mute">({p.reviews.length})</span></h2>
         <div className="revs">{p.reviews.map((r, i) => <div key={i} className="card rev"><div className="row between"><b>{r.name}</b><span className="stars">{[1, 2, 3, 4, 5].map(n => <Icon key={n} name="star" size={14} style={{ opacity: n <= (r.stars || 5) ? 1 : .2 }} />)}</span></div>
-          {r.wilaya && <div className="small mute">{r.wilaya} · <Icon name="check" size={12} stroke={3} style={{ color: "#0a7a59", verticalAlign: -1 }} /> طلب مؤكد</div>}<p style={{ margin: "8px 0 0" }}>{r.text}</p></div>)}</div></section>}
-      {p.faq?.length > 0 && <section className="pp-faq"><h2 className="sx-h">أسئلة شائعة</h2>{p.faq.map((x, i) => <details key={i} className="faq"><summary>{x.q}</summary><p className="mute" style={{ margin: "10px 0 0", whiteSpace: "pre-wrap" }}>{x.a}</p></details>)}</section>}
+          {r.wilaya && <div className="small mute">{r.wilaya} · <Icon name="check" size={12} stroke={3} style={{ color: "#0a7a59", verticalAlign: -1 }} /> {tr("طلب مؤكد")}</div>}<p style={{ margin: "8px 0 0" }}>{r.text}</p></div>)}</div></section>}
+      {p.faq?.length > 0 && <section className="pp-faq"><h2 className="sx-h">{tr("أسئلة شائعة")}</h2>{p.faq.map((x, i) => <details key={i} className="faq"><summary>{x.q}</summary><p className="mute" style={{ margin: "10px 0 0", whiteSpace: "pre-wrap" }}>{x.a}</p></details>)}</section>}
     </div>);
   const form = <OrderForm store={store} p={p} fees={fees} communes={communes} form={F} onDone={finish} />;
   return (
@@ -113,7 +114,7 @@ export default function Product() {
       <div className="wrap pp-trust"><TrustBar color={color} store={store} /></div>
       <ShopFooter store={store} />
       {F.sticky && <a href="#order" className="btn buybar" style={{ background: F.btn_color || color }}><Icon name="bag" size={18} />{btn} — {dzd(p.price)}</a>}
-      <WhatsAppButton store={store} text={"السلام عليكم، حاب نسقسي على: " + p.name} />
+      <WhatsAppButton store={store} text={tr("السلام عليكم، حاب نسقسي على:") + " " + p.name} />
     </div>
   );
 }

@@ -11,6 +11,17 @@ import Assistant from "@/components/Assistant";
 const NC = { "/dashboard/tracking": "#38bdf8", "/dashboard/apps": "#c084fc", "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
   "/dashboard/form": "#c084fc", "/dashboard/coupons": "#f472b6", "/dashboard/marketing": "#60a5fa", "/dashboard/integrations": "#2dd4bf",
   "/dashboard/settings": "#a78bfa", "/dashboard/landing": "#fb923c", "/dashboard/design": "#f472b6", "/dashboard/delivery": "#fb923c", "/dashboard/protection": "#4ade80", "/dashboard/billing": "#facc15" };
+// sidebar tree: [title, icon, color, children[[href, label, icon]]] or a single link [href, label, icon]
+const MENU = [
+  ["/dashboard", "الرئيسية", "home"],
+  ["الطلبيات", "orders", "#22d3ee", [["/dashboard/orders", "كل الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"]]],
+  ["المنتجات", "box", "#fbbf24", [["/dashboard/products", "كل المنتجات", "box"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"]]],
+  ["/dashboard/stats", "الإحصائيات", "chart"],
+  ["البيع والتسويق", "megaphone", "#60a5fa", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/protection", "الحماية من الوهمي", "shield"]]],
+  ["التطبيقات", "grid", "#c084fc", [["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
+  ["تصميم المتجر", "palette", "#f472b6", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/design?tab=lang", "لغات المتجر", "globe"], ["/dashboard/settings", "إعدادات المتجر", "brush"]]],
+  ["الإعدادات", "settings", "#fb923c", [["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/billing", "الاشتراك", "card"]]],
+];
 const NAV = [
   ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
   ["البيع", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
@@ -64,16 +75,8 @@ export default function DashLayout({ children }) {
             <div><b>{store.name}</b><small dir="ltr">/s/{store.slug}</small></div><Icon name="external" size={16} />
           </a>
           <nav className="side-nav">
-            {NAV.map(([g, items]) => (
-              <div key={g}>
-                <div className="grp">{g}</div>
-                {items.map(([h, t, ic]) => (
-                  <Link key={h} href={h} className={"l" + (path === h ? " on" : "")} style={{ "--c": NC[h] || "#a78bfa" }}>
-                    <Icon name={ic} size={20} weight={path === h ? "fill" : "duotone"} />{t}{h === "/dashboard/orders" && pending > 0 && <span className="cnt">{pending}</span>}
-                  </Link>
-                ))}
-              </div>
-            ))}
+            {MENU.map(m => typeof m[3] === "object" ? <Branch key={m[0]} m={m} path={path} pending={pending} /> :
+              <Link key={m[0]} href={m[0]} className={"l" + (path === m[0] ? " on" : "")} style={{ "--c": NC[m[0]] || "#a78bfa" }}><Icon name={m[2]} size={20} weight={path === m[0] ? "fill" : "duotone"} />{m[1]}</Link>)}
             {admin && <><div className="grp">الإدارة</div><Link className="l" href="/admin" style={{ "--c": "#facc15" }}><Icon name="crown" size={20} />لوحة الأدمين</Link></>}
           </nav>
           <div className="side-sub">
@@ -105,6 +108,20 @@ export default function DashLayout({ children }) {
       <Assistant />
     </StoreCtx.Provider>
   );
+}
+
+function Branch({ m: [title, ic, c, kids], path, pending }) {
+  const here = kids.some(([h]) => h.split("?")[0] === path);
+  const [open, setOpen] = useState(here);
+  useEffect(() => { if (here) setOpen(true); }, [here]);
+  const cnt = kids.some(([h]) => h === "/dashboard/orders") && pending > 0;
+  return <div className={"br" + (open ? " open" : "")}>
+    <button type="button" className={"l br-h" + (here ? " here" : "")} style={{ "--c": c }} onClick={() => setOpen(o => !o)} aria-expanded={open}>
+      <Icon name={ic} size={20} weight={here ? "fill" : "duotone"} />{title}{cnt && <span className="cnt">{pending}</span>}<Icon name="down" size={14} className="br-car" />
+    </button>
+    {open && <div className="br-kids">{kids.map(([h, t, kic]) => { const on = h.split("?")[0] === path && (!h.includes("?") || (typeof location !== "undefined" && location.search === "?" + h.split("?")[1]));
+      return <Link key={h} href={h} className={"k" + (on ? " on" : "")} style={{ "--c": NC[h.split("?")[0]] || c }}><Icon name={kic} size={16} />{t}{h === "/dashboard/orders" && pending > 0 && <span className="cnt">{pending}</span>}</Link>; })}</div>}
+  </div>;
 }
 
 function CreateStore({ onDone }) {

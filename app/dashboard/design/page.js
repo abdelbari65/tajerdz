@@ -9,7 +9,7 @@ import Icon from "@/components/Icon";
 const TABS = [
   ["presets", "قوالب جاهزة", "sparkles"], ["colors", "الألوان", "swatch"], ["type", "الخطوط", "text"], ["shape", "الشكل والأزرار", "layout"],
   ["header", "الرأس والإعلان", "megaphone"], ["hero", "الواجهة الرئيسية", "image"], ["cards", "بطاقات المنتجات", "grid"], ["product", "صفحة المنتج", "box"],
-  ["footer", "الفوتر والتواصل", "globe"], ["advanced", "متقدم", "code"],
+  ["footer", "الفوتر والتواصل", "globe"], ["lang", "اللغات", "globe"], ["advanced", "متقدم", "code"],
 ];
 
 // ---------- small controls ----------
@@ -30,7 +30,7 @@ const Group = ({ title, children }) => <div className="dz-grp"><h4>{title}</h4>{
 export default function Designer() {
   const { store, reload } = useStore();
   const [t, setT] = useState(() => themeOf(store));
-  const [hist, setHist] = useState([]), [tab, setTab] = useState("presets"), [dev, setDev] = useState(() => typeof window !== "undefined" && innerWidth < 900 ? "mobile" : "desktop"), [page, setPage] = useState("home");
+  const [hist, setHist] = useState([]), [tab, setTab] = useState(() => typeof window !== "undefined" && new URLSearchParams(location.search).get("tab") || "presets"), [dev, setDev] = useState(() => typeof window !== "undefined" && innerWidth < 900 ? "mobile" : "desktop"), [page, setPage] = useState("home");
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState(""), [mob, setMob] = useState(false), [pid, setPid] = useState(null);
   const frame = useRef(null), saved = useRef(JSON.stringify(themeOf(store)));
   const dirty = JSON.stringify(t) !== saved.current;
@@ -113,6 +113,13 @@ export default function Designer() {
         <div className="dz-btns">{[["solid", "ممتلئ"], ["gradient", "متدرج"], ["outline", "إطار"]].map(([v, l]) =>
           <button type="button" key={v} className={"dz-bt" + (t.btn_style === v ? " on" : "")} onClick={() => set("btn_style", v)}>
             <span style={{ borderRadius: t.btn_radius, background: v === "gradient" ? `linear-gradient(135deg,${t.primary},${t.accent})` : v === "outline" ? "transparent" : t.primary, color: v === "outline" ? t.primary : "#fff", border: v === "outline" ? `2px solid ${t.primary}` : 0 }}>اطلب الآن</span><small>{l}</small></button>)}</div>
+      </Group>
+    </>,
+    lang: <>
+      <p className="dz-intro">اختار اللغة اللي يتعرض بيها المتجر للزبائن. النصوص الجاهزة (الأزرار، الفورم، التوصيل…) تتبدل وحدها. النصوص اللي كتبتها أنت بيدك تبقى كيما هي، بدلها من الخانات تاعها.</p>
+      <Group title="لغة المتجر">
+        <Seg {...P} k="lang" label="اللغة الأساسية" opts={[["ar", "العربية"], ["fr", "Français"], ["en", "English"]]} />
+        <Toggle {...P} k="lang_switch" label="زر تبديل اللغة للزبون" hint="يبان فوق في المتجر، والزبون يختار العربية، الفرنسية ولا الإنجليزية" />
       </Group>
     </>,
     header: <>

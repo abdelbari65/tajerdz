@@ -1126,3 +1126,21 @@ body:has(.pro) .btn,body:has(.pro) .btn:hover{box-shadow:none!important}
 .pro .side-sub .btn{background:#fff;color:#18181b}
 .pro .side-sub .pill{background:rgba(255,255,255,.1)!important;color:#fff!important}
 .pro .side-out{color:#a1a1aa!important}
+/* collapsible sidebar */
+.pro .side-nav{display:grid;gap:2px;align-content:start;padding-top:8px}
+.br-h{width:100%;border:0;background:none;cursor:pointer;font:inherit;text-align:start}
+.br-car{margin-inline-start:auto;transition:transform .2s;opacity:.6;color:#a1a1aa!important}
+.br.open .br-car{transform:rotate(180deg)}
+.br-h .cnt{margin-inline-start:auto}.br-h .cnt+.br-car{margin-inline-start:6px}
+.pro .side .br-h.here{color:#fff}
+.br-kids{display:grid;gap:1px;margin:2px 0 6px;padding-inline-start:22px;position:relative}
+.br-kids:before{content:"";position:absolute;inset-inline-start:21px;top:4px;bottom:4px;width:1px;background:rgba(255,255,255,.12)}
+.br-kids .k{display:flex;align-items:center;gap:9px;padding:7px 12px;margin-inline-start:10px;border-radius:9px;color:#a1a1aa;text-decoration:none;font-size:13.5px;position:relative}
+.br-kids .k svg{color:var(--c);flex:none}
+.br-kids .k:hover{background:rgba(255,255,255,.06);color:#fff}
+.br-kids .k.on{background:rgba(255,255,255,.1);color:#fff;font-weight:600}
+.br-kids .k .cnt{margin-inline-start:auto;background:#fff;color:#18181b;font-size:11px;border-radius:99px;padding:0 7px;font-weight:700}
+/* storefront language switcher */
+.s-lang{width:auto;min-height:36px;height:36px;padding:0 10px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer}
+html[dir=ltr] body.shop{font-family:"Inter","IBM Plex Sans Arabic",system-ui,sans-serif}
+.pro .side-sub .btn{background:#fff!important;color:#18181b!important}
