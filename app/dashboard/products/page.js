@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase, dzd, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
 
-const EMPTY = { name: "", description: "", price: "", compare_price: "", image_url: "", active: true };
+const EMPTY = { name: "", description: "", price: "", compare_price: "", image_url: "", images: [], active: true };
 
 export default function Products() {
   const { store, user } = useStore();
@@ -12,19 +12,30 @@ export default function Products() {
   useEffect(() => { load(); }, []);
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
-  async function upload(file) {
-    if (!file) return;
-    if (file.size > 3e6) { setErr("الصورة كبيرة، الحد 3 ميغا"); return; }
+  async function upload(files) {
+    files = [...(files || [])].slice(0, 8);
+    if (!files.length) return;
     setBusy(true); setErr("");
-    const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${(file.name.split(".").pop() || "jpg").toLowerCase()}`;
-    const { error } = await supabase.storage.from("products").upload(path, file, { contentType: file.type });
-    if (error) setErr(errMsg(error)); else set("image_url", supabase.storage.from("products").getPublicUrl(path).data.publicUrl);
+    const urls = [];
+    for (const file of files) {
+      if (file.size > 3e6) { setErr("صورة كبيرة (الحد 3 ميغا): " + file.name); continue; }
+      const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${(file.name.split(".").pop() || "jpg").toLowerCase()}`;
+      const { error } = await supabase.storage.from("products").upload(path, file, { contentType: file.type });
+      if (error) setErr(errMsg(error)); else urls.push(supabase.storage.from("products").getPublicUrl(path).data.publicUrl);
+    }
+    setForm(f => { const all = [f.image_url, ...(f.images || []), ...urls].filter(Boolean).slice(0, 10); return { ...f, image_url: all[0] || "", images: all.slice(1) }; });
     setBusy(false);
+  }
+  function removeImg(u) {
+    setForm(f => { const all = [f.image_url, ...(f.images || [])].filter(x => x && x !== u); return { ...f, image_url: all[0] || "", images: all.slice(1) }; });
+  }
+  function makeMain(u) {
+    setForm(f => { const all = [f.image_url, ...(f.images || [])].filter(Boolean); const rest = all.filter(x => x !== u); return { ...f, image_url: u, images: rest }; });
   }
   async function save(e) {
     e.preventDefault(); setBusy(true); setErr("");
     const row = { store_id: store.id, name: form.name.trim(), description: form.description || null, price: Number(form.price),
-      compare_price: form.compare_price === "" || form.compare_price == null ? null : Number(form.compare_price), image_url: form.image_url || null, active: form.active };
+      compare_price: form.compare_price === "" || form.compare_price == null ? null : Number(form.compare_price), image_url: form.image_url || null, images: form.images || [], active: form.active };
     const q = form.id ? supabase.from("products").update(row).eq("id", form.id) : supabase.from("products").insert(row);
     const { error } = await q; setBusy(false);
     if (error) setErr(errMsg(error)); else { setForm(null); load(); }
@@ -45,9 +56,18 @@ export default function Products() {
           <div className="f"><label htmlFor="c">السعر القديم (اختياري)</label><input id="c" type="number" min="0" value={form.compare_price ?? ""} onChange={e => set("compare_price", e.target.value)} /></div>
         </div>
         <label htmlFor="d">الوصف</label><textarea id="d" value={form.description || ""} onChange={e => set("description", e.target.value)} />
-        <label htmlFor="i">صورة المنتج</label>
-        <input id="i" type="file" accept="image/jpeg,image/png,image/webp" onChange={e => upload(e.target.files[0])} />
-        {form.image_url && <img src={form.image_url} alt="" style={{ width: 120, borderRadius: 10, marginTop: 8 }} />}
+        <label htmlFor="i">صور المنتج (حتى 10، الأولى هي الرئيسية)</label>
+        <input id="i" type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={e => { upload(e.target.files); e.target.value = ""; }} />
+        <div className="row" style={{ marginTop: 8 }}>
+          {[form.image_url, ...(form.images || [])].filter(Boolean).map((u, i) => (
+            <div key={u} style={{ position: "relative" }}>
+              <img src={u} alt="" style={{ width: 84, height: 84, objectFit: "cover", borderRadius: 10, border: i === 0 ? "3px solid #0b6e4f" : "1px solid #ddd" }} />
+              <div className="row" style={{ gap: 2, justifyContent: "center" }}>
+                {i > 0 && <button type="button" className="btn light sm" style={{ minHeight: 26, padding: "0 6px", fontSize: 11 }} onClick={() => makeMain(u)}>رئيسية</button>}
+                <button type="button" className="btn light sm" style={{ minHeight: 26, padding: "0 6px", fontSize: 11, color: "#d21034" }} onClick={() => removeImg(u)}>✕</button>
+              </div>
+            </div>))}
+        </div>
         <label><input type="checkbox" style={{ width: "auto", minHeight: 0 }} checked={form.active} onChange={e => set("active", e.target.checked)} /> ظاهر في المتجر</label>
         <div className="row" style={{ marginTop: 14 }}>
           <button className="btn" disabled={busy}>{busy ? "..." : "حفظ"}</button>

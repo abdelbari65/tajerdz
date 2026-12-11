@@ -30,3 +30,5 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:10px 8px;
 .pimg img{width:100%;height:100%;object-fit:cover}
 .price{font-weight:800;color:var(--g);font-size:18px}.old{text-decoration:line-through;color:var(--mute);font-size:14px;margin-inline-start:6px}
 .auth{max-width:420px;margin:40px auto}
+.buybar{display:none}
+@media(max-width:700px){.buybar{display:flex;position:fixed;bottom:10px;right:10px;left:86px;min-height:54px;font-size:17px;z-index:15;box-shadow:0 6px 18px rgba(0,0,0,.25)}body{padding-bottom:70px}}

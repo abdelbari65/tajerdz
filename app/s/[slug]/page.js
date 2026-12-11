@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { supabase, dzd } from "@/lib/supabase";
-import { useShop, ShopHeader, Closed } from "../shop";
+import { useShop, ShopHeader, Closed, WhatsAppButton } from "../shop";
 
 export default function Shop() {
   const { slug } = useParams();
@@ -14,7 +14,7 @@ export default function Shop() {
   if (!store) return <Closed />;
   return (
     <>
-      <ShopHeader store={store} />
+      <ShopHeader store={store} big />
       <div className="wrap">
         {!items ? <p className="mute">...</p> : items.length === 0 ? <p className="mute">لا توجد منتجات حاليا.</p> : (
           <div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(160px,1fr))" }}>
@@ -28,6 +28,7 @@ export default function Shop() {
           </div>
         )}
       </div>
+      <WhatsAppButton store={store} />
       <footer className="mute small" style={{ textAlign: "center", padding: 24 }}>متجر مصنوع بـ <a href="/">TajerDZ</a></footer>
     </>
   );
