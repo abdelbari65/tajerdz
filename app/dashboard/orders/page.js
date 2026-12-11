@@ -7,6 +7,7 @@ import PageHead, { Empty } from "@/components/PageHead";
 import Icon from "@/components/Icon";
 import { formOf, fill, waLink } from "@/lib/form";
 import { riskOf, RISK_UI, wilayaRates } from "@/lib/risk";
+import OrderEditor from "@/components/OrderEditor";
 
 const CARRIERS = ["Yalidine", "ZR Express", "Ecotrack", "Maystro Delivery", "Noest Express", "Procolis", "Guepex", "DHD", "World Express", "Anderson", "E-com Delivery", "Speedmail", "أخرى"];
 const TABS = ["all", "pending", "no_answer", "postponed", "confirmed", "shipped", "delivered", "returned", "cancelled"];
@@ -87,7 +88,7 @@ export default function Orders() {
     if (ok) setSel(new Set(bad.map(b => b.id))); load();
   }
   const [carriers, setCarriers] = useState(null);
-  const [exp, setExp] = useState(new Set()), [moved, setMoved] = useState(null);
+  const [exp, setExp] = useState(new Set()), [moved, setMoved] = useState(null), [edit, setEdit] = useState(null);
   useEffect(() => { (async () => { const { data: { session } } = await supabase.auth.getSession(); if (!session) return;
     const r = await fetch("/api/ship", { headers: { Authorization: "Bearer " + session.access_token } }).then(r => r.json()).catch(() => ({})); setCarriers(r.ready || []); })(); }, []);
   const base = useMemo(() => (list || []).filter(o => (range === "all" || Date.now() - new Date(o.created_at) < Number(range) * 864e5) && (!wil || String(o.wilaya) === wil) && (!mine || o.assigned_to === myEmail) &&
@@ -117,7 +118,8 @@ export default function Orders() {
         <button className="btn light" onClick={() => window.dispatchEvent(new Event("open-assistant"))}><Icon name="sparkle" size={18} />اطلب من المساعد</button>
         {store._role && store._role !== "owner" && <button className={"btn " + (mine ? "" : "light")} onClick={() => setMine(m => !m)}><Icon name="user" size={18} />طلباتي فقط</button>}
         <button className="btn light" onClick={load}><Icon name="refresh" size={18} />تحديث</button>
-        <button className="btn" onClick={exportCsv} disabled={!shown.length}><Icon name="download" size={18} />تصدير Excel</button>
+        <button className="btn light" onClick={exportCsv} disabled={!shown.length}><Icon name="download" size={18} />تصدير Excel</button>
+        <button className="btn" onClick={() => setEdit("new")}><Icon name="plus" size={18} />طلب جديد</button>
       </PageHead>
 
       <div className="o-flow">
@@ -171,13 +173,17 @@ export default function Orders() {
                 {o.status === "confirmed" && !o.tracking && <button className="ib" onClick={() => manualShip(o)} title="شحن"><Icon name="truck" size={18} /></button>}
                 <a className="ib" href={"tel:" + o.phone} title="اتصال"><Icon name="phone" size={18} /></a>
                 <a className="ib wa" href={waMsg(o, o.tracking ? FM.wa_ship : FM.wa_confirm)} target="_blank" rel="noopener" title="واتساب"><Icon name="whatsapp" size={18} /></a>
-                <button className="o-more" onClick={() => setOpen(o.id)}>كل التفاصيل والتعديل</button>
+                <button className="o-more" onClick={() => setEdit(o)}><Icon name="edit" size={16} /> تعديل</button><button className="o-more" onClick={() => setOpen(o.id)}>كل التفاصيل</button>
               </div>
               <span className="o-chev" aria-hidden="true"><Icon name="down" size={18} /></span>
             </div>); })}
         </div>
       )}
 
+      {edit && <OrderEditor store={store} order={edit === "new" ? null : edit} onClose={() => setEdit(null)} onSaved={(o, isNew) => {
+        setEdit(null);
+        if (isNew) { setList(l => [o, ...(l || [])]); setMoved({ n: 1, to: o.status }); } else patch(o.id, o);
+      }} />}
       {cur && <>
         <div className="veil" style={{ display: "block", zIndex: 80 }} onClick={() => setOpen(null)} />
         <aside className="o-drawer">
@@ -207,11 +213,12 @@ export default function Orders() {
           <label className="o-lbl">تغيير الحالة</label>
           <div className="o-stgrid">{Object.entries(STATUS).map(([k, [t, c]]) => <button key={k} className={cur.status === k ? "on" : ""} style={{ "--c": c }} onClick={() => setStatus(cur, k)}>{t}</button>)}</div>
           <div className="o-dact">
+            <button className="btn light" onClick={() => setEdit(cur)}><Icon name="edit" size={18} />تعديل الطلب</button>
             <a className="btn" href={"tel:" + cur.phone}><Icon name="phone" size={18} />اتصل</a>
             <a className="btn light wa-c" href={waMsg(cur, ["shipped", "delivered"].includes(cur.status) || cur.tracking ? FM.wa_ship : FM.wa_confirm)} target="_blank" rel="noopener"><Icon name="whatsapp" size={18} />{["shipped", "delivered"].includes(cur.status) || cur.tracking ? "رسالة الشحن" : "تأكيد بالواتساب"}</a>
             {["pending", "no_answer"].includes(cur.status) && <button className="btn light" onClick={() => attempt(cur)}><Icon name="phoneX" size={18} />لم يرد +1</button>}
             {cur.status === "confirmed" && !cur.tracking && <button className="btn light" onClick={() => manualShip(cur)}><Icon name="truck" size={18} />شحن</button>}
-            <button className="btn light" onClick={() => staffNote(cur)}><Icon name="edit" size={18} />ملاحظة</button>
+            <button className="btn light" onClick={() => staffNote(cur)}><Icon name="note" size={18} />ملاحظة داخلية</button>
             {!blocked.has(cur.phone) && <button className="btn light" style={{ color: "#e11d48" }} onClick={() => block(cur)}><Icon name="ban" size={18} />حظر الرقم</button>}
           </div>
         </aside>
