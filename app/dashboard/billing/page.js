@@ -12,7 +12,7 @@ const PLANS = [[1, ""], [3, ""], [6, "الأكثر طلبا"], [12, "أحسن ق
 export default function Billing() {
   const { store } = useStore();
   const [list, setList] = useState([]), [months, setMonths] = useState(3), [ref, setRef] = useState("");
-  const [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [cp, setCp] = useState(""), [file, setFile] = useState(null);
+  const [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [cp, setCp] = useState(""), [file, setFile] = useState(null), [method, setMethod] = useState("ccp");
   const load = () => supabase.from("payments").select("*").eq("store_id", store.id).order("created_at", { ascending: false }).then(({ data }) => setList(data || []));
   useEffect(() => { load(); }, []);
   const left = daysLeft(store.paid_until), pct = Math.max(0, Math.min(100, left / 30 * 100));
@@ -25,12 +25,19 @@ export default function Billing() {
     const path = `${user.id}/${Date.now()}.${(file.name.split(".").pop() || "jpg").toLowerCase()}`;
     const up = await supabase.storage.from("receipts").upload(path, file, { contentType: file.type });
     if (up.error) { setBusy(false); setErr(/bucket|not found/i.test(up.error.message) ? "شغّل ملف update-6.sql في Supabase أولا" : errMsg(up.error)); return; }
-    const { error } = await supabase.from("payments").insert({ store_id: store.id, months, reference: ref.trim() || "وصل مرفق", receipt_path: path });
+    const { error } = await supabase.from("payments").insert({ store_id: store.id, months, reference: `${M?.name || ""} · ${M?.amount || ""}${ref.trim() ? " · " + ref.trim() : ""}`, receipt_path: path });
     setBusy(false);
     if (error) setErr(errMsg(error)); else { setMsg("تم إرسال الدفعة. نفعّلو اشتراكك بعد المراجعة."); setRef(""); setFile(null); load(); }
   }
   const copy = (t) => { navigator.clipboard?.writeText(t); setCp(t); setTimeout(() => setCp(""), 1500); };
-  const ACC = [["CCP", process.env.NEXT_PUBLIC_CCP], ["BaridiMob RIP", process.env.NEXT_PUBLIC_BARIDIMOB], ...(process.env.NEXT_PUBLIC_REDOTPAY || "").split("|").map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf(":"); return i > 0 ? ["RedotPay " + x.slice(0, i).trim(), x.slice(i + 1).trim()] : ["RedotPay", x]; })];
+  const RP = (process.env.NEXT_PUBLIC_REDOTPAY || "").split("|").map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf(":"); return i > 0 ? [x.slice(0, i).trim(), x.slice(i + 1).trim()] : ["ID", x]; });
+  const USD = Number(process.env.NEXT_PUBLIC_PRICE_USD) || 10;
+  const METHODS = [
+    { id: "ccp", name: "CCP", sub: "تحويل من البوسطة", cur: "دج", color: "#eab308", amount: dzd(months * PRICE), rows: [["رقم الحساب CCP", process.env.NEXT_PUBLIC_CCP]], how: "روح للبوسطة ولا استعمل تطبيق BaridiMob وحوّل للحساب هذا." },
+    { id: "baridi", name: "BaridiMob", sub: "من تطبيق الهاتف", cur: "دج", color: "#2563eb", amount: dzd(months * PRICE), rows: [["RIP", process.env.NEXT_PUBLIC_BARIDIMOB]], how: "افتح BaridiMob ← تحويل ← الصق الـ RIP واكتب المبلغ." },
+    { id: "redot", name: "RedotPay", sub: "بالدولار / USDT", cur: "$", color: "#e11d48", amount: `${months * USD} $`, rows: RP.map(([k, v]) => [k === "ID" ? "المعرّف (ID)" : k === "Email" ? "الإيميل" : k, v]), how: "افتح RedotPay ← Send ← اختار ID ولا Email ← الصق المعلومة وابعث المبلغ بالدولار (USDT)." },
+  ].filter(m => m.rows.some(([, v]) => v));
+  const M = METHODS.find(m => m.id === method) || METHODS[0];
   return (
     <>
       <PageHead title="الاشتراك" sub={`${dzd(PRICE)} في الشهر — كل المزايا مشمولة، بلا عمولة على المبيعات.`} />
@@ -52,8 +59,14 @@ export default function Billing() {
         <div className="bl-plans">{PLANS.map(([m, tag]) => <button type="button" key={m} className={"bl-plan" + (months === m ? " on" : "")} onClick={() => setMonths(m)}>
           {tag && <em>{tag}</em>}<b>{m} {m === 1 ? "شهر" : m < 11 ? "أشهر" : "شهر"}</b><span>{dzd(m * PRICE)}</span><small>{dzd(PRICE)} / شهر</small></button>)}</div>
         <div className="bl-steps">
-          <div className="bl-step"><span>1</span><div><b>حوّل {dzd(months * PRICE)}</b>
-            {ACC.map(([k, v]) => <div key={k} className="bl-acc"><small>{k}</small><code dir="ltr">{v || "—"}</code>{v && <button type="button" onClick={() => copy(v)}><Icon name={cp === v ? "check" : "copy"} size={16} /></button>}</div>)}</div></div>
+          <div className="bl-step"><span>1</span><div><b>اختار طريقة الدفع</b>
+            <div className="pm-grid">{METHODS.map(m => <button type="button" key={m.id} className={"pm" + (M?.id === m.id ? " on" : "")} style={{ "--c": m.color }} onClick={() => setMethod(m.id)}>
+              <i>{m.name.slice(0, 1)}</i><div><b>{m.name}</b><small>{m.sub}</small></div><em>{m.cur}</em></button>)}</div>
+            {M && <div className="pm-box" style={{ "--c": M.color }}>
+              <div className="pm-amt"><small>المبلغ اللي تبعثو</small><b>{M.amount}</b><span>{months} {months === 1 ? "شهر" : "أشهر"}</span></div>
+              {M.rows.filter(([, v]) => v).map(([k, v]) => <div key={k} className="bl-acc"><small>{k}</small><code dir="ltr">{v}</code><button type="button" onClick={() => copy(v)} aria-label="نسخ"><Icon name={cp === v ? "check" : "copy"} size={16} /></button></div>)}
+              <p className="pm-how"><Icon name="note" size={16} /> {M.how}</p>
+            </div>}</div></div>
           <div className="bl-step"><span>2</span><div><b>ابعث صورة وصل الدفع</b>
             <form onSubmit={submit} style={{ marginTop: 8, display: "grid", gap: 10 }}>
               <label className={"bl-up" + (file ? " on" : "")}>
