@@ -5,7 +5,7 @@ import { CardHead } from "@/components/PageHead";
 import Icon from "@/components/Icon";
 import { swatch } from "@/lib/form";
 
-const BADGES = ["", "الأكثر مبيعا", "جديد", "عرض محدود", "تخفيض", "حصري"];
+const BADGES = [["", "بدون", "x"], ["الأكثر مبيعا", "الأكثر مبيعا", "fire"], ["جديد", "جديد", "sparkles"], ["عرض محدود", "عرض محدود", "clock"], ["تخفيض", "تخفيض", "tag"], ["حصري", "حصري", "star"]];
 
 function Sec({ id, icon, title, desc, children, right }) {
   return <section className="card pe-sec" id={id}><div className="row between" style={{ alignItems: "flex-start" }}><div style={{ flex: 1 }}><CardHead icon={icon} title={title} desc={desc} /></div>{right}</div>{children}</section>;
@@ -187,7 +187,7 @@ export default function Editor({ initial, store, user, categories, onClose }) {
             <label className="tg"><span><b>{f.active ? "ظاهر في المتجر" : "مخفي"}</b><span className="small mute" style={{ display: "block" }}>{f.active ? "الزبائن يقدرو يطلبوه" : "ما يبانش للزبائن"}</span></span>
               <input type="checkbox" checked={f.active} onChange={e => set("active", e.target.checked)} /><i /></label>
             <label>شارة على الصورة</label>
-            <div className="row" style={{ gap: 6 }}>{BADGES.map(b => <button type="button" key={b} className={"chip sm" + ((f.badge || "") === b ? " on" : "")} onClick={() => set("badge", b)}>{b || "بدون"}</button>)}</div>
+            <div className="bdg-grid">{BADGES.map(([b, t, ic]) => <button type="button" key={b} className={"bdg-opt" + ((f.badge || "") === b ? " on" : "")} onClick={() => set("badge", b)}><Icon name={ic} size={16} /><span>{t}</span></button>)}</div>
           </div>
           <div className="card pv-card">
             <div className="small mute" style={{ marginBottom: 8 }}>كيفاش يبان في المتجر</div>
