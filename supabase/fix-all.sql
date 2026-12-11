@@ -1,0 +1,650 @@
+-- fix-all: update-2..10 (safe to re-run)
+
+-- ===== update-2 =====
+-- TajerDZ — التحديث 2: العروض، المتغيرات، التوصيل (Yalidine)، التتبع
+-- انسخ هاد الملف كامل وحطو فـ Supabase ← SQL Editor ← Run (تقدر تعاودو بلا مشكل)
+
+alter table public.products add column if not exists offers jsonb not null default '[]';
+alter table public.products add column if not exists variants jsonb not null default '[]';
+alter table public.orders add column if not exists variant text;
+alter table public.orders add column if not exists offer_label text;
+alter table public.orders add column if not exists carrier text;
+alter table public.orders add column if not exists tracking text;
+alter table public.stores add column if not exists from_wilaya smallint check (from_wilaya between 1 and 58);
+
+-- مفاتيح شركة التوصيل (سرية: غير صاحب المتجر يشوفها)
+create table if not exists public.store_secrets (
+  store_id uuid primary key references public.stores(id) on delete cascade,
+  yalidine_id text,
+  yalidine_token text,
+  updated_at timestamptz not null default now()
+);
+alter table public.store_secrets enable row level security;
+drop policy if exists secrets_owner on public.store_secrets;
+drop policy if exists secrets_owner on public.store_secrets;
+create policy secrets_owner on public.store_secrets for all to authenticated
+  using (store_id = public.my_store_id()) with check (store_id = public.my_store_id());
+grant select, insert, update, delete on public.store_secrets to authenticated;
+
+-- المجموع يبقى صحيح مع العروض
+create or replace function public.protect_order() returns trigger
+language plpgsql as $$
+begin
+  new.store_id := old.store_id; new.product_id := old.product_id;
+  new.product_name := old.product_name; new.unit_price := old.unit_price;
+  new.created_at := old.created_at; new.offer_label := old.offer_label; new.variant := old.variant;
+  if new.qty is distinct from old.qty then
+    new.offer_label := null;
+    new.total := new.unit_price * new.qty + new.delivery_fee;
+  else
+    new.total := old.total - old.delivery_fee + new.delivery_fee;
+  end if;
+  return new;
+end $$;
+
+create or replace function public.place_order_v2(
+  p_product uuid, p_qty integer, p_name text, p_phone text,
+  p_wilaya integer, p_commune text, p_address text,
+  p_delivery_type text, p_note text, p_variant text, p_offer integer
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  pr public.products; st public.stores; fee integer; oid uuid; recent integer;
+  off jsonb; subtotal integer; unit integer; olabel text;
+begin
+  select * into pr from public.products where id = p_product and active;
+  if not found then raise exception 'المنتج غير متوفر'; end if;
+  select * into st from public.stores where id = pr.store_id;
+  if not public.store_open(st) then raise exception 'المتجر مغلق حاليا'; end if;
+
+  if p_offer is not null then
+    off := pr.offers -> p_offer;
+    if off is null then raise exception 'العرض غير متوفر'; end if;
+    p_qty := (off ->> 'qty')::integer;
+    subtotal := (off ->> 'price')::integer;
+    if p_qty is null or p_qty < 1 or subtotal is null or subtotal < 0 then raise exception 'العرض غير صحيح'; end if;
+    unit := round(subtotal::numeric / p_qty);
+    olabel := left(coalesce(off ->> 'label', p_qty || ' قطع'), 80);
+  else
+    if p_qty is null or p_qty < 1 or p_qty > 50 then raise exception 'الكمية غير صحيحة'; end if;
+    unit := pr.price; subtotal := pr.price * p_qty;
+  end if;
+
+  p_phone := regexp_replace(coalesce(p_phone,''), '[^0-9]', '', 'g');
+  if p_phone ~ '^213[5-7][0-9]{8}$' then p_phone := '0' || substr(p_phone, 4); end if;
+  if p_phone !~ '^0[5-7][0-9]{8}$' then raise exception 'رقم الهاتف غير صحيح'; end if;
+  if char_length(trim(coalesce(p_name,''))) < 2 then raise exception 'الاسم مطلوب'; end if;
+  if char_length(trim(coalesce(p_commune,''))) < 2 then raise exception 'البلدية مطلوبة'; end if;
+  if p_wilaya is null or p_wilaya < 1 or p_wilaya > 58 then raise exception 'الولاية غير صحيحة'; end if;
+  if p_delivery_type not in ('home','desk') then raise exception 'نوع التوصيل غير صحيح'; end if;
+  if st.require_address and p_delivery_type = 'home' and char_length(trim(coalesce(p_address,''))) < 3 then
+    raise exception 'العنوان مطلوب'; end if;
+  if jsonb_array_length(pr.variants) > 0 and char_length(trim(coalesce(p_variant,''))) = 0 then
+    raise exception 'اختر المقاس/اللون'; end if;
+
+  if exists (select 1 from public.blacklist where store_id = st.id and phone = p_phone) then
+    raise exception 'تعذر إرسال الطلب، تواصل مع المتجر'; end if;
+  select count(*) into recent from public.orders
+    where store_id = st.id and phone = p_phone and created_at > now() - interval '24 hours';
+  if recent >= st.max_orders_per_day then
+    raise exception 'تم استلام طلبك من قبل، سنتصل بك قريبا'; end if;
+
+  select case when p_delivery_type = 'home' then home_fee else desk_fee end into fee
+    from public.delivery_fees where store_id = st.id and wilaya = p_wilaya;
+  if found and fee is null then raise exception 'هذا النوع من التوصيل غير متوفر لهذه الولاية'; end if;
+  fee := coalesce(fee, 0);
+
+  insert into public.orders (store_id, product_id, product_name, unit_price, qty, delivery_type,
+    delivery_fee, total, customer_name, phone, wilaya, commune, address, note, variant, offer_label)
+  values (st.id, pr.id, pr.name, unit, p_qty, p_delivery_type, fee,
+    subtotal + fee, trim(p_name), p_phone, p_wilaya, trim(p_commune),
+    nullif(trim(coalesce(p_address,'')),''), nullif(trim(coalesce(p_note,'')),''),
+    nullif(left(trim(coalesce(p_variant,'')),120),''), olabel)
+  returning id into oid;
+  return oid;
+end $$;
+grant execute on function public.place_order_v2(uuid,integer,text,text,integer,text,text,text,text,text,integer) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===== update-3 =====
+-- TajerDZ update 3: form builder, coupons, abandoned carts, stock, new statuses, free shipping
+alter table public.stores add column if not exists form jsonb not null default '{}'::jsonb;
+alter table public.stores add column if not exists free_ship_over integer;
+alter table public.products add column if not exists stock integer;
+alter table public.orders add column if not exists discount integer not null default 0;
+alter table public.orders add column if not exists coupon text;
+alter table public.orders add column if not exists phone2 text;
+alter table public.orders add column if not exists source text;
+alter table public.orders add column if not exists attempts integer not null default 0;
+alter table public.orders add column if not exists staff_note text;
+
+alter table public.orders drop constraint if exists orders_status_check;
+alter table public.orders add constraint orders_status_check
+  check (status in ('pending','no_answer','postponed','confirmed','shipped','delivered','returned','cancelled'));
+
+create table if not exists public.coupons (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references public.stores(id) on delete cascade,
+  code text not null,
+  kind text not null default 'percent' check (kind in ('percent','fixed')),
+  value integer not null check (value > 0),
+  max_uses integer,
+  used integer not null default 0,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  unique (store_id, code)
+);
+alter table public.coupons enable row level security;
+drop policy if exists coupons_owner on public.coupons;
+drop policy if exists coupons_owner on public.coupons;
+create policy coupons_owner on public.coupons for all to authenticated
+  using (store_id = public.my_store_id()) with check (store_id = public.my_store_id());
+grant select, insert, update, delete on public.coupons to authenticated;
+
+create table if not exists public.abandoned (
+  id uuid primary key default gen_random_uuid(),
+  store_id uuid not null references public.stores(id) on delete cascade,
+  product_id uuid references public.products(id) on delete set null,
+  product_name text, name text, phone text not null, wilaya integer,
+  converted boolean not null default false,
+  created_at timestamptz not null default now(),
+  unique (store_id, phone, product_id)
+);
+alter table public.abandoned enable row level security;
+drop policy if exists abandoned_owner on public.abandoned;
+drop policy if exists abandoned_owner on public.abandoned;
+create policy abandoned_owner on public.abandoned for all to authenticated
+  using (store_id = public.my_store_id()) with check (store_id = public.my_store_id());
+grant select, update, delete on public.abandoned to authenticated;
+
+create or replace function public.save_abandoned(p_product uuid, p_name text, p_phone text, p_wilaya integer)
+returns void language plpgsql security definer set search_path = public as $$
+declare pr public.products;
+begin
+  p_phone := regexp_replace(coalesce(p_phone,''), '[^0-9]', '', 'g');
+  if p_phone ~ '^213[5-7][0-9]{8}$' then p_phone := '0' || substr(p_phone, 4); end if;
+  if p_phone !~ '^0[5-7][0-9]{8}$' then return; end if;
+  select * into pr from public.products where id = p_product and active;
+  if not found then return; end if;
+  if exists (select 1 from public.orders where store_id = pr.store_id and phone = p_phone and product_id = pr.id
+             and created_at > now() - interval '3 days') then return; end if;
+  insert into public.abandoned (store_id, product_id, product_name, name, phone, wilaya)
+  values (pr.store_id, pr.id, pr.name, left(trim(coalesce(p_name,'')),80), p_phone,
+          case when p_wilaya between 1 and 58 then p_wilaya end)
+  on conflict (store_id, phone, product_id) do update
+    set name = excluded.name, wilaya = coalesce(excluded.wilaya, abandoned.wilaya), created_at = now(), converted = false;
+end $$;
+grant execute on function public.save_abandoned(uuid,text,text,integer) to anon, authenticated;
+
+create or replace function public.check_coupon(p_store uuid, p_code text)
+returns table(kind text, value integer) language sql security definer set search_path = public as $$
+  select kind, value from public.coupons
+  where store_id = p_store and code = upper(trim(p_code)) and active and (max_uses is null or used < max_uses);
+$$;
+grant execute on function public.check_coupon(uuid,text) to anon, authenticated;
+
+create or replace function public.protect_order() returns trigger
+language plpgsql as $$
+begin
+  new.store_id := old.store_id; new.product_id := old.product_id;
+  new.product_name := old.product_name; new.unit_price := old.unit_price;
+  new.created_at := old.created_at; new.offer_label := old.offer_label; new.variant := old.variant;
+  new.discount := old.discount; new.coupon := old.coupon; new.source := old.source;
+  if new.qty is distinct from old.qty then
+    new.offer_label := null;
+    new.total := greatest(0, new.unit_price * new.qty - new.discount) + new.delivery_fee;
+  else
+    new.total := old.total - old.delivery_fee + new.delivery_fee;
+  end if;
+  return new;
+end $$;
+
+create or replace function public.place_order_v3(
+  p_product uuid, p_qty integer, p_name text, p_phone text,
+  p_wilaya integer, p_commune text, p_address text,
+  p_delivery_type text, p_note text, p_variant text, p_offer integer,
+  p_coupon text, p_phone2 text, p_source text
+) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare
+  pr public.products; st public.stores; fee integer; oid uuid; recent integer;
+  off jsonb; subtotal integer; unit integer; olabel text; cp public.coupons; disc integer := 0;
+begin
+  select * into pr from public.products where id = p_product and active;
+  if not found then raise exception 'المنتج غير متوفر'; end if;
+  select * into st from public.stores where id = pr.store_id;
+  if not public.store_open(st) then raise exception 'المتجر مغلق حاليا'; end if;
+
+  if p_offer is not null then
+    off := pr.offers -> p_offer;
+    if off is null then raise exception 'العرض غير متوفر'; end if;
+    p_qty := (off ->> 'qty')::integer;
+    subtotal := (off ->> 'price')::integer;
+    if p_qty is null or p_qty < 1 or subtotal is null or subtotal < 0 then raise exception 'العرض غير صحيح'; end if;
+    unit := round(subtotal::numeric / p_qty);
+    olabel := left(coalesce(off ->> 'label', p_qty || ' قطع'), 80);
+  else
+    if p_qty is null or p_qty < 1 or p_qty > 50 then raise exception 'الكمية غير صحيحة'; end if;
+    unit := pr.price; subtotal := pr.price * p_qty;
+  end if;
+  if pr.stock is not null and pr.stock < p_qty then raise exception 'الكمية المطلوبة غير متوفرة في المخزون'; end if;
+
+  p_phone := regexp_replace(coalesce(p_phone,''), '[^0-9]', '', 'g');
+  if p_phone ~ '^213[5-7][0-9]{8}$' then p_phone := '0' || substr(p_phone, 4); end if;
+  if p_phone !~ '^0[5-7][0-9]{8}$' then raise exception 'رقم الهاتف غير صحيح'; end if;
+  p_phone2 := nullif(regexp_replace(coalesce(p_phone2,''), '[^0-9]', '', 'g'), '');
+  if p_phone2 is not null and p_phone2 !~ '^0[2-7][0-9]{8}$' then raise exception 'رقم الهاتف الثاني غير صحيح'; end if;
+  if char_length(trim(coalesce(p_name,''))) < 2 then raise exception 'الاسم مطلوب'; end if;
+  if char_length(trim(coalesce(p_commune,''))) < 2 then raise exception 'البلدية مطلوبة'; end if;
+  if p_wilaya is null or p_wilaya < 1 or p_wilaya > 58 then raise exception 'الولاية غير صحيحة'; end if;
+  if p_delivery_type not in ('home','desk') then raise exception 'نوع التوصيل غير صحيح'; end if;
+  if st.require_address and p_delivery_type = 'home' and char_length(trim(coalesce(p_address,''))) < 3 then
+    raise exception 'العنوان مطلوب'; end if;
+  if jsonb_array_length(pr.variants) > 0 and char_length(trim(coalesce(p_variant,''))) = 0 then
+    raise exception 'اختر المقاس/اللون'; end if;
+
+  if exists (select 1 from public.blacklist where store_id = st.id and phone = p_phone) then
+    raise exception 'تعذر إرسال الطلب، تواصل مع المتجر'; end if;
+  select count(*) into recent from public.orders
+    where store_id = st.id and phone = p_phone and created_at > now() - interval '24 hours';
+  if recent >= st.max_orders_per_day then
+    raise exception 'تم استلام طلبك من قبل، سنتصل بك قريبا'; end if;
+
+  if char_length(trim(coalesce(p_coupon,''))) > 0 then
+    select * into cp from public.coupons where store_id = st.id and code = upper(trim(p_coupon)) and active
+      and (max_uses is null or used < max_uses) for update;
+    if not found then raise exception 'كود التخفيض غير صالح'; end if;
+    disc := case when cp.kind = 'percent' then round(subtotal * least(cp.value,100) / 100.0) else least(cp.value, subtotal) end;
+    update public.coupons set used = used + 1 where id = cp.id;
+  end if;
+
+  select case when p_delivery_type = 'home' then home_fee else desk_fee end into fee
+    from public.delivery_fees where store_id = st.id and wilaya = p_wilaya;
+  if found and fee is null then raise exception 'هذا النوع من التوصيل غير متوفر لهذه الولاية'; end if;
+  fee := coalesce(fee, 0);
+  if st.free_ship_over is not null and subtotal - disc >= st.free_ship_over then fee := 0; end if;
+
+  insert into public.orders (store_id, product_id, product_name, unit_price, qty, delivery_type,
+    delivery_fee, total, customer_name, phone, wilaya, commune, address, note, variant, offer_label,
+    discount, coupon, phone2, source)
+  values (st.id, pr.id, pr.name, unit, p_qty, p_delivery_type, fee,
+    subtotal - disc + fee, trim(p_name), p_phone, p_wilaya, trim(p_commune),
+    nullif(trim(coalesce(p_address,'')),''), nullif(left(trim(coalesce(p_note,'')),500),''),
+    nullif(left(trim(coalesce(p_variant,'')),120),''), olabel,
+    disc, case when disc > 0 then upper(trim(p_coupon)) end, p_phone2, nullif(left(trim(coalesce(p_source,'')),60),''))
+  returning id into oid;
+
+  if pr.stock is not null then update public.products set stock = stock - p_qty where id = pr.id; end if;
+  update public.abandoned set converted = true where store_id = st.id and phone = p_phone;
+  return oid;
+end $$;
+grant execute on function public.place_order_v3(uuid,integer,text,text,integer,text,text,text,text,text,integer,text,text,text) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===== update-4 =====
+-- TajerDZ update 4: Google Sheets, Telegram, Facebook Conversions API, TikTok Events API
+-- Requests are sent from inside the database with pg_net, so the tokens never reach the browser.
+create extension if not exists pg_net;
+create extension if not exists pgcrypto with schema extensions;
+
+alter table public.store_secrets add column if not exists sheets_url text;
+alter table public.store_secrets add column if not exists tg_token text;
+alter table public.store_secrets add column if not exists tg_chat text;
+alter table public.store_secrets add column if not exists fb_capi_token text;
+alter table public.store_secrets add column if not exists fb_test_code text;
+alter table public.store_secrets add column if not exists tt_token text;
+alter table public.store_secrets add column if not exists tt_test_code text;
+alter table public.store_secrets add column if not exists tg_status boolean not null default false;
+
+create or replace function public._sha(t text) returns text language sql immutable as $$
+  select encode(extensions.digest(lower(trim(t)), 'sha256'), 'hex') $$;
+
+create or replace function public._order_json(o public.orders) returns jsonb language plpgsql stable set search_path = public as $$
+begin
+  return jsonb_build_object('id', o.id, 'date', to_char(o.created_at at time zone 'Africa/Algiers', 'YYYY-MM-DD HH24:MI'),
+    'name', o.customer_name, 'phone', o.phone, 'phone2', o.phone2, 'wilaya', o.wilaya, 'commune', o.commune,
+    'address', o.address, 'delivery', case when o.delivery_type = 'home' then 'منزل' else 'مكتب' end,
+    'product', o.product_name, 'variant', o.variant, 'offer', o.offer_label, 'qty', o.qty, 'price', o.unit_price,
+    'delivery_fee', o.delivery_fee, 'discount', o.discount, 'total', o.total, 'status', o.status, 'note', o.note,
+    'source', o.source, 'tracking', o.tracking);
+end $$;
+
+create or replace function public.send_order_hooks(p_order uuid, p_meta jsonb default '{}'::jsonb, p_event text default 'new')
+returns void language plpgsql security definer set search_path = public as $$
+declare o public.orders; st public.stores; sc public.store_secrets; hdr json; ip text; ua text; ts bigint; url text; ph text;
+begin
+  select * into o from public.orders where id = p_order; if not found then return; end if;
+  select * into st from public.stores where id = o.store_id;
+  select * into sc from public.store_secrets where store_id = o.store_id; if not found then return; end if;
+  begin hdr := nullif(current_setting('request.headers', true), '')::json; exception when others then hdr := null; end;
+  ip := trim(split_part(coalesce(hdr ->> 'x-forwarded-for', hdr ->> 'cf-connecting-ip', ''), ',', 1));
+  ua := coalesce(p_meta ->> 'ua', hdr ->> 'user-agent');
+  ts := extract(epoch from o.created_at)::bigint;
+  url := coalesce(p_meta ->> 'url', 'https://tajerdz.vercel.app/s/' || st.slug);
+  ph := '213' || substr(o.phone, 2);
+
+  if sc.sheets_url ~ '^https://script\.google\.com/' then
+    perform net.http_post(url := sc.sheets_url, body := public._order_json(o) || jsonb_build_object('event', p_event),
+      headers := '{"Content-Type":"application/json"}'::jsonb);
+  end if;
+
+  if sc.tg_token ~ '^[0-9]+:[A-Za-z0-9_-]+$' and sc.tg_chat is not null and (p_event <> 'update' or sc.tg_status) then
+    perform net.http_post(url := 'https://api.telegram.org/bot' || sc.tg_token || '/sendMessage',
+      body := jsonb_build_object('chat_id', sc.tg_chat, 'parse_mode', 'HTML', 'text',
+        case when p_event <> 'update' then
+          case when p_event = 'test' then '🧪 تجربة — ' else '' end || '🛒 <b>طلبية جديدة</b> — ' || st.name || E'\n\n' ||
+          '👤 ' || o.customer_name || E'\n📞 ' || o.phone || coalesce(' / ' || o.phone2, '') || E'\n' ||
+          '📍 ' || o.wilaya || ' — ' || o.commune || coalesce('، ' || o.address, '') || ' (' || case when o.delivery_type = 'home' then 'منزل' else 'مكتب' end || ')' || E'\n' ||
+          '📦 ' || o.product_name || coalesce(' — ' || o.variant, '') || ' ×' || o.qty || coalesce(E'\n🎁 ' || o.offer_label, '') || E'\n' ||
+          '💰 <b>' || o.total || ' دج</b>' || case when o.discount > 0 then ' (تخفيض ' || o.discount || ')' else '' end ||
+          coalesce(E'\n📝 ' || o.note, '') || coalesce(E'\n🔗 ' || o.source, '')
+        else '🔄 ' || o.customer_name || ' (' || o.phone || ') ← <b>' || o.status || '</b>' end),
+      headers := '{"Content-Type":"application/json"}'::jsonb);
+  end if;
+
+  if p_event <> 'new' then return; end if;
+
+  if sc.fb_capi_token is not null and st.fb_pixel ~ '^\d{5,20}$' then
+    perform net.http_post(
+      url := 'https://graph.facebook.com/v21.0/' || st.fb_pixel || '/events?access_token=' || sc.fb_capi_token,
+      body := jsonb_strip_nulls(jsonb_build_object('test_event_code', nullif(trim(sc.fb_test_code), ''), 'data', jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
+        'event_name', 'Purchase', 'event_time', ts, 'event_id', o.id::text, 'action_source', 'website', 'event_source_url', url,
+        'user_data', jsonb_strip_nulls(jsonb_build_object(
+          'ph', jsonb_build_array(public._sha(ph)),
+          'fn', jsonb_build_array(public._sha(split_part(o.customer_name, ' ', 1))),
+          'ln', case when position(' ' in trim(o.customer_name)) > 0 then jsonb_build_array(public._sha(substr(trim(o.customer_name), position(' ' in trim(o.customer_name)) + 1))) end,
+          'ct', jsonb_build_array(public._sha(o.commune)), 'country', jsonb_build_array(public._sha('dz')),
+          'external_id', jsonb_build_array(public._sha(o.phone)),
+          'client_ip_address', nullif(ip, ''), 'client_user_agent', ua,
+          'fbp', p_meta ->> 'fbp', 'fbc', p_meta ->> 'fbc')),
+        'custom_data', jsonb_build_object('currency', 'DZD', 'value', o.total, 'content_type', 'product',
+          'content_ids', jsonb_build_array(o.product_id::text), 'content_name', o.product_name, 'num_items', o.qty)))))),
+      headers := '{"Content-Type":"application/json"}'::jsonb);
+  end if;
+
+  if sc.tt_token is not null and st.tiktok_pixel ~ '^[A-Za-z0-9]{5,30}$' then
+    perform net.http_post(url := 'https://business-api.tiktok.com/open_api/v1.3/event/track/',
+      body := jsonb_strip_nulls(jsonb_build_object('event_source', 'web', 'event_source_id', st.tiktok_pixel,
+        'test_event_code', nullif(trim(sc.tt_test_code), ''),
+        'data', jsonb_build_array(jsonb_build_object('event', 'PlaceAnOrder', 'event_time', ts, 'event_id', o.id::text,
+          'user', jsonb_strip_nulls(jsonb_build_object('phone', public._sha('+' || ph), 'external_id', public._sha(o.phone),
+            'ttclid', p_meta ->> 'ttclid', 'ttp', p_meta ->> 'ttp', 'ip', nullif(ip, ''), 'user_agent', ua)),
+          'page', jsonb_build_object('url', url),
+          'properties', jsonb_build_object('currency', 'DZD', 'value', o.total, 'content_type', 'product',
+            'contents', jsonb_build_array(jsonb_build_object('content_id', o.product_id::text, 'content_name', o.product_name, 'quantity', o.qty, 'price', o.unit_price))))))),
+      headers := jsonb_build_object('Content-Type', 'application/json', 'Access-Token', sc.tt_token));
+  end if;
+end $$;
+revoke all on function public.send_order_hooks(uuid, jsonb, text) from public, anon, authenticated;
+
+create or replace function public.place_order_v4(
+  p_product uuid, p_qty integer, p_name text, p_phone text, p_wilaya integer, p_commune text, p_address text,
+  p_delivery_type text, p_note text, p_variant text, p_offer integer, p_coupon text, p_phone2 text, p_source text, p_meta jsonb
+) returns uuid language plpgsql security definer set search_path = public as $$
+declare oid uuid;
+begin
+  oid := public.place_order_v3(p_product, p_qty, p_name, p_phone, p_wilaya, p_commune, p_address, p_delivery_type,
+    p_note, p_variant, p_offer, p_coupon, p_phone2, p_source);
+  begin perform public.send_order_hooks(oid, coalesce(p_meta, '{}'::jsonb), 'new');
+  exception when others then raise warning 'hooks failed: %', sqlerrm; end;
+  return oid;
+end $$;
+grant execute on function public.place_order_v4(uuid,integer,text,text,integer,text,text,text,text,text,integer,text,text,text,jsonb) to anon, authenticated;
+
+create or replace function public.order_status_hook() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status is distinct from old.status or new.tracking is distinct from old.tracking then
+    begin perform public.send_order_hooks(new.id, '{}'::jsonb, 'update');
+    exception when others then raise warning 'hooks failed: %', sqlerrm; end;
+  end if;
+  return null;
+end $$;
+drop trigger if exists order_status_hook on public.orders;
+drop trigger if exists order_status_hook on public.orders;
+create trigger order_status_hook after update on public.orders for each row execute function public.order_status_hook();
+
+-- owner test button
+create or replace function public.test_hooks() returns text language plpgsql security definer set search_path = public as $$
+declare oid uuid;
+begin
+  select id into oid from public.orders where store_id = public.my_store_id() order by created_at desc limit 1;
+  if oid is null then return 'ما كاين حتى طلبية للتجربة'; end if;
+  perform public.send_order_hooks(oid, '{}'::jsonb, 'test');
+  return 'ok';
+exception when others then return sqlerrm;
+end $$;
+grant execute on function public.test_hooks() to authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===== update-5 =====
+-- TajerDZ update 5: richer products
+alter table public.products add column if not exists cost_price integer check (cost_price >= 0);
+alter table public.products add column if not exists sku text;
+alter table public.products add column if not exists category text;
+alter table public.products add column if not exists badge text;
+alter table public.products add column if not exists video_url text;
+alter table public.products add column if not exists features jsonb not null default '[]'::jsonb;
+alter table public.products add column if not exists faq jsonb not null default '[]'::jsonb;
+alter table public.products add column if not exists reviews jsonb not null default '[]'::jsonb;
+alter table public.products add column if not exists sort integer not null default 0;
+notify pgrst, 'reload schema';
+
+-- ===== update-6 =====
+-- TajerDZ update 6: payment receipt photo (private storage)
+alter table public.payments add column if not exists receipt_path text;
+insert into storage.buckets (id, name, public) values ('receipts', 'receipts', false) on conflict (id) do nothing;
+drop policy if exists "receipts_upload" on storage.objects;
+drop policy if exists "receipts_upload" on storage.objects;
+create policy "receipts_upload" on storage.objects for insert to authenticated
+  with check (bucket_id = 'receipts' and (storage.foldername(name))[1] = auth.uid()::text);
+drop policy if exists "receipts_read" on storage.objects;
+drop policy if exists "receipts_read" on storage.objects;
+create policy "receipts_read" on storage.objects for select to authenticated
+  using (bucket_id = 'receipts' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_admin()));
+notify pgrst, 'reload schema';
+
+-- ===== update-7 =====
+-- TajerDZ update 7: store designer (theme)
+alter table public.stores add column if not exists theme jsonb not null default '{}'::jsonb;
+notify pgrst, 'reload schema';
+
+-- ===== update-8 =====
+-- TajerDZ update 8: upsell after order, A/B testing, landing pages
+alter table public.products add column if not exists landing jsonb;
+
+-- ===== A/B testing events =====
+create table if not exists public.ab_events (
+  id bigint generated always as identity primary key,
+  store_id uuid not null references public.stores(id) on delete cascade,
+  variant text not null check (variant in ('A','B')),
+  kind text not null check (kind in ('view','order')),
+  created_at timestamptz not null default now()
+);
+create index if not exists ab_events_idx on public.ab_events(store_id, variant, kind);
+alter table public.ab_events enable row level security;
+drop policy if exists ab_owner on public.ab_events;
+drop policy if exists ab_owner on public.ab_events;
+create policy ab_owner on public.ab_events for select to authenticated using (store_id = public.my_store_id());
+drop policy if exists ab_owner_del on public.ab_events;
+drop policy if exists ab_owner_del on public.ab_events;
+create policy ab_owner_del on public.ab_events for delete to authenticated using (store_id = public.my_store_id());
+grant select, delete on public.ab_events to authenticated;
+
+create or replace function public.ab_hit(p_store uuid, p_variant text, p_kind text) returns void
+language sql security definer set search_path = public as $$
+  insert into public.ab_events(store_id, variant, kind)
+  select p_store, p_variant, p_kind where p_variant in ('A','B') and p_kind in ('view','order')
+    and exists (select 1 from public.stores where id = p_store);
+$$;
+grant execute on function public.ab_hit(uuid, text, text) to anon, authenticated;
+
+-- ===== Upsell: add a discounted product to a fresh order (same customer, same shipment) =====
+create or replace function public.add_upsell(p_order uuid) returns uuid
+language plpgsql security definer set search_path = public as $$
+declare o public.orders; st public.stores; pr public.products; up jsonb; price int; nid uuid;
+begin
+  select * into o from public.orders where id = p_order;
+  if not found or o.created_at < now() - interval '30 minutes' then raise exception 'انتهت مدة العرض'; end if;
+  select * into st from public.stores where id = o.store_id;
+  up := st.form -> 'upsell';
+  if up is null or coalesce((up ->> 'on')::boolean, false) = false then raise exception 'العرض غير متوفر'; end if;
+  select * into pr from public.products where id = (up ->> 'product')::uuid and store_id = o.store_id and active;
+  if not found or pr.id = o.product_id then raise exception 'المنتج غير متوفر'; end if;
+  if exists (select 1 from public.orders where store_id = o.store_id and phone = o.phone and product_id = pr.id
+             and created_at > now() - interval '30 minutes') then raise exception 'تمت إضافته من قبل'; end if;
+  price := greatest(0, coalesce(nullif(up ->> 'price', '')::int, pr.price));
+  insert into public.orders (store_id, product_id, product_name, unit_price, qty, delivery_type, delivery_fee, total,
+    customer_name, phone, phone2, wilaya, commune, address, note, source)
+  values (o.store_id, pr.id, pr.name, price, 1, o.delivery_type, 0, price,
+    o.customer_name, o.phone, o.phone2, o.wilaya, o.commune, o.address,
+    'عرض إضافي — يتبعث مع الطلبية ' || left(o.id::text, 8), o.source)
+  returning id into nid;
+  begin perform public.send_order_hooks(nid, '{}'::jsonb, 'new'); exception when others then null; end;
+  return nid;
+end $$;
+grant execute on function public.add_upsell(uuid) to anon, authenticated;
+
+notify pgrst, 'reload schema';
+
+-- ===== update-9 =====
+-- TajerDZ update 9: one-click Google Sheets (OAuth) + one-click Telegram (platform bot)
+alter table public.store_secrets add column if not exists g_token text;   -- encrypted refresh token (only the server can read it)
+alter table public.store_secrets add column if not exists g_sheet text;   -- spreadsheet id
+alter table public.store_secrets add column if not exists g_email text;
+alter table public.store_secrets add column if not exists tg_link text;   -- one-time link code
+alter table public.store_secrets add column if not exists tg_link_at timestamptz;
+alter table public.store_secrets add column if not exists tg_name text;
+alter table public.store_secrets add column if not exists tg_daily boolean not null default false;
+
+-- private platform settings (no grants: only security definer functions read them)
+create table if not exists public.app_config (key text primary key, value text);
+alter table public.app_config enable row level security;
+revoke all on public.app_config from anon, authenticated;
+insert into public.app_config(key, value) values ('site_url', 'https://tajerdz.vercel.app') on conflict do nothing;
+
+create or replace function public._cfg(k text) returns text language sql stable security definer set search_path = public as
+$$ select value from public.app_config where key = k $$;
+revoke all on function public._cfg(text) from public, anon, authenticated;
+
+create or replace function public.set_platform_bot(p_token text, p_name text, p_site text) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'admins only'; end if;
+  insert into public.app_config values ('tg_bot', p_token) on conflict (key) do update set value = excluded.value;
+  insert into public.app_config values ('tg_bot_name', p_name) on conflict (key) do update set value = excluded.value;
+  insert into public.app_config values ('site_url', p_site) on conflict (key) do update set value = excluded.value;
+end $$;
+grant execute on function public.set_platform_bot(text, text, text) to authenticated;
+
+-- called by the bot webhook when the merchant presses Start
+create or replace function public.tg_claim(p_code text, p_chat text, p_name text) returns text
+language plpgsql security definer set search_path = public as $$
+declare sid uuid; nm text;
+begin
+  if length(coalesce(p_code, '')) < 12 then return null; end if;
+  update public.store_secrets set tg_chat = p_chat, tg_token = null, tg_name = p_name, tg_link = null, tg_link_at = null
+   where tg_link = p_code and tg_link_at > now() - interval '2 hours' returning store_id into sid;
+  if sid is null then return null; end if;
+  select name into nm from public.stores where id = sid; return nm;
+end $$;
+grant execute on function public.tg_claim(text, text, text) to anon, authenticated;
+
+create or replace function public.tg_bot_name() returns text language sql stable security definer set search_path = public as
+$$ select value from public.app_config where key = 'tg_bot_name' $$;
+grant execute on function public.tg_bot_name() to authenticated;
+
+-- wrap the existing hooks: Google Sheets (OAuth) + platform Telegram bot
+create or replace function public.send_order_hooks2(p_order uuid, p_meta jsonb default '{}'::jsonb, p_event text default 'new')
+returns void language plpgsql security definer set search_path = public as $$
+declare o public.orders; st public.stores; sc public.store_secrets; bot text;
+begin
+  select * into o from public.orders where id = p_order; if not found then return; end if;
+  select * into st from public.stores where id = o.store_id;
+  select * into sc from public.store_secrets where store_id = o.store_id; if not found then return; end if;
+  if sc.g_token is not null and sc.g_sheet is not null then
+    perform net.http_post(url := coalesce(public._cfg('site_url'), 'https://tajerdz.vercel.app') || '/api/google/hook',
+      body := jsonb_build_object('t', sc.g_token, 'sheet', sc.g_sheet, 'event', p_event, 'o', public._order_json(o)),
+      headers := '{"Content-Type":"application/json"}'::jsonb);
+  end if;
+  bot := public._cfg('tg_bot');
+  if sc.tg_token is null and bot is not null and sc.tg_chat is not null and (p_event <> 'update' or sc.tg_status) then
+    -- temporarily use the platform bot for the Telegram part of the original function
+    update public.store_secrets set tg_token = bot where store_id = o.store_id;
+    begin perform public.send_order_hooks(p_order, p_meta, p_event); exception when others then null; end;
+    update public.store_secrets set tg_token = null where store_id = o.store_id;
+  else
+    perform public.send_order_hooks(p_order, p_meta, p_event);
+  end if;
+end $$;
+revoke all on function public.send_order_hooks2(uuid, jsonb, text) from public, anon, authenticated;
+
+create or replace function public.place_order_v4(
+  p_product uuid, p_qty integer, p_name text, p_phone text, p_wilaya integer, p_commune text, p_address text,
+  p_delivery_type text, p_note text, p_variant text, p_offer integer, p_coupon text, p_phone2 text, p_source text, p_meta jsonb
+) returns uuid language plpgsql security definer set search_path = public as $$
+declare oid uuid;
+begin
+  oid := public.place_order_v3(p_product, p_qty, p_name, p_phone, p_wilaya, p_commune, p_address, p_delivery_type,
+    p_note, p_variant, p_offer, p_coupon, p_phone2, p_source);
+  begin perform public.send_order_hooks2(oid, coalesce(p_meta, '{}'::jsonb), 'new');
+  exception when others then raise warning 'hooks failed: %', sqlerrm; end;
+  return oid;
+end $$;
+
+create or replace function public.order_status_hook() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.status is distinct from old.status or new.tracking is distinct from old.tracking then
+    begin perform public.send_order_hooks2(new.id, '{}'::jsonb, 'update');
+    exception when others then raise warning 'hooks failed: %', sqlerrm; end;
+  end if;
+  return null;
+end $$;
+
+create or replace function public.test_hooks() returns text language plpgsql security definer set search_path = public as $$
+declare oid uuid;
+begin
+  select id into oid from public.orders where store_id = public.my_store_id() order by created_at desc limit 1;
+  if oid is null then return 'ما كاين حتى طلبية للتجربة — دير طلبية تجريبية من متجرك'; end if;
+  perform public.send_order_hooks2(oid, '{}'::jsonb, 'test');
+  return 'ok';
+exception when others then return sqlerrm;
+end $$;
+
+-- upsell (update-8) now uses the new hooks too
+do $$ begin
+  if exists (select 1 from pg_proc where proname = 'add_upsell') then
+    execute replace(pg_get_functiondef('public.add_upsell(uuid)'::regprocedure), 'send_order_hooks(nid', 'send_order_hooks2(nid');
+  end if;
+end $$;
+
+notify pgrst, 'reload schema';
+
+-- ===== update-10 =====
+-- TajerDZ update 10: custom Google Sheets columns (send the store's column settings with each order)
+create or replace function public.send_order_hooks2(p_order uuid, p_meta jsonb default '{}'::jsonb, p_event text default 'new')
+returns void language plpgsql security definer set search_path = public as $$
+declare o public.orders; st public.stores; sc public.store_secrets; bot text;
+begin
+  select * into o from public.orders where id = p_order; if not found then return; end if;
+  select * into st from public.stores where id = o.store_id;
+  select * into sc from public.store_secrets where store_id = o.store_id; if not found then return; end if;
+  if sc.g_token is not null and sc.g_sheet is not null then
+    perform net.http_post(url := coalesce(public._cfg('site_url'), 'https://tajerdz.vercel.app') || '/api/google/hook',
+      body := jsonb_build_object('t', sc.g_token, 'sheet', sc.g_sheet, 'event', p_event, 'cols', st.form -> 'sheet_cols',
+        'o', public._order_json(o)),
+      headers := '{"Content-Type":"application/json"}'::jsonb);
+  end if;
+  bot := public._cfg('tg_bot');
+  if sc.tg_token is null and bot is not null and sc.tg_chat is not null and (p_event <> 'update' or sc.tg_status) then
+    update public.store_secrets set tg_token = bot where store_id = o.store_id;
+    begin perform public.send_order_hooks(p_order, p_meta, p_event); exception when others then null; end;
+    update public.store_secrets set tg_token = null where store_id = o.store_id;
+  else
+    perform public.send_order_hooks(p_order, p_meta, p_event);
+  end if;
+end $$;
+revoke all on function public.send_order_hooks2(uuid, jsonb, text) from public, anon, authenticated;
+notify pgrst, 'reload schema';
