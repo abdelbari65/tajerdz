@@ -4,6 +4,7 @@ import { supabase, errMsg } from "@/lib/supabase";
 import { WILAYAS, wName } from "@/lib/wilayas";
 import { useStore } from "../StoreContext";
 import { useSaveStore } from "../useSaveStore";
+import Icon from "@/components/Icon";
 import PageHead, { CardHead, SaveBar } from "@/components/PageHead";
 
 export default function Delivery() {
@@ -39,7 +40,9 @@ export default function Delivery() {
   const setFee = (i, k, val) => setFees(x => x.map((r, j) => j === i ? { ...r, [k]: val } : r));
   return (
     <>
-      <PageHead title="التوصيل" sub="أسعار التوصيل لكل ولاية، والربط مع شركة التوصيل." />
+      <PageHead title="التوصيل" sub="أسعار التوصيل لكل ولاية، والربط مع شركة التوصيل.">
+        <button className="btn light" onClick={() => window.dispatchEvent(new Event("open-assistant"))}><Icon name="sparkle" size={18} />خلي المساعد يعمرها</button>
+      </PageHead>
       <form className="card" onSubmit={e => { e.preventDefault(); f.save({ from_wilaya: Number(f.v.from_wilaya) || null }); }}>
         <CardHead icon="map" title="ولاية الانطلاق" desc="الولاية اللي كتصيفط منها السلعة." />
         <select value={f.v.from_wilaya || ""} onChange={e => f.set("from_wilaya", e.target.value)} style={{ maxWidth: 320 }} aria-label="ولاية الانطلاق">

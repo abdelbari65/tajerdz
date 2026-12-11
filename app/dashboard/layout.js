@@ -6,6 +6,7 @@ import { supabase, errMsg, daysLeft } from "@/lib/supabase";
 import { StoreCtx } from "./StoreContext";
 import Icon from "@/components/Icon";
 import Logo from "@/components/Logo";
+import Assistant from "@/components/Assistant";
 
 const NC = { "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboard/abandoned": "#fb7185", "/dashboard/products": "#fbbf24", "/dashboard/stats": "#34d399",
   "/dashboard/form": "#c084fc", "/dashboard/coupons": "#f472b6", "/dashboard/marketing": "#60a5fa", "/dashboard/integrations": "#2dd4bf",
@@ -101,6 +102,7 @@ export default function DashLayout({ children }) {
           <div className="wrap dwrap">{children}</div>
         </div>
       </div>
+      <Assistant />
     </StoreCtx.Provider>
   );
 }

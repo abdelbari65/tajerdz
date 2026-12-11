@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { wName } from "@/lib/wilayas";
 import { useStore } from "../StoreContext";
-import PageHead, { Empty } from "@/components/PageHead";
+import PageHead, { Empty, Stat } from "@/components/PageHead";
 import Icon from "@/components/Icon";
 
 const wa = (ph, txt) => "https://wa.me/" + ph.replace(/^0/, "213") + "?text=" + encodeURIComponent(txt);
@@ -19,15 +19,15 @@ export default function Abandoned() {
   return (<>
     <PageHead title="السلات المتروكة" sub="زبائن كتبوا رقمهم في الفورم وما كملوش الطلب. اتصل بيهم ورجّعهم." />
     {err && <div className="err">{err}</div>}
-    <div className="kpis" style={{ marginBottom: 16 }}>
-      <div className="card kpi"><span className="mute small">سلات متروكة</span><b>{open}</b></div>
-      <div className="card kpi"><span className="mute small">رجعوا وطلبوا</span><b style={{ color: "var(--a)" }}>{conv}</b></div>
-      <div className="card kpi"><span className="mute small">نسبة الاسترجاع</span><b>{open + conv ? Math.round(conv * 100 / (open + conv)) : 0}%</b></div>
+    <div className="stats" style={{ marginBottom: 16 }}>
+      <Stat icon="bag" label="سلات متروكة" value={open} color="#e11d48" sub="زبائن يستناو اتصالك" />
+      <Stat icon="check" label="رجعوا وطلبوا" value={conv} color="#059669" sub="مبيعات استرجعتها" />
+      <Stat icon="trend" label="نسبة الاسترجاع" value={(open + conv ? Math.round(conv * 100 / (open + conv)) : 0) + "%"} color="#6c47ff" sub="الهدف: فوق 20%" />
     </div>
     <div className="tabs">{[["open", "تحتاج اتصال"], ["conv", "تم الطلب"]].map(([k, t]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t}</button>)}</div>
     {list && !shown.length && <Empty icon="bag" title="ما كاين والو هنا">كي يكتب زبون رقمو وما يكملش الطلب، يبان هنا.</Empty>}
     <div className="olist">
-      {shown.map(a => <div key={a.id} className="card">
+      {shown.map(a => <div key={a.id} className="card ab-c">
         <div className="row between"><b>{a.name || "بدون اسم"}</b><span className="small mute">{new Date(a.created_at).toLocaleString("ar-DZ")}</span></div>
         <div style={{ marginTop: 6 }}><Icon name="box" size={16} style={{ verticalAlign: -3, color: "var(--mute)" }} /> {a.product_name}{a.wilaya ? <span className="mute"> · {wName(a.wilaya)}</span> : null}</div>
         <div className="row" style={{ marginTop: 10 }}>

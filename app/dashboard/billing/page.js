@@ -2,63 +2,69 @@
 import { useEffect, useState } from "react";
 import { supabase, dzd, daysLeft, PRICE, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
-import PageHead from "@/components/PageHead";
+import PageHead, { CardHead } from "@/components/PageHead";
+import Icon from "@/components/Icon";
 
-const ST = { pending: ["قيد المراجعة", "#b45309"], approved: ["مقبول", "#047857"], rejected: ["مرفوض", "#b91c1c"] };
+const ST = { pending: ["قيد المراجعة", "#d97706"], approved: ["مقبول", "#059669"], rejected: ["مرفوض", "#e11d48"] };
+const PERKS = ["طلبيات ومنتجات بلا حدود", "فورم طلب احترافي وصفحات هبوط", "ربط Yalidine وشركات التوصيل", "Facebook و TikTok Pixel + API", "Google Sheets و Telegram", "المساعد الذكي يخدم بلاصتك", "حماية من الطلبيات المزيفة", "دعم فني بالدارجة"];
+const PLANS = [[1, ""], [3, ""], [6, "الأكثر طلبا"], [12, "أحسن قيمة"]];
 
 export default function Billing() {
   const { store } = useStore();
-  const [list, setList] = useState([]), [months, setMonths] = useState(1), [ref, setRef] = useState("");
-  const [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
+  const [list, setList] = useState([]), [months, setMonths] = useState(3), [ref, setRef] = useState("");
+  const [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false), [cp, setCp] = useState("");
   const load = () => supabase.from("payments").select("*").eq("store_id", store.id).order("created_at", { ascending: false }).then(({ data }) => setList(data || []));
   useEffect(() => { load(); }, []);
-  const left = daysLeft(store.paid_until);
+  const left = daysLeft(store.paid_until), pct = Math.max(0, Math.min(100, left / 30 * 100));
   async function submit(e) {
     e.preventDefault(); setBusy(true); setErr(""); setMsg("");
     const { error } = await supabase.from("payments").insert({ store_id: store.id, months, reference: ref.trim() });
     setBusy(false);
-    if (error) setErr(errMsg(error)); else { setMsg("تم إرسال الدفعة. سيتم تفعيل اشتراكك بعد المراجعة."); setRef(""); load(); }
+    if (error) setErr(errMsg(error)); else { setMsg("تم إرسال الدفعة. نفعّلو اشتراكك بعد المراجعة."); setRef(""); load(); }
   }
+  const copy = (t) => { navigator.clipboard?.writeText(t); setCp(t); setTimeout(() => setCp(""), 1500); };
+  const ACC = [["CCP", process.env.NEXT_PUBLIC_CCP], ["BaridiMob RIP", process.env.NEXT_PUBLIC_BARIDIMOB]];
   return (
     <>
-      <PageHead title="الاشتراك" sub="2000 دج في الشهر — كل المزايا مشمولة." />
-      <div className="card">
-        <div className="mute small">حالة الاشتراك</div>
-        <div className="stat" style={{ color: left > 0 ? "#047857" : "#d21034" }}>{left > 0 ? `نشط — بقي ${left} يوم` : "منتهي"}</div>
-        <div className="mute small">ينتهي في {new Date(store.paid_until).toLocaleDateString("ar-DZ")}</div>
-      </div>
-      <div className="card">
-        <h2>جدد اشتراكك — {dzd(PRICE)} / شهر</h2>
-        <ol style={{ lineHeight: 2 }}>
-          <li>حوّل المبلغ إلى:
-            <div dir="ltr" style={{ textAlign: "start", fontWeight: 700 }}>
-              CCP: {process.env.NEXT_PUBLIC_CCP || "—"}<br />BaridiMob RIP: {process.env.NEXT_PUBLIC_BARIDIMOB || "—"}
-            </div></li>
-          <li>اكتب رقم العملية أو اسم صاحب الحساب أدناه واضغط إرسال.</li>
-          <li>نفعّل اشتراكك بعد التأكد من الدفع.{process.env.NEXT_PUBLIC_CONTACT ? ` للاستفسار: ${process.env.NEXT_PUBLIC_CONTACT}` : ""}</li>
-        </ol>
-        <form onSubmit={submit}>
-          <div className="row">
-            <div style={{ flex: "0 0 160px" }}><label htmlFor="m">المدة</label>
-              <select id="m" value={months} onChange={e => setMonths(Number(e.target.value))}>
-                {[1, 3, 6, 12].map(m => <option key={m} value={m}>{m} شهر — {dzd(m * PRICE)}</option>)}
-              </select></div>
-            <div className="f"><label htmlFor="r">رقم العملية / المرجع</label><input id="r" required minLength={3} value={ref} onChange={e => setRef(e.target.value)} /></div>
-          </div>
-          <button className="btn" style={{ marginTop: 12 }} disabled={busy}>إرسال</button>
-        </form>
-        {msg && <div className="ok">{msg}</div>}{err && <div className="err">{err}</div>}
-      </div>
-      {list.length > 0 && (
-        <div className="card scroll">
-          <h3>الدفعات السابقة</h3>
-          <table><thead><tr><th>التاريخ</th><th>المدة</th><th>المبلغ</th><th>المرجع</th><th>الحالة</th></tr></thead>
-            <tbody>{list.map(p => (
-              <tr key={p.id}><td>{new Date(p.created_at).toLocaleDateString("ar-DZ")}</td><td>{p.months} شهر</td><td style={{ whiteSpace: "nowrap" }}>{dzd(p.amount)}</td>
-                <td>{p.reference}</td><td><span className="badge" style={{ background: ST[p.status][1] }}>{ST[p.status][0]}</span></td></tr>
-            ))}</tbody></table>
+      <PageHead title="الاشتراك" sub={`${dzd(PRICE)} في الشهر — كل المزايا مشمولة، بلا عمولة على المبيعات.`} />
+      <div className="bl-grid">
+        <div className={"bl-hero" + (left <= 0 ? " off" : "")}>
+          <div className="row between"><span className="bl-pill"><Icon name="crown" size={16} weight="fill" /> باقة TajerDZ Pro</span><span className="bl-pill">{left > 0 ? "نشط" : "منتهي"}</span></div>
+          <div className="bl-days"><b>{Math.max(0, left)}</b><span>يوم متبقي</span></div>
+          <div className="bl-bar"><i style={{ width: pct + "%" }} /></div>
+          <small>ينتهي في {new Date(store.paid_until).toLocaleDateString("ar-DZ", { day: "numeric", month: "long", year: "numeric" })}</small>
         </div>
-      )}
+        <div className="card">
+          <CardHead icon="sparkles" title="واش يشمل اشتراكك" color="#ca8a04" />
+          <ul className="bl-perks">{PERKS.map(p => <li key={p}><Icon name="check" size={16} />{p}</li>)}</ul>
+        </div>
+      </div>
+
+      <div className="card">
+        <CardHead icon="wallet" title="جدّد اشتراكك" desc="اختار المدة، حوّل المبلغ، وابعثلنا رقم العملية. نفعّلو في أقل من 24 ساعة." color="#ca8a04" />
+        <div className="bl-plans">{PLANS.map(([m, tag]) => <button type="button" key={m} className={"bl-plan" + (months === m ? " on" : "")} onClick={() => setMonths(m)}>
+          {tag && <em>{tag}</em>}<b>{m} {m === 1 ? "شهر" : m < 11 ? "أشهر" : "شهر"}</b><span>{dzd(m * PRICE)}</span><small>{dzd(PRICE)} / شهر</small></button>)}</div>
+        <div className="bl-steps">
+          <div className="bl-step"><span>1</span><div><b>حوّل {dzd(months * PRICE)}</b>
+            {ACC.map(([k, v]) => <div key={k} className="bl-acc"><small>{k}</small><code dir="ltr">{v || "—"}</code>{v && <button type="button" onClick={() => copy(v)}><Icon name={cp === v ? "check" : "copy"} size={16} /></button>}</div>)}</div></div>
+          <div className="bl-step"><span>2</span><div><b>ابعث رقم العملية</b>
+            <form onSubmit={submit} className="row" style={{ marginTop: 8 }}>
+              <input className="f" required minLength={3} value={ref} onChange={e => setRef(e.target.value)} placeholder="رقم العملية أو اسم صاحب الحساب" />
+              <button className="btn" disabled={busy}><Icon name="send" size={18} />{busy ? "..." : "إرسال"}</button>
+            </form>
+            {msg && <div className="ok">{msg}</div>}{err && <div className="err">{err}</div>}</div></div>
+          <div className="bl-step"><span>3</span><div><b>نفعّلو اشتراكك</b><small className="mute">تشوف الحالة هنا تحت.{process.env.NEXT_PUBLIC_CONTACT ? ` للاستفسار: ${process.env.NEXT_PUBLIC_CONTACT}` : ""}</small></div></div>
+        </div>
+      </div>
+
+      {list.length > 0 && <div className="card">
+        <CardHead icon="receipt" title="سجل الدفعات" color="#ca8a04" />
+        <div className="bl-hist">{list.map(p => <div key={p.id} className="bl-row">
+          <span className="o-av" style={{ "--c": ST[p.status][1] }}><Icon name="receipt" size={18} /></span>
+          <div style={{ flex: 1 }}><b>{p.months} شهر · {dzd(p.amount)}</b><small className="mute">{new Date(p.created_at).toLocaleDateString("ar-DZ")} · {p.reference}</small></div>
+          <span className="o-st" style={{ "--c": ST[p.status][1] }}><i />{ST[p.status][0]}</span>
+        </div>)}</div>
+      </div>}
     </>
   );
 }

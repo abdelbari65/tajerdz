@@ -1,6 +1,14 @@
+"use client";
+import { usePathname } from "next/navigation";
 import Icon from "./Icon";
-export default function PageHead({ title, sub, children }) {
-  return <div className="page-h"><div><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{children && <div className="row">{children}</div>}</div>;
+const PH = { orders: ["orders", "#0891b2"], abandoned: ["bag", "#e11d48"], products: ["box", "#d97706"], stats: ["chart", "#059669"], form: ["receipt", "#9333ea"], coupons: ["tag", "#db2777"],
+  marketing: ["megaphone", "#2563eb"], integrations: ["plug", "#0d9488"], settings: ["brush", "#7c3aed"], delivery: ["truck", "#ea580c"], protection: ["shield", "#16a34a"], billing: ["card", "#ca8a04"], admin: ["crown", "#6c47ff"] };
+export default function PageHead({ title, sub, children, icon, color }) {
+  const seg = (usePathname() || "").split("/").filter(Boolean).pop();
+  const [ic, c] = icon ? [icon, color || "#6c47ff"] : (PH[seg] || [null, "#6c47ff"]);
+  return <div className="page-h ph2" style={{ "--c": c }}>
+    {ic && <span className="ph-ic"><Icon name={ic} size={26} weight="fill" /></span>}
+    <div style={{ flex: 1, minWidth: 0 }}><h1>{title}</h1>{sub && <p>{sub}</p>}</div>{children && <div className="row">{children}</div>}</div>;
 }
 export function CardHead({ icon, title, desc, color }) {
   return <div className="ch"><div className="ch-t"><Icon name={icon} size={22} style={{ color: color || "var(--g)" }} /><h2>{title}</h2></div>{desc && <p className="desc">{desc}</p>}</div>;

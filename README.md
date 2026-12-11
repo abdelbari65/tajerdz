@@ -53,3 +53,7 @@ insert into public.admins (user_id) select id from auth.users where email = 'EMA
 
 ## التحديث 5
 شغّل `supabase/update-5.sql`. يضيف للمنتجات: سعر الشراء، SKU، التصنيف، الشارة، الفيديو، المميزات، آراء الزبائن، الأسئلة.
+
+## المساعد الذكي (AI)
+في Vercel → Settings → Environment Variables زيد متغير اسمو `ANTHROPIC_API_KEY` (المفتاح من console.anthropic.com) ثم Redeploy.
+المساعد يخدم بجلسة التاجر نفسها (RLS)، يعني ما يقدر يوصل غير لمتجرو.
