@@ -12,8 +12,8 @@ const NC = { "/dashboard": "#a78bfa", "/dashboard/orders": "#22d3ee", "/dashboar
   "/dashboard/form": "#c084fc", "/dashboard/coupons": "#f472b6", "/dashboard/marketing": "#60a5fa", "/dashboard/integrations": "#2dd4bf",
   "/dashboard/settings": "#a78bfa", "/dashboard/landing": "#fb923c", "/dashboard/design": "#f472b6", "/dashboard/delivery": "#fb923c", "/dashboard/protection": "#4ade80", "/dashboard/billing": "#facc15" };
 const NAV = [
-  ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
-  ["البيع", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
+  ["المتجر", [["/dashboard", "الرئيسية", "home"], ["/dashboard/orders", "الطلبيات", "orders"], ["/dashboard/tracking", "تتبع الطلبات", "truck"], ["/dashboard/abandoned", "السلات المتروكة", "bag"], ["/dashboard/products", "المنتجات", "box"], ["/dashboard/stats", "الإحصائيات", "chart"]]],
+  ["البيع", [["/dashboard/form", "فورم الطلب", "receipt"], ["/dashboard/landing", "صفحات الهبوط", "rocket"], ["/dashboard/coupons", "كوبونات التخفيض", "tag"], ["/dashboard/marketing", "التسويق والبيكسل", "megaphone"], ["/dashboard/apps", "تطبيقات المتجر", "grid"], ["/dashboard/integrations", "الربط والتكاملات", "plug"]]],
   ["الإعدادات", [["/dashboard/design", "مصمم المتجر", "palette"], ["/dashboard/settings", "إعدادات المتجر", "brush"], ["/dashboard/delivery", "التوصيل", "truck"], ["/dashboard/protection", "الحماية", "shield"], ["/dashboard/billing", "الاشتراك", "card"]]],
 ];
 
@@ -55,7 +55,7 @@ export default function DashLayout({ children }) {
   const left = daysLeft(store.paid_until);
   return (
     <StoreCtx.Provider value={{ store, user, reload: load, setPending }}>
-      <div className="shell">
+      <div className="shell pro">
         {open && <div className="veil" onClick={() => setOpen(false)} />}
         <aside className={"side" + (open ? " open" : "")}>
           <div className="side-logo"><Logo href="/dashboard" /></div>
@@ -68,8 +68,8 @@ export default function DashLayout({ children }) {
               <div key={g}>
                 <div className="grp">{g}</div>
                 {items.map(([h, t, ic]) => (
-                  <Link key={h} href={h} className={"l" + (path === h ? " on" : "")} style={{ "--c": NC[h] || "#a78bfa" }}>
-                    <Icon name={ic} size={20} weight={path === h ? "fill" : "duotone"} />{t}{h === "/dashboard/orders" && pending > 0 && <span className="cnt">{pending}</span>}
+                  <Link key={h} href={h} className={"l" + (path === h ? " on" : "")} >
+                    <Icon name={ic} size={20} weight={path === h ? "fill" : "regular"} />{t}{h === "/dashboard/orders" && pending > 0 && <span className="cnt">{pending}</span>}
                   </Link>
                 ))}
               </div>

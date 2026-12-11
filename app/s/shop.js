@@ -46,6 +46,7 @@ export function ShopHeader({ store }) {
         <nav className="s-icons">
           {store.phone && <a href={"tel:" + store.phone} aria-label="اتصل"><Icon name="phone" size={20} /></a>}
           {w && <a href={w} target="_blank" rel="noopener" aria-label="واتساب"><Icon name="whatsapp" size={20} /></a>}
+          <Link href={"/s/" + store.slug + "/track"} aria-label="تتبع طلبيتك" title="تتبع طلبيتك"><Icon name="truck" size={20} /></Link>
           <Link href={"/s/" + store.slug} aria-label="المتجر"><Icon name="bag" size={20} /></Link>
         </nav>
       </div>
@@ -67,7 +68,7 @@ export function ShopFooter({ store }) {
         {(T(store).foot_about || store.description) && <p style={{ opacity: .7, marginTop: 10 }}>{T(store).foot_about || store.description}</p>}
         <div className="s-soc">{[["fb", "facebook"], ["ig", "instagram"], ["tt", "tiktok"], ["yt", "youtube"]].filter(([k]) => T(store)[k]).map(([k, ic]) => <a key={k} href={T(store)[k]} target="_blank" rel="noopener" aria-label={ic}><Icon name={ic} size={18} /></a>)}</div></div>
       <div><h4>تواصل معنا</h4>{store.phone && <a href={"tel:" + store.phone} dir="ltr"><Icon name="phone" size={16} />{store.phone}</a>}{w && <a href={w} target="_blank" rel="noopener"><Icon name="whatsapp" size={16} />واتساب</a>}</div>
-      <div><h4>التوصيل والدفع</h4><span><Icon name="truck" size={16} />58 ولاية</span><span><Icon name="cash" size={16} />الدفع عند الاستلام</span></div>
+      <div><h4>التوصيل والدفع</h4><Link href={"/s/" + store.slug + "/track"}><Icon name="search" size={16} />تتبع طلبيتك</Link><span><Icon name="truck" size={16} />58 ولاية</span><span><Icon name="cash" size={16} />الدفع عند الاستلام</span></div>
     </div>
     <div className="s-foot-b">© {new Date().getFullYear()} {store.name}{T(store).foot_note && <> · {T(store).foot_note}</>}<span className="s-pow"> · متجر مصنوع بـ <a href="/">TajerDZ</a></span></div>
   </div></footer>;

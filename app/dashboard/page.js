@@ -4,7 +4,7 @@ import Link from "next/link";
 import { supabase, dzd, STATUS } from "@/lib/supabase";
 import { wName } from "@/lib/wilayas";
 import { useStore } from "./StoreContext";
-import { CardHead, Stat, Empty } from "@/components/PageHead";
+import { Empty, Spark } from "@/components/PageHead";
 import Icon from "@/components/Icon";
 
 const days = n => Array.from({ length: n }, (_, i) => new Date(Date.now() - (n - 1 - i) * 864e5).toDateString());
@@ -27,61 +27,78 @@ export default function Home() {
   const steps = [["أضف منتجك الأول", "/dashboard/products", counts.p > 0, "box"], ["حدد أسعار التوصيل", "/dashboard/delivery", counts.f > 0, "truck"],
     ["زيد اللوغو واللون", "/dashboard/settings", !!store.logo_url, "brush"], ["اربط بيكسل فيسبوك", "/dashboard/marketing", !!store.fb_pixel, "megaphone"]];
   const done = steps.filter(s => s[2]).length, pend = by("pending").length;
-  const QA = [["/dashboard/products", "منتج جديد", "plus", "#6c47ff"], ["/dashboard/orders", "الطلبيات", "orders", "#0ea5e9"], ["/dashboard/form", "فورم الطلب", "receipt", "#a855f7"], ["/dashboard/coupons", "كوبون", "tag", "#ec4899"], ["/dashboard/integrations", "الربط", "plug", "#14b8a6"], ["/dashboard/stats", "الإحصائيات", "chart", "#f59e0b"]];
+  const QA = [["/dashboard/products", "منتج جديد", "plus", "#6c47ff"], ["/dashboard/orders", "الطلبيات", "orders", "#0ea5e9"], ["/dashboard/form", "فورم الطلب", "receipt", "#a855f7"], ["/dashboard/coupons", "كوبون", "tag", "#ec4899"], ["/dashboard/tracking", "تتبع الطلبات", "truck", ""], ["/dashboard/apps", "التطبيقات", "grid", ""], ["/dashboard/design", "مصمم المتجر", "palette", ""]];
+  const yest = O.filter(o => new Date(o.created_at).toDateString() === new Date(Date.now() - 864e5).toDateString()).length;
+  const month = O.filter(o => new Date(o.created_at).getMonth() === new Date().getMonth() && new Date(o.created_at).getFullYear() === new Date().getFullYear()).length;
+  const shipped = by("shipped"), late = shipped.filter(o => Date.now() - new Date(o.created_at) > 3 * 864e5).length;
+  const confToday = O.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString() && o.status !== "pending").length;
+  const todo = [[pend, "طلبات جديدة للاتصال", "زبائن طلبو وينتظرو مكالمة.", "phone", "/dashboard/orders", "ابدأ الاتصال"],
+    [by("no_answer").length, "زبائن ما ردوش", "عاود اتصل بيهم قبل ما يبردو.", "phoneX", "/dashboard/orders", "عاود"],
+    [late, "طرود متأخرة", "في الطريق أكثر من 3 أيام.", "clock", "/dashboard/tracking", "تتبع"],
+    [shipped.length, "طرود قيد النقل", "راهم عند شركة التوصيل.", "truck", "/dashboard/tracking", "عرض"]].filter(x => x[0] > 0);
+  const delta = (a, b) => b ? Math.round((a - b) * 100 / b) : 0;
+  const d = delta(today, yest);
   return (<>
-    <section className="welcome">
-      <div className="wl-mesh" />
-      <div className="wl-in">
-        <div>
-          <span className="wl-k"><Icon name="sparkles" size={15} />{hello}</span>
-          <h1>{store.name}</h1>
-          <p>{pend > 0 ? `عندك ${pend} طلبية تستنى التأكيد. اتصل بالزبائن وأكد الطلبيات.` : "كل شي تحت السيطرة. شارك رابط متجرك وجيب طلبيات جديدة."}</p>
-          <div className="wl-link">
-            <Icon name="globe" size={18} /><a href={url} target="_blank" rel="noopener" dir="ltr">{url.replace(/^https?:\/\//, "")}</a>
-            <button onClick={copy}><Icon name={copied ? "check" : "copy"} size={16} />{copied ? "تنسخ" : "نسخ"}</button>
-          </div>
-          <div className="wl-share">
-            <a href={"https://wa.me/?text=" + encodeURIComponent(url)} target="_blank" rel="noopener" aria-label="واتساب"><Icon name="whatsapp" size={20} weight="fill" /></a>
-            <a href={"https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(url)} target="_blank" rel="noopener" aria-label="فيسبوك"><Icon name="globe" size={20} /></a>
-            {pend > 0 && <Link href="/dashboard/orders" className="btn sm" style={{ background: "#fff", color: "var(--g)", boxShadow: "none" }}><Icon name="orders" size={17} />أكد {pend} طلبية</Link>}
-          </div>
-        </div>
-        <div className="wl-art" aria-hidden="true">
-          <div className="wl-card c1"><Icon name="bag" size={22} weight="fill" /><div><b>{today}</b><small>طلبيات اليوم</small></div></div>
-          <div className="wl-card c2"><Icon name="trend" size={22} weight="fill" /><div><b>{O.length ? Math.round(conf * 100 / O.length) : 0}%</b><small>نسبة التأكيد</small></div></div>
-          <div className="wl-ring"><Icon name="store" size={54} weight="duotone" /></div>
-        </div>
+    <div className="hm-h">
+      <div><h1>{hello}، {store.name}</h1><p className="mute">هذا ملخص متجرك اليوم.</p></div>
+      <div className="row">
+        <a className="btn light sm" href={url} target="_blank" rel="noopener"><Icon name="external" size={15} />فتح المتجر</a>
+        <button className="btn light sm" onClick={copy}><Icon name={copied ? "check" : "copy"} size={15} />{copied ? "تنسخ" : "نسخ الرابط"}</button>
       </div>
-    </section>
+    </div>
 
-    <div className="qa">{QA.map(([h, t, ic, c]) => <Link key={h} href={h} className="qa-i" style={{ "--c": c }}><span><Icon name={ic} size={22} /></span>{t}</Link>)}</div>
+    <div className="hm-grid">
+      <div className="card hm-month">
+        <div className="row between"><span className="mute small">طلبات هذا الشهر</span><Link href="/dashboard/stats" className="small">التقارير</Link></div>
+        <div className="hm-big">{orders ? month : "…"}</div>
+        <div className="hm-bar"><i style={{ width: Math.min(100, O.length ? conf * 100 / O.length : 0) + "%" }} /></div>
+        <div className="small mute">نسبة التأكيد {O.length ? Math.round(conf * 100 / O.length) : 0}% · {O.length} طلبية في المجموع</div>
+      </div>
+      <div className="card hm-today">
+        <div className="row between"><b>اليوم</b><span className="small mute">{new Date().toLocaleDateString("ar-DZ", { weekday: "long", day: "numeric", month: "long" })}</span></div>
+        <div className="hm-2">
+          <div><span className="mute small">طلبات اليوم</span><b>{orders ? today : "…"}</b><small className={d < 0 ? "dn" : "up"}>{d > 0 ? "+" : ""}{d}% عن أمس</small></div>
+          <div><span className="mute small">تمت معالجتها</span><b>{orders ? confToday : "…"}</b><small className="mute">من {today}</small></div>
+        </div>
+        <Spark data={perDay(() => 1)} color="#0ea5a4" h={36} />
+      </div>
+    </div>
 
-    <div className="stats">
-      <Stat icon="bag" label="طلبيات اليوم" value={orders ? today : "…"} color="#6c47ff" sub="آخر 7 أيام" data={perDay(() => 1)} />
-      <Stat icon="clock" label="في الانتظار" value={orders ? pend : "…"} color="#f59e0b" sub="تحتاج تأكيد" />
-      <Stat icon="check" label="تم التسليم" value={orders ? by("delivered").length : "…"} color="#00b37e" sub={`من ${O.length} طلبية`} />
-      <Stat icon="wallet" label="المبيعات (مسلّمة)" value={orders ? dzd(revenue) : "…"} color="#0ea5e9" sub="آخر 7 أيام" data={perDay(o => o.status === "delivered" ? o.total - o.delivery_fee : 0)} />
+    <div className="kpis">
+      {[["في الانتظار", pend, "clock"], ["مؤكدة", by("confirmed").length, "check"], ["قيد النقل", shipped.length, "truck"], ["تم التسليم", by("delivered").length, "gift"], ["مرتجعة", by("returned").length, "repeat"], ["المبيعات المسلّمة", dzd(revenue), "wallet"]].map(([t, v, ic]) =>
+        <div key={t} className="kpi"><span className="kpi-ic"><Icon name={ic} size={18} /></span><span className="mute small">{t}</span><b>{orders ? v : "…"}</b></div>)}
     </div>
 
     <div className="dgrid">
-      <div className="card" style={{ margin: 0 }}>
-        <div className="row between" style={{ marginBottom: 6 }}><CardHead icon="orders" title="آخر الطلبيات" color="#0ea5e9" /><Link href="/dashboard/orders" className="btn light sm">الكل<Icon name="caret" size={14} /></Link></div>
-        {!orders ? <p className="mute">...</p> : !O.length ? <Empty icon="orders" title="ما زال ما جاتك حتى طلبية"><p className="small">شارك رابط متجرك في الإعلانات.</p></Empty> :
-          <div className="rlist">{O.slice(0, 6).map(o => <Link key={o.id} href="/dashboard/orders" className="ritem">
-            <span className="r-av">{(o.customer_name || "?").trim()[0]}</span>
-            <div className="r-m"><b>{o.customer_name}</b><small>{o.product_name} · {wName(o.wilaya)}</small></div>
-            <div className="r-e"><b>{dzd(o.total)}</b><span className="pill" style={{ background: STATUS[o.status][1] + "18", color: STATUS[o.status][1] }}>{STATUS[o.status][0]}</span></div>
-          </Link>)}</div>}
+      <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
+        <div className="card" style={{ margin: 0 }}>
+          <div className="row between" style={{ marginBottom: 4 }}><h2 style={{ margin: 0, fontSize: 17 }}>تنتظرك <span className="cnt-g">{todo.length}</span></h2></div>
+          {!todo.length ? <p className="mute small" style={{ margin: "8px 0 0" }}>ما كاين والو يستنى. كل شي تحت السيطرة 👌</p> :
+            <div className="todo">{todo.map(([n, t, dsc, ic, h, b]) => <div key={t} className="td">
+              <span className="td-ic"><Icon name={ic} size={18} /></span>
+              <div className="td-m"><b>{n} {t}</b><small>{dsc}</small></div>
+              <Link href={h} className="btn sm">{b}</Link>
+            </div>)}</div>}
+        </div>
+        <div className="card" style={{ margin: 0 }}>
+          <div className="row between" style={{ marginBottom: 6 }}><h2 style={{ margin: 0, fontSize: 17 }}>آخر الطلبيات</h2><Link href="/dashboard/orders" className="btn light sm">الكل<Icon name="caret" size={14} /></Link></div>
+          {!orders ? <p className="mute">...</p> : !O.length ? <Empty icon="orders" title="ما زال ما جاتك حتى طلبية"><p className="small">شارك رابط متجرك في الإعلانات.</p></Empty> :
+            <div className="rlist">{O.slice(0, 6).map(o => <Link key={o.id} href="/dashboard/orders" className="ritem">
+              <span className="r-av">{(o.customer_name || "?").trim()[0]}</span>
+              <div className="r-m"><b>{o.customer_name}</b><small>{o.product_name} · {wName(o.wilaya)}</small></div>
+              <div className="r-e"><b>{dzd(o.total)}</b><span className={"st st-" + o.status}>{STATUS[o.status][0]}</span></div>
+            </Link>)}</div>}
+        </div>
       </div>
       <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
         {done < steps.length && <div className="card" style={{ margin: 0 }}>
-          <div className="row between" style={{ flexWrap: "nowrap" }}><CardHead icon="rocket" title="جهّز متجرك" desc={`${done} من ${steps.length} مكتملة`} />
-            <svg width="54" height="54" viewBox="0 0 36 36" className="ring"><circle cx="18" cy="18" r="15.5" fill="none" stroke="#eeeaff" strokeWidth="4" /><circle cx="18" cy="18" r="15.5" fill="none" stroke="url(#rg)" strokeWidth="4" strokeLinecap="round" strokeDasharray={`${done / steps.length * 97.4} 97.4`} transform="rotate(-90 18 18)" /><defs><linearGradient id="rg"><stop offset="0" stopColor="#6c47ff" /><stop offset="1" stopColor="#ec4899" /></linearGradient></defs><text x="18" y="21.5" textAnchor="middle" fontSize="9" fontWeight="700" fill="#0d1024">{Math.round(done * 100 / steps.length)}%</text></svg></div>
+          <div className="row between"><h2 style={{ margin: 0, fontSize: 17 }}>جهّز متجرك</h2><span className="small mute">{done} / {steps.length}</span></div>
+          <div className="hm-bar" style={{ margin: "10px 0 6px" }}><i style={{ width: done * 100 / steps.length + "%" }} /></div>
           {steps.map(([t, h, ok, ic]) => <Link key={h} href={h} className={"stp" + (ok ? " ok" : "")}><span className="stp-i">{ok ? <Icon name="check" size={15} /> : <Icon name={ic} size={17} />}</span>{t}{!ok && <Icon name="caret" size={15} style={{ marginInlineStart: "auto", color: "var(--mute)" }} />}</Link>)}
         </div>}
-        <div className="card tip" style={{ margin: 0 }}>
-          <Icon name="fire" size={26} weight="fill" style={{ color: "#f97316" }} />
-          <div><b>نصيحة اليوم</b><p className="small mute" style={{ margin: "4px 0 0" }}>فعّل "عروض الكمية" و"العداد التنازلي" في المنتجات الأكثر مبيعا: يرفعو قيمة الطلبية ونسبة التحويل.</p></div>
+        <div className="card" style={{ margin: 0 }}>
+          <h2 style={{ margin: "0 0 8px", fontSize: 17 }}>اختصارات</h2>
+          <div className="qa2">{QA.map(([h, t, ic]) => <Link key={h} href={h}><Icon name={ic} size={18} />{t}</Link>)}</div>
         </div>
       </div>
     </div>
