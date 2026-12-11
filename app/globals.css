@@ -939,3 +939,4 @@ body:has(.dz-prev.open) .ai-fab,body:has(.dz-prev.open) .dz-fab{display:none!imp
 .pv-card .pimg{aspect-ratio:1;border-radius:12px;overflow:hidden;display:grid;place-items:center;background:#f3f4f6}
 .pv-card .pimg img{width:100%;height:100%;object-fit:cover}
 @media(max-width:1000px){.pe-side{position:static;order:0}.pv-card .pimg{max-width:220px;margin:0 auto}}
+@media(max-width:1000px){.pe-side{position:relative!important;top:auto!important;z-index:auto!important}.pe-side .pv-card{display:none!important}}
