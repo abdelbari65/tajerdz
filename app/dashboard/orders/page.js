@@ -79,6 +79,7 @@ export default function Orders() {
     if (ok) setSel(new Set(bad.map(b => b.id))); load();
   }
   const [carriers, setCarriers] = useState(null);
+  const [exp, setExp] = useState(new Set());
   useEffect(() => { (async () => { const { data: { session } } = await supabase.auth.getSession(); if (!session) return;
     const r = await fetch("/api/ship", { headers: { Authorization: "Bearer " + session.access_token } }).then(r => r.json()).catch(() => ({})); setCarriers(r.ready || []); })(); }, []);
   const base = useMemo(() => (list || []).filter(o => (range === "all" || Date.now() - new Date(o.created_at) < Number(range) * 864e5) && (!wil || String(o.wilaya) === wil) && (!mine || o.assigned_to === myEmail) &&
@@ -145,7 +146,7 @@ export default function Orders() {
             <span>الزبون</span><span>المنتج</span><span>العنوان</span><span>المبلغ</span><span>الحالة</span><span>إجراءات</span>
           </div>
           {shown.map(o => { const r = risk(o), [st, sc] = STATUS[o.status]; return (
-            <div key={o.id} className={"o-row" + (sel.has(o.id) ? " sel" : "")} onClick={() => setOpen(o.id)}>
+            <div key={o.id} className={"o-row" + (sel.has(o.id) ? " sel" : "") + (exp.has(o.id) ? " ex" : "")} onClick={() => innerWidth <= 900 ? setExp(x => { const n = new Set(x); n.has(o.id) ? n.delete(o.id) : n.add(o.id); return n; }) : setOpen(o.id)}>
               <input type="checkbox" checked={sel.has(o.id)} onClick={e => e.stopPropagation()} onChange={() => toggle(o.id)} aria-label="تحديد" />
               <div className="o-cust">
                 <span className="o-av" style={{ "--c": sc }}>{initials(o.customer_name)}</span>
@@ -161,7 +162,9 @@ export default function Orders() {
                 {o.status === "confirmed" && !o.tracking && <button className="ib" onClick={() => manualShip(o)} title="شحن"><Icon name="truck" size={18} /></button>}
                 <a className="ib" href={"tel:" + o.phone} title="اتصال"><Icon name="phone" size={18} /></a>
                 <a className="ib wa" href={waMsg(o, o.tracking ? FM.wa_ship : FM.wa_confirm)} target="_blank" rel="noopener" title="واتساب"><Icon name="whatsapp" size={18} /></a>
+                <button className="o-more" onClick={() => setOpen(o.id)}>كل التفاصيل والتعديل</button>
               </div>
+              <span className="o-chev" aria-hidden="true"><Icon name="down" size={18} /></span>
             </div>); })}
         </div>
       )}

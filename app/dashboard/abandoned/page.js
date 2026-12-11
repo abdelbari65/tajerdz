@@ -30,7 +30,7 @@ export default function Abandoned() {
     {err && <div className="err">{err}</div>}
     <div className="stats" style={{ marginBottom: 16 }}>
       <Stat icon="bag" label="سلات متروكة" value={open} color="#e11d48" sub="زبائن ينتظرون اتصالك" />
-      <Stat icon="check" label="عادوا وطلبوا" value={conv} color="#059669" sub="مبيعات استأُرجعتها" />
+      <Stat icon="check" label="عادوا وطلبوا" value={conv} color="#059669" sub="مبيعات استرجعتها" />
       <Stat icon="trend" label="نسبة الاسترجاع" value={(open + conv ? Math.round(conv * 100 / (open + conv)) : 0) + "%"} color="#6c47ff" sub="الهدف: فوق 20%" />
     </div>
     <div className="card rc-card">
