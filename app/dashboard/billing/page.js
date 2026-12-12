@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { useEffect, useState } from "react";
 import { supabase, dzd, daysLeft, PRICE, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
@@ -41,7 +42,7 @@ export default function Billing() {
     if (up.error) { setBusy(false); setErr(/bucket|not found/i.test(up.error.message) ? "شغّل ملف update-6.sql في Supabase أولًا" : errMsg(up.error)); return; }
     const { error } = await supabase.from("payments").insert({ store_id: store.id, months, reference: `${M?.name || ""} · ${M?.amount || ""}${ref.trim() ? " · " + ref.trim() : ""}`, receipt_path: path });
     setBusy(false);
-    if (error) setErr(errMsg(error)); else { setMsg("تم إرسال الدفعة. سنفعّل اشتراكك بعد المراجعة."); setRef(""); setFile(null); load(); }
+    if (error) setErr(errMsg(error)); else { (setMsg("تم إرسال الدفعة. سنفعّل اشتراكك بعد المراجعة."), toast("تم إرسال الدفعة. سنفعّل اشتراكك بعد المراجعة.")); setRef(""); setFile(null); load(); }
   }
   const copy = (t) => { navigator.clipboard?.writeText(t); setCp(t); setTimeout(() => setCp(""), 1500); };
   const RP = (process.env.NEXT_PUBLIC_REDOTPAY || "").split("|").map(x => x.trim()).filter(Boolean).map(x => { const i = x.indexOf(":"); return i > 0 ? [x.slice(0, i).trim(), x.slice(i + 1).trim()] : ["ID", x]; });

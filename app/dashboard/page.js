@@ -123,7 +123,7 @@ export default function Home() {
         </div>
         <div className="card" style={{ margin: 0 }}>
           <div className="row between" style={{ marginBottom: 6 }}><h2 style={{ margin: 0, fontSize: 17 }}>آخر الطلبات</h2><Link href="/dashboard/orders" className="btn light sm">الكل<Icon name="caret" size={14} /></Link></div>
-          {!orders ? <p className="mute">...</p> : !O.length ? <Empty icon="orders" title="لم يصلك أي طلب بعد"><p className="small">شارك رابط متجرك في الإعلانات.</p></Empty> :
+          {!orders ? <div className="card sk-list">{[0, 1, 2, 3].map(i => <div key={i} className="sk" />)}</div> : !O.length ? <Empty icon="orders" title="لم يصلك أي طلب بعد"><p className="small">شارك رابط متجرك في الإعلانات.</p></Empty> :
             <div className="rlist">{O.slice(0, 6).map(o => <Link key={o.id} href="/dashboard/orders" className="ritem">
               <span className="r-av">{(o.customer_name || "?").trim()[0]}</span>
               <div className="r-m"><b>{o.customer_name}</b><small>{o.product_name} · {wName(o.wilaya)}</small></div>

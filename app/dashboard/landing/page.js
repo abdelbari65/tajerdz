@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { shrink } from "@/lib/img";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
@@ -44,7 +45,7 @@ export default function LandingBuilder() {
     const { error } = await supabase.from("products").update({ landing: L }).eq("id", pid);
     setBusy(false);
     if (error) setErr(/landing/.test(error.message) ? "شغّل ملف update-8.sql في Supabase أولًا" : errMsg(error));
-    else { setMsg("تم الحفظ ✨"); setProds(ps => ps.map(x => x.id === pid ? { ...x, landing: L } : x)); setTimeout(() => setMsg(""), 2500); }
+    else { (setMsg("تم الحفظ ✨"), toast("تم الحفظ ✨")); setProds(ps => ps.map(x => x.id === pid ? { ...x, landing: L } : x)); setTimeout(() => setMsg(""), 2500); }
   }
   const url = p ? `${location.origin}/s/${store.slug}/p/${p.id}` : "";
   if (prods && !prods.length) return <><PageHead title="صفحات الهبوط" /><Empty icon="box" title="أضف منتجًا أولًا">تُبنى صفحة الهبوط على منتج.</Empty></>;
@@ -83,7 +84,7 @@ export default function LandingBuilder() {
       <div className="lb-ed">
         <div className="card lb-top">
           <label className="tg"><span><b>تفعيل صفحة الهبوط لهذا المنتج</b><span className="small mute" style={{ display: "block" }}>عند تفعيلها، تُستبدل صفحة المنتج بأقسامك</span></span><input type="checkbox" checked={!!L.on} onChange={e => setL(l => ({ ...l, on: e.target.checked }))} /><i /></label>
-          <div className="lb-url"><code dir="ltr">{url}</code><button className="btn light sm" onClick={() => { navigator.clipboard?.writeText(url); setMsg("تم نسخ الرابط — ضعه في الإعلان"); setTimeout(() => setMsg(""), 2000); }}><Icon name="copy" size={15} />نسخ</button></div>
+          <div className="lb-url"><code dir="ltr">{url}</code><button className="btn light sm" onClick={() => { navigator.clipboard?.writeText(url); (setMsg("تم نسخ الرابط — ضعه في الإعلان"), toast("تم نسخ الرابط — ضعه في الإعلان")); setTimeout(() => setMsg(""), 2000); }}><Icon name="copy" size={15} />نسخ</button></div>
           {!L.blocks.length && <button className="fe-add" onClick={() => setL(l => ({ ...l, on: true, blocks: TEMPLATE(p) }))}><Icon name="sparkles" size={18} />ابنِ لي صفحة جاهزة من معلومات المنتج</button>}
         </div>
         {L.blocks.map((b, i) => <div key={b.id} className={"lb-b" + (open === b.id ? " open" : "")}>

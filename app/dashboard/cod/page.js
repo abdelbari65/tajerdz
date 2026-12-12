@@ -40,7 +40,7 @@ export default function Cod() {
       <div className="kpi"><span className="kpi-ic"><Icon name="truck" size={18} /></span><span className="mute small">في الطريق</span><b>{os ? dzd(road) : "…"}</b><small className="mute">{byC.reduce((a, c) => a + c.road.length, 0)} طرد</small></div>
       <div className="kpi fin-p"><span className="kpi-ic"><Icon name="check" size={18} /></span><span className="mute small">وصلتك (مسجّلة)</span><b>{dzd(got)}</b><small className="mute">{pays.length} دفعة</small></div>
     </div>
-    {!os ? <p className="mute">...</p> : !byC.length ? <div className="card"><Empty icon="wallet" title="لا توجد طرود مشحونة" /></div> : <>
+    {!os ? <div className="card sk-list">{[0, 1, 2, 3].map(i => <div key={i} className="sk" />)}</div> : !byC.length ? <div className="card"><Empty icon="wallet" title="لا توجد طرود مشحونة" /></div> : <>
       <div className="cod-cs">{byC.map(c => <button key={c.name} className={C?.name === c.name ? "on" : ""} onClick={() => { setCur(c.name); setSel(new Set()); }}>
         <b>{c.name}</b><span className="r">{dzd(sum(c.due))}</span><small>{c.due.length} مستحق · {c.road.length} في الطريق{c.due.some(o => old(o) > 10) && " · ⚠ متأخر"}</small></button>)}</div>
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>

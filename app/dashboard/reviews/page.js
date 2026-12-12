@@ -23,7 +23,7 @@ export default function Reviews() {
     {err && <div className="err" style={{ marginBottom: 12 }}>{err}</div>}
     <div className="card rv-tip"><Icon name="sparkle" size={18} /><span>أرسل الرابط إلى الزبون عبر واتساب بعد أن يستلم: <b dir="ltr">{link}</b></span></div>
     <div className="tabs-u">{[["wait", "تنتظر الموافقة"], ["ok", "منشورة"], ["all", "الكل"]].map(([k, t]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><span className="n">{(rs || []).filter(r => k === "all" || (k === "wait" ? !r.approved : r.approved)).length}</span>{t}</button>)}</div>
-    {!rs ? <p className="mute">...</p> : !list.length ? <div className="card"><Empty icon="star" title="لا توجد آراء هنا" /></div> :
+    {!rs ? <div className="card sk-list">{[0, 1, 2, 3].map(i => <div key={i} className="sk" />)}</div> : !list.length ? <div className="card"><Empty icon="star" title="لا توجد آراء هنا" /></div> :
       <div className="rv-grid">{list.map(r => <div key={r.id} className="card rv fold">
         {r.photo && <a className="fx" href={r.photo} target="_blank" rel="noreferrer"><img src={r.photo} alt="" /></a>}
         <div className="rv-h"><b>{r.name}</b><span className="rv-s">{"★".repeat(r.stars)}<i>{"★".repeat(5 - r.stars)}</i></span></div>

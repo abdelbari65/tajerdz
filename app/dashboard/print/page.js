@@ -15,7 +15,7 @@ export default function Print() {
     q.then(({ data }) => setRows(data || []));
     document.body.classList.add("printing"); return () => document.body.classList.remove("printing");
   }, []);
-  if (!rows) return <p className="mute">...</p>;
+  if (!rows) return <div className="card sk-list">{[0, 1, 2, 3].map(i => <div key={i} className="sk" />)}</div>;
   return (<div className="pr">
     <div className="pr-bar no-print">
       <b>{rows.length} طلب</b>

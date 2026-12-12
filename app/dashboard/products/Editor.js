@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { shrink } from "@/lib/img";
 import { useRef, useState } from "react";
 import { supabase, dzd, errMsg } from "@/lib/supabase";
@@ -86,7 +87,7 @@ export default function Editor({ initial, store, user, categories, onClose }) {
     const { error } = f.id ? await supabase.from("products").update(row).eq("id", f.id) : await supabase.from("products").insert(row);
     setBusy(false);
     if (error) return setErr(/cost_price|features|category|schema cache/.test(error.message) ? "شغّل ملف update-5.sql في Supabase أولًا" : errMsg(error));
-    onClose(true);
+    toast(f.id ? "تم حفظ المنتج ✓" : "تمت إضافة المنتج ✓"); onClose(true);
   }
   const offPrice = o => Number(o.price) || 0, offSave = o => price * (Number(o.qty) || 0) - offPrice(o);
   const NAVS = [["pe-info", "المعلومات"], ["pe-media", "الصور"], ["pe-price", "السعر"], ["pe-var", "المتغيرات"], ["pe-off", "العروض"], ["pe-land", "صفحة البيع"]];

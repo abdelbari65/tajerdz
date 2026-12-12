@@ -61,7 +61,7 @@ export default function Customers() {
       <div className="srch" style={{ flex: 1, margin: 0 }}><Icon name="search" size={18} /><input placeholder="ابحث بالاسم أو الهاتف" value={q} onChange={e => setQ(e.target.value)} /></div>
       <select value={sort} onChange={e => setSort(e.target.value)} style={{ width: 170 }}><option value="recent">الأحدث</option><option value="orders">أكثر طلبات</option><option value="spent">أكثر مشترياتء</option></select>
     </div>
-    {!orders ? <p className="mute">...</p> : !shown.length ? <div className="card"><Empty icon="users" title="لا يوجد زبائن هنا" /></div> :
+    {!orders ? <div className="card">{[0, 1, 2, 3, 4].map(i => <div key={i} className="sk" style={{ height: 58, marginBottom: 8 }} />)}</div> : !shown.length ? <div className="card"><Empty icon="users" title="لا يوجد زبائن هنا" /></div> :
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>{shown.slice(0, 300).map(c => { const r = risk(c), k = norm(c.phone), isO = open === k;
         return <div key={k} className="cu">
           <div className="cu-row" onClick={() => setOpen(isO ? null : k)}>

@@ -24,7 +24,7 @@ export default function Ads() {
     </PageHead>
     <div className="card rv-tip"><Icon name="sparkle" size={18} /><span>ضع في رابط الإعلان: <b dir="ltr">?utm_source=facebook&utm_campaign=اسم_الحملة</b> لتعرف نتائج كل حملة. وسجّل ميزانية الإعلانات في <a href="/dashboard/finance">المالية</a> (اكتب facebook أو tiktok في الملاحظة).</span></div>
     <div className="tabs-u">{[["src", "حسب المنصة"], ["camp", "حسب الحملة"], ["prod", "حسب المنتج"]].map(([k, t]) => <button key={k} className={by === k ? "on" : ""} onClick={() => setBy(k)}>{t}</button>)}</div>
-    {!os ? <p className="mute">...</p> : !rows.length ? <div className="card"><Empty icon="chart" title="لا توجد طلبات في هذه المدة" /></div> :
+    {!os ? <div className="card sk-list">{[0, 1, 2, 3].map(i => <div key={i} className="sk" />)}</div> : !rows.length ? <div className="card"><Empty icon="chart" title="لا توجد طلبات في هذه المدة" /></div> :
       <div className="card" style={{ padding: 0, overflowX: "auto" }}><table className="ad-t"><thead><tr><th>المصدر</th><th>طلبات</th><th>تأكيد</th><th>تسليم</th><th>مرتجع</th><th>المبيعات</th>{by === "src" && <th>الإشهار</th>}{by === "src" && <th>تكلفة الطلب المُسلَّم</th>}</tr></thead>
         <tbody>{rows.map(r => { const sp = by === "src" ? spend[ic(r.k)] : 0; return <tr key={r.k}><td><span className="ad-s"><Icon name={ic(r.k)} size={16} />{r.k}</span></td><td><b>{r.n}</b></td><td>{pc(r.c, r.n)}</td><td><b style={{ color: "#059669" }}>{pc(r.d, r.n)}</b></td><td style={{ color: r.ret ? "#e11d48" : "" }}>{r.ret}</td><td>{dzd(r.rev)}</td>{by === "src" && <td>{sp ? dzd(sp) : "—"}</td>}{by === "src" && <td>{sp && r.d ? dzd(Math.round(sp / r.d)) : "—"}</td>}</tr>; })}</tbody></table></div>}
   </>);

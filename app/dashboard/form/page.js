@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { toast } from "@/lib/toast";
+import { useEffect, useRef, useState } from "react";
 import { supabase, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
 import PageHead, { CardHead } from "@/components/PageHead";
@@ -34,7 +35,10 @@ function Toggle({ on, set, title, desc }) {
 export default function FormBuilder() {
   const { store, reload } = useStore();
   const [F, setF] = useState(() => formOf(store));
-  useEffect(() => { setF(formOf(store)); }, [store.form]); // reflect changes made elsewhere (e.g. the assistant)
+  const savedF = useRef(JSON.stringify(formOf(store)));
+  useEffect(() => { const x = formOf(store); savedF.current = JSON.stringify(x); setF(x); }, [store.form]);
+  const dirtyF = JSON.stringify(F) !== savedF.current;
+  useEffect(() => { window.__tjDirty = dirtyF; const b = e => { if (dirtyF) { e.preventDefault(); e.returnValue = ""; } }; window.addEventListener("beforeunload", b); return () => { window.removeEventListener("beforeunload", b); window.__tjDirty = false; }; }, [dirtyF]); // reflect changes made elsewhere (e.g. the assistant)
   const [s, setS] = useState({ button_text: store.button_text || "", require_address: !!store.require_address, free_ship_over: store.free_ship_over ?? "" });
   const [tab, setTab] = useState("fields"), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState("");
   const [prod, setProd] = useState(null), [k, setK] = useState(0), [prods, setProds] = useState([]), [abS, setAbS] = useState(null), [abPrev, setAbPrev] = useState("A");
@@ -64,7 +68,7 @@ export default function FormBuilder() {
     const fso = String(s.free_ship_over).trim() === "" ? null : Math.max(0, parseInt(s.free_ship_over) || 0);
     const { error } = await supabase.from("stores").update({ form: F, button_text: s.button_text.trim() || null, require_address: s.require_address, show_note: F.fields.note?.show !== false, free_ship_over: fso }).eq("id", store.id);
     setBusy(false);
-    if (error) setErr(/form|free_ship/.test(error.message) ? "شغّل ملف update-3.sql في Supabase أولًا" : errMsg(error)); else { setMsg("تم الحفظ"); reload(); setTimeout(() => setMsg(""), 2500); }
+    if (error) setErr(/form|free_ship/.test(error.message) ? "شغّل ملف update-3.sql في Supabase أولًا" : errMsg(error)); else { (setMsg("تم الحفظ"), toast("تم الحفظ")); reload(); setTimeout(() => setMsg(""), 2500); }
   }
   const sample = prod || { id: "x", name: "منتج تجريبي", price: 3500, compare_price: 4900, offers: [{ qty: 2, price: 6500, label: "2 قطع بـ 6500 دج" }], variants: [{ name: "المقاس", values: ["M", "L", "XL"] }], stock: 9 };
   const pstore = { ...store, button_text: s.button_text, require_address: s.require_address, free_ship_over: String(s.free_ship_over).trim() === "" ? null : Number(s.free_ship_over) };

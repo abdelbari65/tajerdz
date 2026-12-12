@@ -68,7 +68,7 @@ export default function Call() {
       <div><b>{queue.length}</b><span>في الانتظار</span></div><div><b>{later.length}</b><span>مجدولة لاحقًا</span></div>
       <div className="g"><b>{done.c}</b><span>أُكّدت اليوم</span></div><div className="o"><b>{done.n}</b><span>لم يردّوا</span></div><div className="r"><b>{done.x}</b><span>أُلغيت</span></div>
     </div>
-    {!list ? <p className="mute">...</p> : !o ? <div className="card"><Empty icon="check" title="لا توجد طلبات منتظرة 🎉">{later.length > 0 && <p className="mute">{later.length} طلبات مجدولة، أولها على {new Date(later[0].callback_at).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}</p>}</Empty></div> :
+    {!list ? <div className="card sk-list">{[0, 1, 2, 3].map(i => <div key={i} className="sk" />)}</div> : !o ? <div className="card"><Empty icon="check" title="لا توجد طلبات منتظرة 🎉">{later.length > 0 && <p className="mute">{later.length} طلبات مجدولة، أولها على {new Date(later[0].callback_at).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" })}</p>}</Empty></div> :
     <div className="cc-g">
       <div className="card cc">
         <div className="cc-top">

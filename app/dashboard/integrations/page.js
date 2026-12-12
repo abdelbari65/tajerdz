@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { useEffect, useState } from "react";
 import { supabase, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
@@ -89,7 +90,7 @@ export default function Integrations() {
           const d = JSON.parse(atob(h.slice(4).replace(/-/g, "+").replace(/_/g, "/")));
           if (d.store !== store.id) throw 0;
           const { error } = await supabase.from("store_secrets").upsert({ store_id: store.id, g_token: d.t, g_sheet: d.s, g_email: d.e || null, updated_at: new Date().toISOString() });
-          if (error) setErr(/column|schema/.test(error.message) ? "شغّل ملف update-9.sql في Supabase أولًا" : errMsg(error)); else setMsg("🎉 تم ربط Google Sheets! أُنشئ الجدول في حسابك، وسيُضاف إليه كل طلب جديد تلقائيًا.");
+          if (error) setErr(/column|schema/.test(error.message) ? "شغّل ملف update-9.sql في Supabase أولًا" : errMsg(error)); else (setMsg("🎉 تم ربط Google Sheets! أُنشئ الجدول في حسابك، وسيُضاف إليه كل طلب جديد تلقائيًا."), toast("🎉 تم ربط Google Sheets! أُنشئ الجدول في حسابك، وسيُضاف إليه كل طلب جديد تلقائيًا."));
         } catch { setErr("تعذّر إكمال الربط، أعد المحاولة"); }
       } else if (h.startsWith("#gs_err=")) { history.replaceState(null, "", location.pathname); setErr(decodeURIComponent(h.slice(8))); }
       await loadSec();
@@ -108,7 +109,7 @@ export default function Integrations() {
     for (let i = 0; i < 60; i++) {
       await new Promise(r => setTimeout(r, 3000));
       const d = await loadSec();
-      if (d?.tg_chat && !d.tg_link) { setTgWait(false); setMsg("🎉 تم ربط تيليغرام! سيصلك كل طلب جديد فورًا."); return; }
+      if (d?.tg_chat && !d.tg_link) { setTgWait(false); (setMsg("🎉 تم ربط تيليغرام! سيصلك كل طلب جديد فورًا."), toast("🎉 تم ربط تيليغرام! سيصلك كل طلب جديد فورًا.")); return; }
     }
     setTgWait(false); setErr("لم يصلنا التأكيد. تأكد من أنك ضغطت Start في تيليغرام، وأعد المحاولة.");
   }
@@ -136,12 +137,12 @@ export default function Integrations() {
       fb_capi_token: t("fb_capi_token"), fb_test_code: t("fb_test_code"), tt_token: t("tt_token"), tt_test_code: t("tt_test_code"), updated_at: new Date().toISOString() };
     const { error } = await supabase.from("store_secrets").upsert(row);
     setBusy(false);
-    if (error) setErr(/column|schema/.test(error.message) ? "شغّل ملف update-4.sql في Supabase أولًا" : errMsg(error)); else { setMsg("تم الحفظ"); setTimeout(() => setMsg(""), 2500); }
+    if (error) setErr(/column|schema/.test(error.message) ? "شغّل ملف update-4.sql في Supabase أولًا" : errMsg(error)); else { (setMsg("تم الحفظ"), toast("تم الحفظ")); setTimeout(() => setMsg(""), 2500); }
   }
   async function test() {
     setMsg(""); setErr(""); await save();
     const { data, error } = await supabase.rpc("test_hooks");
-    if (error) setErr(errMsg(error)); else if (data !== "ok") setErr(data); else setMsg("✅ أُرسل آخر طلب كتجربة. تحقّق من الجدول وتيليغرام (قد يستغرق 5 ثوانٍ).");
+    if (error) setErr(errMsg(error)); else if (data !== "ok") setErr(data); else (setMsg("✅ أُرسل آخر طلب كتجربة. تحقّق من الجدول وتيليغرام (قد يستغرق 5 ثوانٍ)."), toast("✅ أُرسل آخر طلب كتجربة. تحقّق من الجدول وتيليغرام (قد يستغرق 5 ثوانٍ)."));
   }
   const copy = () => { navigator.clipboard.writeText(SCRIPT); setCopied(true); setTimeout(() => setCopied(false), 2000); };
   return (<>

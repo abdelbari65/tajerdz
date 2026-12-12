@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { useEffect, useState } from "react";
 import { supabase, dzd, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
@@ -17,10 +18,14 @@ export default function Coupons() {
     if (!/^[A-Z0-9_-]{3,20}$/.test(code)) { setErr("الكود: من 3 إلى 20 حرفًا لاتينيًا أو رقمًا"); return; }
     const value = parseInt(f.value); if (!(value > 0) || (f.kind === "percent" && value > 90)) { setErr("القيمة غير صحيحة"); return; }
     const { error } = await supabase.from("coupons").insert({ store_id: store.id, code, kind: f.kind, value, max_uses: f.max_uses ? parseInt(f.max_uses) : null });
-    if (error) setErr(/duplicate/.test(error.message) ? "هذا الكود موجود" : errMsg(error)); else { setF({ code: "", kind: "percent", value: "", max_uses: "" }); load(); }
+    if (error) setErr(/duplicate/.test(error.message) ? "هذا الكود موجود" : errMsg(error)); else { setF({ code: "", kind: "percent", value: "", max_uses: "" }); load(); toast("أُضيف الكوبون " + code + " ✓"); }
   }
   const toggle = async c => { await supabase.from("coupons").update({ active: !c.active }).eq("id", c.id); load(); };
-  const del = async c => { if (confirm("حذف الكود " + c.code + "؟")) { await supabase.from("coupons").delete().eq("id", c.id); load(); } };
+  const del = async c => {
+    const { data: row } = await supabase.from("coupons").select("*").eq("id", c.id).single();
+    await supabase.from("coupons").delete().eq("id", c.id); load();
+    toast("حُذف الكود " + c.code, { action: ["تراجع", async () => { if (row) { await supabase.from("coupons").insert(row); load(); toast("أُرجع الكود ✓"); } }] });
+  };
   const gen = () => setF(x => ({ ...x, code: "DZ" + Math.random().toString(36).slice(2, 7).toUpperCase() }));
   return (<>
     <PageHead title="كوبونات التخفيض" sub="أكواد يكتبها الزبون في نموذج الطلب ليحصل على تخفيض." />

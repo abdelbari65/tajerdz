@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { useEffect, useState } from "react";
 import { supabase, errMsg } from "@/lib/supabase";
 import { WILAYAS, wName } from "@/lib/wilayas";
@@ -57,7 +58,7 @@ export default function Delivery() {
           <input className="f" type="number" min="0" placeholder="سعر المكتب لكل الولايات" value={all.desk} onChange={e => setAll({ ...all, desk: e.target.value })} />
           <button className="btn soft" type="button" onClick={() => setFees(x => x.map(r => ({ ...r, home: all.home, desk: all.desk })))}>تطبيق على الكل</button>
         </div>
-        {!fees ? <p className="mute">...</p> : (
+        {!fees ? <div className="card sk-list">{[0, 1, 2, 3].map(i => <div key={i} className="sk" />)}</div> : (
           <div className="scroll" style={{ maxHeight: 520, overflowY: "auto" }}><table>
             <thead style={{ position: "sticky", top: 0, background: "#fff" }}><tr><th>الولاية</th><th>للمنزل (دج)</th><th>للمكتب (دج)</th></tr></thead>
             <tbody>{fees.map((r, i) => (
@@ -94,7 +95,7 @@ function Carriers({ store }) {
     setBusy(true); setMsg(""); setErr("");
     const eco = { ...c.eco, domain: (c.eco.domain || "").trim().replace(/^https?:\/\//, "").replace(/\/.*$/, "") };
     const { error } = await supabase.from("store_secrets").upsert({ store_id: store.id, carriers: { ...c, eco }, updated_at: new Date().toISOString() });
-    setBusy(false); if (error) setErr(/carriers|column/.test(error.message) ? "شغّل ملف update-12.sql في Supabase أولًا" : errMsg(error)); else setMsg("تم الحفظ ✓");
+    setBusy(false); if (error) setErr(/carriers|column/.test(error.message) ? "شغّل ملف update-12.sql في Supabase أولًا" : errMsg(error)); else (setMsg("تم الحفظ ✓"), toast("تم الحفظ ✓"));
   }
   return <div className="card">
     <CardHead icon="truck" title="شركات توصيل أخرى (إرسال تلقائي)" desc="ترسل الطلبات المؤكدة إلى الشركة بضغطة واحدة من صفحة الطلبات، ويصل رقم التتبع تلقائيًا، وتتحدّث الحالة (سُلّم / أُرجع) تلقائيًا." />

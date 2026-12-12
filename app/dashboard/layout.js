@@ -6,6 +6,8 @@ import { supabase, errMsg, daysLeft } from "@/lib/supabase";
 import { StoreCtx } from "./StoreContext";
 import Icon from "@/components/Icon";
 import PageTip from "@/components/PageTip";
+import Toaster from "@/components/Toaster";
+import Search from "@/components/Search";
 import { addDemoProducts } from "@/lib/demo";
 import Logo from "@/components/Logo";
 import Assistant from "@/components/Assistant";
@@ -59,6 +61,11 @@ export default function DashLayout({ children }) {
       const r = await fetch("/api/ship/sync", { method: "POST", headers: { Authorization: "Bearer " + session.access_token } }).then(x => x.json()).catch(() => ({}));
       if (r.changed > 0) setSynced(r.changed); })();
   }, [store?.id]);
+  // unsaved changes: ask before leaving the page through a dashboard link
+  useEffect(() => {
+    const h = e => { const a = e.target.closest("a[href^='/dashboard']"); if (a && window.__tjDirty && !confirm("لم تحفظ التغييرات. هل تخرج دون حفظ؟")) { e.preventDefault(); e.stopPropagation(); } else if (a) window.__tjDirty = false; };
+    document.addEventListener("click", h, true); return () => document.removeEventListener("click", h, true);
+  }, []);
   // Mobile: tap a .fold card to show/hide its secondary details (.fx)
   useEffect(() => {
     const h = e => { if (innerWidth > 900) return; const f = e.target.closest(".fold"); if (!f || e.target.closest("a,button,input,select,textarea,label,img,.pimg")) return; f.classList.toggle("ex"); };
@@ -84,7 +91,7 @@ export default function DashLayout({ children }) {
   }, [store?.id]);
   useEffect(() => { setOpen(false); }, [path]);
   async function logout() { await supabase.auth.signOut(); r.replace("/login"); }
-  if (store === undefined) return <div className="wrap mute">جارٍ التحميل...</div>;
+  if (store === undefined) return <div className="shell pro"><aside className="side sk-side" /><main className="main"><div className="sk-top" /><div className="wrap dwrap"><div className="sk sk-h" /><div className="sk-g">{[0, 1, 2, 3].map(i => <div key={i} className="sk sk-c" />)}</div><div className="sk sk-b" /></div></main></div>;
   if (!store) return <CreateStore onDone={load} />;
   const left = daysLeft(store.paid_until);
   return (
@@ -114,6 +121,7 @@ export default function DashLayout({ children }) {
             <button className="tb-btn tb-menu" onClick={() => setOpen(true)} aria-label="القائمة"><Icon name="menu" size={20} /></button>
             <div className="tb-title"><small>{(NAV.find(([, it]) => it.some(([h]) => h === path)) || ["لوحة التحكم"])[0]}</small><b>{(NAV.flatMap(([, it]) => it).find(([h]) => h === path) || [, "لوحة التحكم"])[1]}</b></div>
             <div className="tb-act">
+              <button className="tb-btn tb-srch" onClick={() => window.dispatchEvent(new Event("open-search"))} aria-label="بحث" title="بحث (Ctrl+K)"><Icon name="search" size={19} /><span>بحث</span><kbd>Ctrl K</kbd></button>
               <a className="btn light sm tb-shop" href={"/s/" + store.slug} target="_blank" rel="noopener"><Icon name="store" size={18} />عرض المتجر</a>
               <Link href="/dashboard/orders" className="tb-btn" aria-label="الطلبات الجديدة"><Icon name="bell" size={20} />{pending > 0 && <span className="tb-dot">{pending}</span>}</Link>
               <span className="tb-av" title={user?.email}>{(user?.email || "?")[0].toUpperCase()}</span>
@@ -125,7 +133,7 @@ export default function DashLayout({ children }) {
               {!store.suspended && <Link href="/dashboard/billing">جدّد الآن</Link>}
             </div>
           )}
-          <div className="wrap dwrap"><PageTip />{synced > 0 && <div className="o-moved" style={{ marginBottom: 14 }}><Icon name="truck" size={18} /><span>تحدّثت حالة {synced} {synced === 1 ? "طرد" : "طرود"} من شركة التوصيل تلقائيًا.</span><a href="/dashboard/orders" style={{ fontWeight: 700, color: "#065f46" }}>عرض الطلبات</a><button className="x" onClick={() => setSynced(0)} aria-label="إغلاق"><Icon name="x" size={16} /></button></div>}{children}</div>
+          <Toaster /><Search store={store} nav={[...NAV.slice(1), NAV[0]].flatMap(([, it]) => it).filter(([h]) => h !== "/dashboard/print")} /><div className="wrap dwrap"><PageTip />{synced > 0 && <div className="o-moved" style={{ marginBottom: 14 }}><Icon name="truck" size={18} /><span>تحدّثت حالة {synced} {synced === 1 ? "طرد" : "طرود"} من شركة التوصيل تلقائيًا.</span><a href="/dashboard/orders" style={{ fontWeight: 700, color: "#065f46" }}>عرض الطلبات</a><button className="x" onClick={() => setSynced(0)} aria-label="إغلاق"><Icon name="x" size={16} /></button></div>}{children}</div>
         </div>
       </div>
       <Assistant />

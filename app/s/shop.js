@@ -99,7 +99,7 @@ export function WhatsAppButton({ store, text: t0 }) {
   );
 }
 
-export const Closed = () => <div className="wrap" style={{ textAlign: "center", paddingTop: 80 }}><div className="s-mono" style={{ background: "#c7c9d9", width: 72, height: 72, margin: "0 auto 14px", fontSize: 30 }}>!</div><h2>{tr("هذا المتجر غير متوفر حاليا")}</h2><p className="mute">{tr("ربما الرابط غير صحيح أو المتجر مغلق.")}</p></div>;
+export const Closed = () => <div className="nf"><div className="nf-ic"><Icon name="bag" size={40} /></div><h1>{tr("هذا المتجر غير متوفر حاليا")}</h1><p>{tr("ربما الرابط غير صحيح أو المتجر مغلق.")}</p><a className="btn" href="/">{tr("الصفحة الرئيسية")}</a></div>;
 
 export function Stars({ list, size = 14 }) {
   if (!list?.length) return null;

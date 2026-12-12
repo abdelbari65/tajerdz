@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { useEffect, useMemo, useState } from "react";
 import { supabase, dzd, STATUS } from "@/lib/supabase";
 import { wName, WILAYAS } from "@/lib/wilayas";
@@ -61,7 +62,7 @@ export default function Orders() {
   useEffect(() => { load(); const t = setInterval(load, 30000); const f = () => load(); window.addEventListener("store-changed", f); return () => { clearInterval(t); window.removeEventListener("store-changed", f); }; }, []);
   const patch = (id, ch) => setList(l => l.map(x => x.id === id ? { ...x, ...ch } : x));
   async function setStatus(o, status) {
-    patch(o.id, { status }); if (status !== o.status) setMoved({ n: 1, to: status });
+    patch(o.id, { status }); if (status !== o.status) { setMoved({ n: 1, to: status }); toast("الحالة: " + (STATUS[status]?.[0] || status)); }
     await supabase.from("orders").update({ status }).eq("id", o.id); load();
     if (o.status === "pending" || status === "pending") setPending(n => n + (status === "pending" ? 1 : -1));
   }
@@ -107,6 +108,8 @@ export default function Orders() {
     if (ok) setSel(new Set(bad.map(b => b.id))); load();
   }
   const [carriers, setCarriers] = useState(null);
+  // open an order from the global search (?open=id)
+  useEffect(() => { const id = new URLSearchParams(location.search).get("open"); if (id && list?.some(o => o.id === id)) { setFilter("all"); setOpen(id); history.replaceState(null, "", location.pathname); } }, [list]);
   const [exp, setExp] = useState(new Set()), [moved, setMoved] = useState(null), [edit, setEdit] = useState(null);
   useEffect(() => { (async () => { const { data: { session } } = await supabase.auth.getSession(); if (!session) return;
     const r = await fetch("/api/ship", { headers: { Authorization: "Bearer " + session.access_token } }).then(r => r.json()).catch(() => ({})); setCarriers(r.ready || []); })(); }, []);
@@ -169,7 +172,9 @@ export default function Orders() {
       </div>}
       {ship && ship !== "..." && <div className="ok">{ship}</div>}{shipErr && <div className="err">{shipErr}</div>}
 
-      {!list ? <div className="o-table">{[0, 1, 2, 3, 4].map(i => <div key={i} className="o-row sk" />)}</div> : shown.length === 0 ? <div className="card"><Empty icon="orders" title="لا توجد طلبات هنا">{filter === "pending" && <p className="mute">عندما يصلك طلب جديد يظهر هنا مباشرة، مع صوت وإشعار.</p>}</Empty></div> : (
+      {!list ? <div className="o-table">{[0, 1, 2, 3, 4].map(i => <div key={i} className="o-row sk" />)}</div> : shown.length === 0 ? <div className="card"><Empty icon="orders" title="لا توجد طلبات هنا">{filter === "pending" ? <><p className="mute">عندما يصلك طلب جديد يظهر هنا مباشرة، مع صوت وإشعار.</p>
+          <div className="row" style={{ justifyContent: "center", gap: 8, flexWrap: "wrap" }}><a className="btn" href={"/s/" + store.slug} target="_blank" rel="noopener"><Icon name="external" size={17} />افتح متجرك وجرّب طلبًا</a><button className="btn light" onClick={() => setEdit("new")}><Icon name="plus" size={17} />أنشئ طلبًا يدويًا</button></div></>
+          : <p className="mute">لا توجد طلبات في «{LABEL[filter] || "هذا الفلتر"}» الآن.</p>}</Empty></div> : (
         <div className="o-table">
           <div className="o-row o-hd">
             <input type="checkbox" checked={allSel} onChange={() => setSel(allSel ? new Set() : new Set(shown.map(o => o.id)))} aria-label="تحديد الكل" />
@@ -200,7 +205,7 @@ export default function Orders() {
       )}
 
       {edit && <OrderEditor store={store} order={edit === "new" ? null : edit} onClose={() => setEdit(null)} onSaved={(o, isNew) => {
-        setEdit(null);
+        setEdit(null); toast(isNew ? "تم إنشاء الطلب ✓" : "تم حفظ التعديلات ✓");
         if (isNew) { setList(l => [o, ...(l || [])]); setMoved({ n: 1, to: o.status }); } else patch(o.id, o);
       }} />}
       {cur && <>

@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase, errMsg } from "@/lib/supabase";
@@ -30,11 +31,12 @@ const Group = ({ title, children }) => <div className="dz-grp"><h4>{title}</h4>{
 export default function Designer() {
   const { store, reload } = useStore();
   const [t, setT] = useState(() => themeOf(store));
-  useEffect(() => { setT(themeOf(store)); }, [store.theme, store.color]); // reflect changes made elsewhere (e.g. the assistant)
+  useEffect(() => { const x = themeOf(store); saved.current = JSON.stringify(x); setT(x); }, [store.theme, store.color]); // reflect changes made elsewhere (e.g. the assistant)
   const [hist, setHist] = useState([]), [tab, setTab] = useState(() => typeof window !== "undefined" && new URLSearchParams(location.search).get("tab") || "presets"), [dev, setDev] = useState(() => typeof window !== "undefined" && innerWidth < 900 ? "mobile" : "desktop"), [page, setPage] = useState("home");
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState(""), [mob, setMob] = useState(false), [pid, setPid] = useState(null);
   const frame = useRef(null), saved = useRef(JSON.stringify(themeOf(store)));
   const dirty = JSON.stringify(t) !== saved.current;
+  useEffect(() => { window.__tjDirty = dirty; return () => { window.__tjDirty = false; }; }, [dirty]);
 
   const set = (k, v) => { setHist(h => [...h.slice(-40), t]); setT(x => ({ ...x, [k]: v })); };
   const merge = (o) => { setHist(h => [...h.slice(-40), t]); setT(x => ({ ...x, ...o })); };
@@ -50,9 +52,9 @@ export default function Designer() {
     const { error } = await supabase.from("stores").update({ theme: diff, color: t.primary }).eq("id", store.id);
     setBusy(false);
     if (error) setErr(/theme/.test(error.message || "") ? "يجب تشغيل ملف update-7.sql في Supabase أولًا." : errMsg(error));
-    else { saved.current = JSON.stringify(t); setMsg("تم نشر التصميم ✨"); reload(); setTimeout(() => setMsg(""), 3000); }
+    else { saved.current = JSON.stringify(t); (setMsg("تم نشر التصميم ✨"), toast("تم نشر التصميم ✨")); reload(); setTimeout(() => setMsg(""), 3000); }
   }
-  const exportJson = () => { navigator.clipboard?.writeText(JSON.stringify(t)); setMsg("تم نسخ التصميم"); setTimeout(() => setMsg(""), 2000); };
+  const exportJson = () => { navigator.clipboard?.writeText(JSON.stringify(t)); (setMsg("تم نسخ التصميم"), toast("تم نسخ التصميم")); setTimeout(() => setMsg(""), 2000); };
   const importJson = () => { const s = prompt("الصق كود التصميم هنا:"); if (!s) return; try { merge(JSON.parse(s)); } catch { setErr("الكود غير صحيح"); } };
   const src = `/s/${store.slug}${page === "product" && pid ? "/p/" + pid : ""}?preview=1`;
   const P = { t, set };

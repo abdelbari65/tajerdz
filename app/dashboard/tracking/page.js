@@ -49,7 +49,7 @@ export default function Tracking() {
     <div className="tabs-u">{TABS.map(([k, t]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}><span className="n">{cnt(k)}</span>{t}</button>)}</div>
     <div className="srch"><Icon name="search" size={18} /><input placeholder="ابحث برقم الطلب، رقم التتبع، الاسم أو الهاتف" value={q} onChange={e => setQ(e.target.value)} /></div>
 
-    {!rows ? <p className="mute">جارٍ التحميل...</p> : !shown.length ? <div className="card"><Empty icon="truck" title="لا توجد طلبات هنا"><p className="small">عند شحن طلب من صفحة الطلبات (بإدخال شركة التوصيل ورقم التتبع)، يظهر هنا.</p></Empty></div> :
+    {!rows ? <div className="card sk-list">{[0, 1, 2, 3].map(i => <div key={i} className="sk" />)}</div> : !shown.length ? <div className="card"><Empty icon="truck" title="لا توجد طلبات هنا"><p className="small">عند شحن طلب من صفحة الطلبات (بإدخال شركة التوصيل ورقم التتبع)، يظهر هنا.</p></Empty></div> :
       <div className="trk-list">{shown.map(o => <div key={o.id} className="tc">
         <div className="tc-top">
           <label className="tc-id"><b dir="ltr">#{o.id.slice(0, 8).toUpperCase()}</b></label>

@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { useEffect, useState } from "react";
 import { supabase, dzd, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
@@ -21,7 +22,7 @@ export default function Inventory() {
   const level = p => { const all = [p.stock, ...vstock(p).map(x => +x[1])].filter(x => x !== null && x !== undefined && x !== ""); if (!all.length) return "inf"; const m = Math.min(...all.map(Number)); return m <= 0 ? "out" : m <= LOW ? "low" : "ok"; };
   async function setStock(p, val) {
     const { error } = await supabase.from("products").update({ stock: val === "" ? null : Math.max(0, +val) }).eq("id", p.id);
-    setMsg(error ? errMsg(error) : "تم الحفظ"); setTimeout(() => setMsg(""), 2000); load();
+    setMsg(error ? errMsg(error) : "تم الحفظ"); if (!error) toast("تم الحفظ ✓"); setTimeout(() => setMsg(""), 2000); load();
   }
   async function setVStock(p, name, x, val) {
     const variants = (p.variants || []).map(v => v.name !== name ? v : { ...v, opts: { ...(v.opts || {}), [x]: { ...(v.opts?.[x] || {}), stock: val === "" ? "" : Math.max(0, +val) } } });
@@ -38,7 +39,7 @@ export default function Inventory() {
         <div key={t} className="kpi"><span className="kpi-ic"><Icon name={ic} size={18} /></span><span className="mute small">{t}</span><b>{ps ? v : "…"}</b></div>)}
     </div>
     <div className="tabs-u">{[["all", "الكل"], ["low", "على وشك النفاد"], ["out", "نفذ"], ["ok", "متوفر"]].map(([k, t]) => <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t}</button>)}</div>
-    {!ps ? <p className="mute">...</p> : !list.length ? <div className="card"><Empty icon="layers" title="لا توجد منتجات هنا" /></div> :
+    {!ps ? <div className="card sk-list">{[0, 1, 2, 3].map(i => <div key={i} className="sk" />)}</div> : !list.length ? <div className="card"><Empty icon="layers" title="لا توجد منتجات هنا" /></div> :
       <div className="card" style={{ padding: 0, overflow: "hidden" }}>{list.map(p => { const lv = L[level(p)], vs = vstock(p), s30 = sold[p.id] || 0, days = p.stock > 0 && s30 ? Math.round(p.stock / (s30 / 30)) : null;
         return <div key={p.id} className="inv">
           <div className="inv-row">

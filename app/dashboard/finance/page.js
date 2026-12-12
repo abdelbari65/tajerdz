@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { useEffect, useState } from "react";
 import { supabase, dzd, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
@@ -20,7 +21,7 @@ export default function Finance() {
   async function add(e) {
     e.preventDefault(); setErr("");
     const { error } = await supabase.from("expenses").insert({ store_id: store.id, kind: f.kind, amount: +f.amount, note: f.note, day: f.day });
-    if (error) setErr(errMsg(error)); else { setF(x => ({ ...x, amount: "", note: "" })); loadEx(); }
+    if (error) setErr(errMsg(error)); else { setF(x => ({ ...x, amount: "", note: "" })); loadEx(); toast("أُضيف المصروف ✓"); }
   }
   const del = async id => { await supabase.from("expenses").delete().eq("id", id); loadEx(); };
   const D = (os || []).filter(o => o.status === "delivered"), R = (os || []).filter(o => o.status === "returned"), S = (os || []).filter(o => o.status === "shipped");

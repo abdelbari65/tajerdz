@@ -13,7 +13,7 @@ export default function Stats() {
   const { store } = useStore();
   const [all, setAll] = useState(null), [days, setDays] = useState(30);
   useEffect(() => { supabase.from("orders").select("status,total,delivery_fee,created_at,product_name,wilaya,qty").eq("store_id", store.id).limit(5000).then(({ data }) => setAll(data || [])); }, []);
-  if (!all) return <p className="mute">جارٍ التحميل...</p>;
+  if (!all) return <div className="card sk-list">{[0, 1, 2, 3].map(i => <div key={i} className="sk" />)}</div>;
   const since = Date.now() - days * 864e5;
   const o = all.filter(x => new Date(x.created_at) >= since);
   const by = s => o.filter(x => x.status === s);

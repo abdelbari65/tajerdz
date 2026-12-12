@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "@/lib/toast";
 import { useEffect, useState } from "react";
 import { supabase, errMsg } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
@@ -44,7 +45,7 @@ export default function Marketing() {
     }
     setBusy(false);
     if (error) setErr(/snap|column|schema/.test(error.message) ? "شغّل ملف update-12.sql في Supabase أولًا" : errMsg(error));
-    else { setMsg("تم الحفظ ✓"); reload(); setTimeout(() => setMsg(""), 2500); }
+    else { (setMsg("تم الحفظ ✓"), toast("تم الحفظ ✓")); reload(); setTimeout(() => setMsg(""), 2500); }
   }
 
   return (<>
