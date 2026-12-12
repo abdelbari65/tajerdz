@@ -6,6 +6,7 @@ import { supabase, errMsg, daysLeft } from "@/lib/supabase";
 import { StoreCtx } from "./StoreContext";
 import Icon from "@/components/Icon";
 import PageTip from "@/components/PageTip";
+import { addDemoProducts } from "@/lib/demo";
 import Logo from "@/components/Logo";
 import Assistant from "@/components/Assistant";
 
@@ -157,13 +158,7 @@ function CreateStore({ onDone }) {
     // sample product so the new store isn't empty (the merchant edits or deletes it)
     const { data: st } = await supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
     if (st) {
-      await supabase.from("products").insert({ store_id: st.id, name: "منتج تجريبي — عدّله أو احذفه", price: 2900, compare_price: 3900, image_url: location.origin + "/demo-product.svg", images: [], active: true,
-        description: "هذا منتج تجريبي لترى كيف يظهر متجرك للزبون.\nافتحه من صفحة المنتجات وغيّر الاسم والسعر والصور، أو احذفه بعد أن تضيف منتجك.",
-        badge: "الأكثر مبيعا", category: "تجريبي",
-        features: [{ t: "جودة عالية" }, { t: "الدفع عند الاستلام" }, { t: "توصيل إلى 58 ولاية" }],
-        offers: [{ qty: 2, price: 5200, label: "قطعتان بسعر خاص" }],
-        variants: [{ name: "اللون", values: ["أسود", "أبيض"], opts: {} }],
-        faq: [{ q: "كم يستغرق التوصيل؟", a: "من 24 إلى 72 ساعة حسب الولاية." }, { q: "متى أدفع؟", a: "عند استلام الطلب." }] }).then(() => {}, () => {});
+      await addDemoProducts(st.id).then(() => {}, () => {});
       try { localStorage.setItem("tj-welcome-" + st.id, "1"); } catch {}
     }
     setBusy(false); onDone();

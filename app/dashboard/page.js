@@ -17,8 +17,8 @@ export default function Home() {
     supabase.from("orders").select("id,status,total,delivery_fee,created_at,customer_name,product_name,wilaya").eq("store_id", store.id).order("created_at", { ascending: false }).limit(2000).then(({ data }) => setOrders(data || []));
     Promise.all([supabase.from("products").select("id,name").eq("store_id", store.id).limit(200),
       supabase.from("delivery_fees").select("wilaya", { count: "exact", head: true }).eq("store_id", store.id)]).then(([a, b]) => {
-        const ps = a.data || [], demo = ps.find(x => x.name?.startsWith("منتج تجريبي"));
-        setCounts({ p: ps.filter(x => x !== demo).length, f: b.count || 0, demo: demo?.id });
+        const ps = a.data || [], demo = ps.filter(x => (x.name || "").includes("تجريبي"));
+        setCounts({ p: ps.length - demo.length, f: b.count || 0, demo: demo.length });
       });
     try { setShared(!!localStorage.getItem("tj-shared-" + store.id)); setWelcome(localStorage.getItem("tj-welcome-" + store.id) === "1"); } catch {}
     (async () => { const { data: { session } } = await supabase.auth.getSession(); if (!session) return;
@@ -32,7 +32,7 @@ export default function Home() {
   const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setShared(true); try { localStorage.setItem("tj-shared-" + store.id, "1"); } catch {} setTimeout(() => setCopied(false), 1500); } catch {} };
   // getting-started steps: [title, explanation, href, done, icon, button]
   const steps = [
-    ["أضف منتجك الأول", counts.demo ? "أضفنا لك منتجًا تجريبيًا لترى شكل متجرك. عدّله أو أضف منتجك الحقيقي بالصور والسعر." : "اسم المنتج، صوره، سعره، والعروض (قطعتان بسعر خاص).", "/dashboard/products", counts.p > 0, "box", "أضف منتجًا"],
+    ["أضف منتجك الأول", counts.demo ? "أضفنا لك منتجات تجريبية لترى شكل متجرك وكيف تُبنى. عدّلها أو أضف منتجك الحقيقي، ثم احذف التجريبية." : "اسم المنتج، صوره، سعره، والعروض (قطعتان بسعر خاص).", "/dashboard/products", counts.p > 0, "box", "أضف منتجًا"],
     ["حدّد أسعار التوصيل", "سعر التوصيل للمنزل وللمكتب في كل ولاية. يظهر للزبون في نموذج الطلب.", "/dashboard/delivery", counts.f > 0, "truck", "حدّد الأسعار"],
     ["أضف الشعار واللون", "شعار متجرك ولونه الرئيسي ليعرفك الزبون.", "/dashboard/settings", !!store.logo_url, "brush", "صمّم متجرك"],
     ["جرّب طلبًا من متجرك", "افتح متجرك كأنك زبون واطلب منتجًا، لترى الطلب يصل هنا.", url, O.length > 0, "bag", "افتح المتجر"],
@@ -77,7 +77,7 @@ export default function Home() {
       <h2>مرحبًا بك في متجرك، {store.name}!</h2>
       <p className="mute">متجرك جاهز ويعمل الآن. إليك كيف تبدأ:</p>
       <ol className="wl-l">
-        <li><Icon name="box" size={18} /><span><b>منتج تجريبي</b> أضفناه لك لترى شكل المتجر. عدّله أو أضف منتجك.</span></li>
+        <li><Icon name="box" size={18} /><span><b>4 منتجات تجريبية</b> أضفناها لك: ملابس بالمقاسات، تجميل بالآراء، عروض الكمية… افتحها وتعلّم منها، ثم احذفها.</span></li>
         <li><Icon name="truck" size={18} /><span><b>أسعار التوصيل</b> لكل ولاية، ثم اربط شركة التوصيل.</span></li>
         <li><Icon name="bag" size={18} /><span><b>جرّب طلبًا</b> من متجرك، وسيصلك هنا في «الطلبات».</span></li>
         <li><Icon name="sparkle" size={18} /><span><b>المساعد الذكي</b> (أسفل الشاشة): اطلب منه أي شيء بالكلام.</span></li>

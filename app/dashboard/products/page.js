@@ -1,4 +1,5 @@
 "use client";
+import { addDemoProducts, isDemo } from "@/lib/demo";
 import { useEffect, useState } from "react";
 import { supabase, dzd } from "@/lib/supabase";
 import { useStore } from "../StoreContext";
@@ -13,6 +14,8 @@ export default function Products() {
   const { store, user } = useStore();
   const [list, setList] = useState(null), [edit, setEdit] = useState(null), [q, setQ] = useState(""), [cat, setCat] = useState(""), [view, setView] = useState("grid");
   const [sales, setSales] = useState({}), [copied, setCopied] = useState(""), [confirmDel, setConfirmDel] = useState(null);
+  const [demoBusy, setDemoBusy] = useState(false);
+  const demoN = (list || []).filter(isDemo).length;
   const load = async () => {
     const { data } = await supabase.from("products").select("*").eq("store_id", store.id).order("created_at", { ascending: false });
     setList(data || []);
@@ -34,8 +37,12 @@ export default function Products() {
   const total = (list || []).length, active = (list || []).filter(p => p.active).length, low = (list || []).filter(p => p.stock != null && p.stock < 5).length;
   return (<>
     <PageHead title="المنتجات" sub="أضف منتجاتك، ونظّمها في تصنيفات، وتابع مبيعات كل منتج.">
+      {list && (demoN > 0
+        ? <button className="btn light" onClick={async () => { if (!confirm("حذف " + demoN + " منتجات تجريبية؟ منتجاتك الحقيقية لن تتأثر.")) return; await supabase.from("products").delete().eq("store_id", store.id).in("id", list.filter(isDemo).map(p => p.id)); load(); }}><Icon name="trash" size={18} />حذف المنتجات التجريبية</button>
+        : list.length < 3 && <button className="btn light" onClick={async () => { setDemoBusy(true); await addDemoProducts(store.id); setDemoBusy(false); load(); }} disabled={demoBusy}><Icon name="sparkle" size={18} />{demoBusy ? "جارٍ الإضافة..." : "أضف منتجات تجريبية"}</button>)}
       <button className="btn" onClick={() => setEdit(EMPTY)}><Icon name="plus" size={18} />منتج جديد</button>
     </PageHead>
+    {demoN > 0 && <div className="ptip" style={{ background: "#fff7ed", borderColor: "#fed7aa", color: "#9a3412" }}><span className="ptip-i" style={{ color: "#ea580c" }}><Icon name="info" size={18} /></span><div><b>هذه منتجات تجريبية للتعلّم</b><p style={{ color: "#9a3412" }}>افتح كل منتج لترى كيف بُني: المقاسات والألوان، عروض الكمية، المخزون، آراء الزبائن. عندما تضيف منتجاتك، احذفها بالزر في الأعلى.</p></div></div>}
     {list && list.length > 0 && <>
       <div className="kpis" style={{ marginBottom: 14 }}>
         <div className="card kpi"><span className="mute small">كل المنتجات</span><b>{total}</b></div>

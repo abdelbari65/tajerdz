@@ -20,6 +20,25 @@ const RANGES = [["all", "كل الأوقات"], ["1", "اليوم"], ["7", "آخ
 const ago = (d) => { const m = Math.round((Date.now() - new Date(d)) / 6e4); return m < 1 ? "الآن" : m < 60 ? `قبل ${m} د` : m < 1440 ? `قبل ${Math.round(m / 60)} سا` : `قبل ${Math.round(m / 1440)} يوم`; };
 const initials = (n = "") => n.trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("");
 
+
+// ---- order history (filled by the database; see update-17.sql) ----
+const histOf = o => Array.isArray(o.history) && o.history.length ? o.history : [{ t: "created", s: "pending", at: o.created_at, by: "customer" }, ...(o.status !== "pending" ? [{ t: "status", s: o.status, at: o.updated_at || o.created_at, by: "old" }] : [])];
+const fmtD = d => new Date(d).toLocaleDateString("ar-DZ", { day: "numeric", month: "short" }) + " " + new Date(d).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" });
+const fmtFull = d => new Date(d).toLocaleDateString("ar-DZ", { weekday: "long", day: "numeric", month: "long" }) + "، " + new Date(d).toLocaleTimeString("ar-DZ", { hour: "2-digit", minute: "2-digit" });
+function dur(a, b) { const m = Math.max(0, Math.round((new Date(b) - new Date(a)) / 6e4)); if (m < 60) return m + " د"; const h = Math.floor(m / 60); if (h < 24) return h + " س" + (m % 60 ? " " + (m % 60) + " د" : ""); const d = Math.floor(h / 24); return d + " يوم" + (h % 24 ? " " + (h % 24) + " س" : ""); }
+function evText(e) {
+  switch (e.t) {
+    case "created": return ["bag", "#6c47ff", e.by === "customer" ? "وصل الطلب من المتجر" : "أُنشئ الطلب يدويًا من لوحة التحكم"];
+    case "status": return [SI[e.s] || "orders", STATUS[e.s]?.[1] || "#6b7280", "الحالة: " + (STATUS[e.s]?.[0] || e.s) + (e.from ? " (كانت: " + (STATUS[e.from]?.[0] || e.from) + ")" : "") + (e.note ? " — " + e.note : "")];
+    case "call": return ["phoneX", "#db2777", "محاولة اتصال رقم " + e.n + " — لم يرد"];
+    case "ship": return ["truck", "#6d28d9", "أُرسل إلى " + (e.carrier || "شركة التوصيل") + (e.tracking ? " — رقم التتبع " + e.tracking : "")];
+    case "callback": return ["clock", "#0891b2", "موعد إعادة الاتصال: " + fmtFull(e.when)];
+    case "edit": return ["edit", "#ea580c", "عُدّلت معلومات الطلب"];
+    case "note": return ["note", "#64748b", "ملاحظة: " + e.note];
+    case "paid": return ["cash", "#047857", "استُلم المبلغ من شركة التوصيل"];
+    default: return ["info", "#6b7280", e.t];
+  }
+}
 export default function Orders() {
   const { store, setPending } = useStore();
   const [list, setList] = useState(null), [filter, setFilter] = useState("pending"), [q, setQ] = useState(""), [range, setRange] = useState("all"), [wil, setWil] = useState("");
@@ -43,7 +62,7 @@ export default function Orders() {
   const patch = (id, ch) => setList(l => l.map(x => x.id === id ? { ...x, ...ch } : x));
   async function setStatus(o, status) {
     patch(o.id, { status }); if (status !== o.status) setMoved({ n: 1, to: status });
-    await supabase.from("orders").update({ status }).eq("id", o.id);
+    await supabase.from("orders").update({ status }).eq("id", o.id); load();
     if (o.status === "pending" || status === "pending") setPending(n => n + (status === "pending" ? 1 : -1));
   }
   async function bulk(status) {
@@ -54,7 +73,7 @@ export default function Orders() {
   async function attempt(o) {
     const n = (o.attempts || 0) + 1, status = o.status === "pending" ? "no_answer" : o.status;
     const { error } = await supabase.from("orders").update({ attempts: n, status }).eq("id", o.id);
-    if (error) alert("شغّل ملف update-3.sql في Supabase أولًا"); else patch(o.id, { attempts: n, status });
+    if (error) alert("شغّل ملف update-3.sql في Supabase أولًا"); else { patch(o.id, { attempts: n, status }); load(); }
   }
   async function staffNote(o) {
     const t = prompt("ملاحظة داخلية (لا يراها الزبون):", o.staff_note || ""); if (t == null) return;
@@ -192,7 +211,14 @@ export default function Orders() {
             <div style={{ flex: 1 }}><h3>{cur.customer_name}</h3><small>{new Date(cur.created_at).toLocaleString("ar-DZ")}</small></div>
             <button className="ai-x" onClick={() => setOpen(null)} aria-label="إغلاق"><Icon name="x" size={20} /></button>
           </div>
-          <div className="o-steps">{["pending", "confirmed", "shipped", "delivered"].map((k, i, a) => { const idx = a.indexOf(cur.status); return <div key={k} className={"o-step" + (idx >= i ? " on" : "")}><span><Icon name={SI[k]} size={16} /></span><small>{STATUS[k][0]}</small></div>; })}</div>
+          {(() => { const H = histOf(cur), at = k => H.find(e => (e.t === "status" || e.t === "created") && e.s === k)?.at || (k === "pending" ? cur.created_at : null);
+            return <div className="o-steps">{["pending", "confirmed", "shipped", "delivered"].map((k, i, a) => { const idx = a.indexOf(cur.status), t = at(k); return <div key={k} className={"o-step" + (idx >= i ? " on" : "")}><span><Icon name={SI[k]} size={16} /></span><small>{STATUS[k][0]}</small>{t && idx >= i && <em>{fmtD(t)}</em>}</div>; })}</div>; })()}
+          <details className="o-hist" open>
+            <summary><Icon name="clock" size={17} />سجل الطلب <span className="mute small">({histOf(cur).length} حدث)</span></summary>
+            <ol>{histOf(cur).slice().reverse().map((e, i, arr) => { const [ic, c, txt] = evText(e), prev = arr[i + 1];
+              return <li key={i}><span className="oh-i" style={{ "--c": c }}><Icon name={ic} size={14} /></span><div><b>{txt}</b>
+                <small>{fmtFull(e.at)}{e.by && e.by !== "old" && <> · {e.by === "customer" ? "الزبون" : e.by === "system" ? "تلقائي" : e.by}</>}{prev && <> · بعد {dur(prev.at, e.at)}</>}</small></div></li>; })}</ol>
+          </details>
           <div className="o-dsec">
             <div className="o-kv"><Icon name="phone" size={18} /><span>الهاتف</span><b dir="ltr">{cur.phone}{cur.phone2 && " / " + cur.phone2}</b></div>
             <div className="o-kv"><Icon name="map" size={18} /><span>العنوان</span><b>{wName(cur.wilaya)} — {cur.commune}{cur.address ? "، " + cur.address : ""} ({cur.delivery_type === "home" ? "للمنزل" : "للمكتب"})</b></div>
