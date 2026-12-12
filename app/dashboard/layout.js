@@ -63,6 +63,7 @@ export default function DashLayout({ children }) {
     document.addEventListener("click", h); return () => document.removeEventListener("click", h);
   }, []);
   const [synced, setSynced] = useState(0);
+  useEffect(() => { const f = () => load(); window.addEventListener("store-changed", f); return () => window.removeEventListener("store-changed", f); }, []);
   useEffect(() => { load(); if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
   useEffect(() => {
     if (!store) return; let last = null;

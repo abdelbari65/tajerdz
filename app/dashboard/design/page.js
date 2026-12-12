@@ -30,6 +30,7 @@ const Group = ({ title, children }) => <div className="dz-grp"><h4>{title}</h4>{
 export default function Designer() {
   const { store, reload } = useStore();
   const [t, setT] = useState(() => themeOf(store));
+  useEffect(() => { setT(themeOf(store)); }, [store.theme, store.color]); // reflect changes made elsewhere (e.g. the assistant)
   const [hist, setHist] = useState([]), [tab, setTab] = useState(() => typeof window !== "undefined" && new URLSearchParams(location.search).get("tab") || "presets"), [dev, setDev] = useState(() => typeof window !== "undefined" && innerWidth < 900 ? "mobile" : "desktop"), [page, setPage] = useState("home");
   const [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState(""), [mob, setMob] = useState(false), [pid, setPid] = useState(null);
   const frame = useRef(null), saved = useRef(JSON.stringify(themeOf(store)));

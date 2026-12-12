@@ -34,6 +34,7 @@ function Toggle({ on, set, title, desc }) {
 export default function FormBuilder() {
   const { store, reload } = useStore();
   const [F, setF] = useState(() => formOf(store));
+  useEffect(() => { setF(formOf(store)); }, [store.form]); // reflect changes made elsewhere (e.g. the assistant)
   const [s, setS] = useState({ button_text: store.button_text || "", require_address: !!store.require_address, free_ship_over: store.free_ship_over ?? "" });
   const [tab, setTab] = useState("fields"), [busy, setBusy] = useState(false), [msg, setMsg] = useState(""), [err, setErr] = useState("");
   const [prod, setProd] = useState(null), [k, setK] = useState(0), [prods, setProds] = useState([]), [abS, setAbS] = useState(null), [abPrev, setAbPrev] = useState("A");
