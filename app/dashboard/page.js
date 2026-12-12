@@ -10,23 +10,36 @@ import Icon from "@/components/Icon";
 const days = n => Array.from({ length: n }, (_, i) => new Date(Date.now() - (n - 1 - i) * 864e5).toDateString());
 export default function Home() {
   const { store } = useStore();
-  const [orders, setOrders] = useState(null), [counts, setCounts] = useState({ p: 0, f: 0 }), [copied, setCopied] = useState(false), [hello, setHello] = useState("مرحبًا");
+  const [orders, setOrders] = useState(null), [counts, setCounts] = useState({ p: 0, f: 0 }), [shared, setShared] = useState(false), [welcome, setWelcome] = useState(false), [carrier, setCarrier] = useState(false), [copied, setCopied] = useState(false), [hello, setHello] = useState("مرحبًا");
   const url = typeof window !== "undefined" ? `${location.origin}/s/${store.slug}` : `/s/${store.slug}`;
   useEffect(() => {
     const h = new Date().getHours(); setHello(h < 12 ? "صباح الخير" : h < 18 ? "يومك سعيد" : "مساء الخير");
     supabase.from("orders").select("id,status,total,delivery_fee,created_at,customer_name,product_name,wilaya").eq("store_id", store.id).order("created_at", { ascending: false }).limit(2000).then(({ data }) => setOrders(data || []));
-    Promise.all([supabase.from("products").select("id", { count: "exact", head: true }).eq("store_id", store.id),
-      supabase.from("delivery_fees").select("wilaya", { count: "exact", head: true }).eq("store_id", store.id)]).then(([a, b]) => setCounts({ p: a.count || 0, f: b.count || 0 }));
+    Promise.all([supabase.from("products").select("id,name").eq("store_id", store.id).limit(200),
+      supabase.from("delivery_fees").select("wilaya", { count: "exact", head: true }).eq("store_id", store.id)]).then(([a, b]) => {
+        const ps = a.data || [], demo = ps.find(x => x.name?.startsWith("منتج تجريبي"));
+        setCounts({ p: ps.filter(x => x !== demo).length, f: b.count || 0, demo: demo?.id });
+      });
+    try { setShared(!!localStorage.getItem("tj-shared-" + store.id)); setWelcome(localStorage.getItem("tj-welcome-" + store.id) === "1"); } catch {}
+    (async () => { const { data: { session } } = await supabase.auth.getSession(); if (!session) return;
+      const r = await fetch("/api/ship", { headers: { Authorization: "Bearer " + session.access_token } }).then(x => x.json()).catch(() => ({})); setCarrier((r.ready || []).length > 0); })();
   }, [store.id]);
   const O = orders || [], by = s => O.filter(o => o.status === s);
   const d7 = days(7), perDay = f => d7.map(d => O.filter(o => new Date(o.created_at).toDateString() === d).reduce((a, o) => a + f(o), 0));
   const today = O.filter(o => new Date(o.created_at).toDateString() === new Date().toDateString()).length;
   const revenue = by("delivered").reduce((a, o) => a + o.total - o.delivery_fee, 0);
   const conf = O.filter(o => ["confirmed", "shipped", "delivered", "returned"].includes(o.status)).length;
-  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch {} };
-  const steps = [["أضف منتجك الأول", "/dashboard/products", counts.p > 0, "box"], ["حدد أسعار التوصيل", "/dashboard/delivery", counts.f > 0, "truck"],
-    ["أضف الشعار واللون", "/dashboard/settings", !!store.logo_url, "brush"], ["اربط بيكسل فيسبوك", "/dashboard/marketing", !!store.fb_pixel, "megaphone"]];
-  const done = steps.filter(s => s[2]).length, pend = by("pending").length;
+  const copy = async () => { try { await navigator.clipboard.writeText(url); setCopied(true); setShared(true); try { localStorage.setItem("tj-shared-" + store.id, "1"); } catch {} setTimeout(() => setCopied(false), 1500); } catch {} };
+  // getting-started steps: [title, explanation, href, done, icon, button]
+  const steps = [
+    ["أضف منتجك الأول", counts.demo ? "أضفنا لك منتجًا تجريبيًا لترى شكل متجرك. عدّله أو أضف منتجك الحقيقي بالصور والسعر." : "اسم المنتج، صوره، سعره، والعروض (قطعتان بسعر خاص).", "/dashboard/products", counts.p > 0, "box", "أضف منتجًا"],
+    ["حدّد أسعار التوصيل", "سعر التوصيل للمنزل وللمكتب في كل ولاية. يظهر للزبون في نموذج الطلب.", "/dashboard/delivery", counts.f > 0, "truck", "حدّد الأسعار"],
+    ["أضف الشعار واللون", "شعار متجرك ولونه الرئيسي ليعرفك الزبون.", "/dashboard/settings", !!store.logo_url, "brush", "صمّم متجرك"],
+    ["جرّب طلبًا من متجرك", "افتح متجرك كأنك زبون واطلب منتجًا، لترى الطلب يصل هنا.", url, O.length > 0, "bag", "افتح المتجر"],
+    ["اربط شركة التوصيل", "Yalidine أو ZR أو Ecotrack… لترسل الطرود بضغطة بدل الكتابة اليدوية.", "/dashboard/delivery", carrier, "send", "اربط شركة"],
+    ["شارك رابط متجرك", "انسخ الرابط وضعه في صفحة فيسبوك وإنستغرام وتيك توك.", "#copy", shared, "copy", "انسخ الرابط"],
+  ];
+  const done = steps.filter(s => s[3]).length, pend = by("pending").length;
   const QA = [["/dashboard/products", "منتج جديد", "plus", "#6c47ff"], ["/dashboard/orders", "الطلبات", "orders", "#0ea5e9"], ["/dashboard/form", "نموذج الطلب", "receipt", "#a855f7"], ["/dashboard/coupons", "كوبون", "tag", "#ec4899"], ["/dashboard/tracking", "تتبع الطلبات", "truck", ""], ["/dashboard/apps", "التطبيقات", "grid", ""], ["/dashboard/design", "مصمم المتجر", "palette", ""]];
   const yest = O.filter(o => new Date(o.created_at).toDateString() === new Date(Date.now() - 864e5).toDateString()).length;
   const month = O.filter(o => new Date(o.created_at).getMonth() === new Date().getMonth() && new Date(o.created_at).getFullYear() === new Date().getFullYear()).length;
@@ -46,6 +59,34 @@ export default function Home() {
         <button className="btn light sm" onClick={copy}><Icon name={copied ? "check" : "copy"} size={15} />{copied ? "نُسخ" : "نسخ الرابط"}</button>
       </div>
     </div>
+
+    {done < steps.length && <div className="card gs">
+      <div className="gs-h"><div><h2>🚀 خطوات بدء متجرك</h2><p className="mute small">أكمل هذه الخطوات لتستقبل أول طلب. كل خطوة تأخذ دقيقتين تقريبًا.</p></div><div className="gs-n"><b>{done}</b>/{steps.length}</div></div>
+      <div className="hm-bar" style={{ margin: "4px 0 14px" }}><i style={{ width: done * 100 / steps.length + "%" }} /></div>
+      <div className="gs-l">{steps.map(([t, d, h, ok, ic, btn], i) => <div key={t} className={"gs-s" + (ok ? " ok" : "")}>
+        <span className="gs-i">{ok ? <Icon name="check" size={16} /> : i + 1}</span>
+        <div className="gs-t"><b>{t}</b>{!ok && <small>{d}</small>}</div>
+        {!ok && (h === "#copy" ? <button className="btn sm" onClick={copy}><Icon name={ic} size={15} />{btn}</button>
+          : h.startsWith("http") ? <a className="btn sm" href={h} target="_blank" rel="noopener"><Icon name={ic} size={15} />{btn}</a>
+          : <Link className="btn sm" href={h}><Icon name={ic} size={15} />{btn}</Link>)}
+      </div>)}</div>
+    </div>}
+    {welcome && <div className="veil" style={{ display: "block", zIndex: 90 }} onClick={() => { setWelcome(false); try { localStorage.setItem("tj-welcome-" + store.id, "done"); } catch {} }} />}
+    {welcome && <div className="wl-m" role="dialog" aria-label="مرحبًا">
+      <div className="wl-top">🎉</div>
+      <h2>مرحبًا بك في متجرك، {store.name}!</h2>
+      <p className="mute">متجرك جاهز ويعمل الآن. إليك كيف تبدأ:</p>
+      <ol className="wl-l">
+        <li><Icon name="box" size={18} /><span><b>منتج تجريبي</b> أضفناه لك لترى شكل المتجر. عدّله أو أضف منتجك.</span></li>
+        <li><Icon name="truck" size={18} /><span><b>أسعار التوصيل</b> لكل ولاية، ثم اربط شركة التوصيل.</span></li>
+        <li><Icon name="bag" size={18} /><span><b>جرّب طلبًا</b> من متجرك، وسيصلك هنا في «الطلبات».</span></li>
+        <li><Icon name="sparkle" size={18} /><span><b>المساعد الذكي</b> (أسفل الشاشة): اطلب منه أي شيء بالكلام.</span></li>
+      </ol>
+      <div className="wl-b">
+        <button className="btn" onClick={() => { setWelcome(false); try { localStorage.setItem("tj-welcome-" + store.id, "done"); } catch {} }}>ابدأ الآن</button>
+        <a className="btn light" href={url} target="_blank" rel="noopener"><Icon name="external" size={16} />شاهد متجري</a>
+      </div>
+    </div>}
 
     <div className="hm-grid">
       <div className="card hm-month">
@@ -91,11 +132,7 @@ export default function Home() {
         </div>
       </div>
       <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
-        {done < steps.length && <div className="card" style={{ margin: 0 }}>
-          <div className="row between"><h2 style={{ margin: 0, fontSize: 17 }}>جهّز متجرك</h2><span className="small mute">{done} / {steps.length}</span></div>
-          <div className="hm-bar" style={{ margin: "10px 0 6px" }}><i style={{ width: done * 100 / steps.length + "%" }} /></div>
-          {steps.map(([t, h, ok, ic]) => <Link key={h} href={h} className={"stp" + (ok ? " ok" : "")}><span className="stp-i">{ok ? <Icon name="check" size={15} /> : <Icon name={ic} size={17} />}</span>{t}{!ok && <Icon name="caret" size={15} style={{ marginInlineStart: "auto", color: "var(--mute)" }} />}</Link>)}
-        </div>}
+
         <div className="card" style={{ margin: 0 }}>
           <h2 style={{ margin: "0 0 8px", fontSize: 17 }}>اختصارات</h2>
           <div className="qa2">{QA.map(([h, t, ic]) => <Link key={h} href={h}><Icon name={ic} size={18} />{t}</Link>)}</div>

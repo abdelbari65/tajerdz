@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { supabase, errMsg, daysLeft } from "@/lib/supabase";
 import { StoreCtx } from "./StoreContext";
 import Icon from "@/components/Icon";
+import PageTip from "@/components/PageTip";
 import Logo from "@/components/Logo";
 import Assistant from "@/components/Assistant";
 
@@ -123,7 +124,7 @@ export default function DashLayout({ children }) {
               {!store.suspended && <Link href="/dashboard/billing">جدّد الآن</Link>}
             </div>
           )}
-          <div className="wrap dwrap">{synced > 0 && <div className="o-moved" style={{ marginBottom: 14 }}><Icon name="truck" size={18} /><span>تحدّثت حالة {synced} {synced === 1 ? "طرد" : "طرود"} من شركة التوصيل تلقائيًا.</span><a href="/dashboard/orders" style={{ fontWeight: 700, color: "#065f46" }}>عرض الطلبات</a><button className="x" onClick={() => setSynced(0)} aria-label="إغلاق"><Icon name="x" size={16} /></button></div>}{children}</div>
+          <div className="wrap dwrap"><PageTip />{synced > 0 && <div className="o-moved" style={{ marginBottom: 14 }}><Icon name="truck" size={18} /><span>تحدّثت حالة {synced} {synced === 1 ? "طرد" : "طرود"} من شركة التوصيل تلقائيًا.</span><a href="/dashboard/orders" style={{ fontWeight: 700, color: "#065f46" }}>عرض الطلبات</a><button className="x" onClick={() => setSynced(0)} aria-label="إغلاق"><Icon name="x" size={16} /></button></div>}{children}</div>
         </div>
       </div>
       <Assistant />
@@ -152,8 +153,20 @@ function CreateStore({ onDone }) {
     e.preventDefault(); setBusy(true); setErr("");
     const { data: { user } } = await supabase.auth.getUser();
     const { error } = await supabase.from("stores").insert({ owner_id: user.id, name, slug: slug.toLowerCase(), phone, ...(localStorage.getItem("tdz_ref") ? { referred_by: localStorage.getItem("tdz_ref").slice(0, 40) } : {}) });
-    setBusy(false);
-    if (error) setErr(/check constraint.*slug/i.test(error.message) ? "الرابط: حروف إنجليزية صغيرة وأرقام و - فقط (3 أحرف على الأقل)" : errMsg(error)); else onDone();
+    if (error) { setBusy(false); return setErr(/check constraint.*slug/i.test(error.message) ? "الرابط: حروف إنجليزية صغيرة وأرقام و - فقط (3 أحرف على الأقل)" : errMsg(error)); }
+    // sample product so the new store isn't empty (the merchant edits or deletes it)
+    const { data: st } = await supabase.from("stores").select("id").eq("owner_id", user.id).maybeSingle();
+    if (st) {
+      await supabase.from("products").insert({ store_id: st.id, name: "منتج تجريبي — عدّله أو احذفه", price: 2900, compare_price: 3900, image_url: location.origin + "/demo-product.svg", images: [], active: true,
+        description: "هذا منتج تجريبي لترى كيف يظهر متجرك للزبون.\nافتحه من صفحة المنتجات وغيّر الاسم والسعر والصور، أو احذفه بعد أن تضيف منتجك.",
+        badge: "الأكثر مبيعا", category: "تجريبي",
+        features: [{ t: "جودة عالية" }, { t: "الدفع عند الاستلام" }, { t: "توصيل إلى 58 ولاية" }],
+        offers: [{ qty: 2, price: 5200, label: "قطعتان بسعر خاص" }],
+        variants: [{ name: "اللون", values: ["أسود", "أبيض"], opts: {} }],
+        faq: [{ q: "كم يستغرق التوصيل؟", a: "من 24 إلى 72 ساعة حسب الولاية." }, { q: "متى أدفع؟", a: "عند استلام الطلب." }] }).then(() => {}, () => {});
+      try { localStorage.setItem("tj-welcome-" + st.id, "1"); } catch {}
+    }
+    setBusy(false); onDone();
   }
   return (
     <div className="wrap"><div className="card auth">
