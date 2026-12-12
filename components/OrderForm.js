@@ -109,7 +109,7 @@ export default function OrderForm({ store, p, fees = {}, communes, form: F0, pre
     phone2: () => shown(F, "phone2") && fld("phone2", <div className="inp">{I("phone")}<input id="f-phone2" type="tel" dir="ltr" required={req(F, "phone2")} placeholder={PH("phone2")} value={f.phone2} onChange={e => set("phone2", e.target.value)} /></div>, !req(F, "phone2")),
     wilaya: () => fld("wilaya", <div className="inp">{I("map")}
       <select id="f-wilaya" required value={f.wilaya} onChange={e => setF(x => ({ ...x, wilaya: e.target.value, commune: "" }))}>
-        <option value="">{F.label_mode === "none" ? label(F, "wilaya") : tr("اختر الولاية")}</option>{wilayasOpen.map(w => <option key={w} value={w}>{String(w).padStart(2, "0")} - {wName(w)}</option>)}
+        <option value="">{F.label_mode === "none" ? label(F, "wilaya") : tr("اختر الولاية")}</option>{wilayasOpen.map(w => <option key={w} value={w}>{wName(w)}</option>)}
       </select></div>),
     commune: () => fld("commune", <div className="inp">{I("building")}
       {comList.length ? <select id="f-commune" required value={f.commune} onChange={e => set("commune", e.target.value)}>

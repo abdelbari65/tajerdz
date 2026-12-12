@@ -173,7 +173,7 @@ details.faq[open] summary:after{transform:rotate(45deg)}
 .oform.flat{padding:0;background:none}
 .of-t{font-size:21px;margin:0 0 4px;text-align:center}.of-s{text-align:center;color:var(--mute);margin:0 0 12px;font-size:14.5px}
 .of-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}.of-grid>.of-f:first-child{grid-column:1/-1}
-@media(max-width:420px){.of-grid{grid-template-columns:1fr}}
+@media(max-width:330px){.of-grid{grid-template-columns:1fr}}
 .inp{position:relative;display:flex;align-items:center}
 .inp>.ic,.inp>svg{position:absolute;inset-inline-start:12px;color:var(--mute);pointer-events:none}
 .inp input,.inp select{padding-inline-start:40px!important;width:100%}
@@ -804,7 +804,7 @@ body:has(.dz-prev.open) .ai-fab,body:has(.dz-prev.open) .dz-fab{display:none!imp
 .of-grid .of-f.full{grid-column:1/-1}.of-grid>.of-f:first-child:not(.full){grid-column:auto}
 .of-grid .of-f>label{display:block;margin-top:12px}.of-qty{margin-top:14px}
 .oform .inp input,.oform .inp select,.oform input:not([type=radio]):not([type=checkbox]),.oform select,.oform textarea{border-radius:var(--in-r,12px);min-height:var(--in-h,48px);background:var(--in-bg,#fff)}
-.oform.in-filled input:not([type=radio]),.oform.in-filled select,.oform.in-filled textarea{background:var(--in-bg,#f2f3f8)!important;border-color:transparent!important}
+.oform.in-filled input:not([type=radio]),.oform.in-filled select,.oform.in-filled textarea{background-color:var(--in-bg,#f2f3f8)!important;border-color:transparent!important}
 .oform.in-line input:not([type=radio]),.oform.in-line select,.oform.in-line textarea{background:transparent!important;border:0!important;border-bottom:2px solid var(--line)!important;border-radius:0!important;box-shadow:none!important}
 .oform.in-line input:focus,.oform.in-line select:focus{border-bottom-color:var(--sc)!important}
 .oform .of-dl{display:flex;gap:8px}.oform .of-dl .opt{flex:1;margin:0}
@@ -1530,3 +1530,7 @@ body.shop>div:has(>.s-foot)>.s-trust,body.shop>div:has(>.s-foot)>section,body.sh
 .ai-att img{width:44px;height:44px;object-fit:cover;border-radius:8px}.ai-att span{flex:1}
 .ai-att button{background:none;border:0;color:#8b90a5;cursor:pointer;padding:4px}
 .ai-img{display:block;max-width:200px;max-height:200px;border-radius:12px;margin-bottom:6px;object-fit:cover}
+/* القوائم المنسدلة في نموذج الطلب: نفس الشكل في iPhone وAndroid، والسهم في الطرف الآخر من الأيقونة */
+.oform select,.cart-f select{-webkit-appearance:none;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%238b90a5' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:left 14px center!important;background-size:12px 8px!important;padding-inline-end:36px!important;text-overflow:ellipsis}
+[dir=ltr] .oform select,[dir=ltr] .cart-f select{background-position:right 14px center!important}
+.oform .inp select{padding-inline-start:40px!important;line-height:1.2}
