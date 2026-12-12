@@ -1,4 +1,5 @@
 "use client";
+import { shrink } from "@/lib/img";
 import { t as tr } from "@/lib/i18n";
 import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
@@ -22,9 +23,12 @@ function Review() {
     setBusy(true);
     let photo = null;
     if (file) {
-      if (file.size > 5e6 || !/^image\//.test(file.type)) { setBusy(false); return setErr("الصورة كبيرة جدًا (5MB)"); }
-      const path = store.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + (file.type.split("/")[1] || "jpg");
-      const { error } = await supabase.storage.from("reviews").upload(path, file, { contentType: file.type });
+      let img = file;
+      if (!/^image\//.test(file.type)) { setBusy(false); return setErr("اختر صورة"); }
+      img = await shrink(file);
+      if (img.size > 5e6) { setBusy(false); return setErr("الصورة كبيرة جدًا (5MB)"); }
+      const path = store.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2) + "." + (img.type.split("/")[1] || "jpg");
+      const { error } = await supabase.storage.from("reviews").upload(path, img, { contentType: img.type });
       if (!error) photo = supabase.storage.from("reviews").getPublicUrl(path).data.publicUrl;
     }
     const { error } = await supabase.rpc("submit_review", { p_product: f.product, p_name: f.name, p_wilaya: f.wilaya, p_stars: f.stars, p_text: f.text, p_photo: photo });

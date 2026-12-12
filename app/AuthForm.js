@@ -14,7 +14,7 @@ export default function AuthForm({ mode }) {
   const signup = mode === "signup";
   const r = useRouter();
   const [email, setEmail] = useState(""), [pw, setPw] = useState(""), [pw2, setPw2] = useState(""), [show, setShow] = useState(false);
-  const [p, setP] = useState({ first_name: "", last_name: "", birth_date: "", gender: "", phone: "", wilaya: "", business: "", agree: false });
+  const [p, setP] = useState({ first_name: "", last_name: "", phone: "", wilaya: "", business: "", agree: false });
   const up = (k) => (e) => setP(x => ({ ...x, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
   async function google() {
     setErr("");
@@ -28,7 +28,6 @@ export default function AuthForm({ mode }) {
       if (signup) {
         if (pw !== pw2) throw new Error("كلمتا السر غير متطابقتين");
         if (!/^0[567]\d{8}$/.test(p.phone.replace(/\s/g, ""))) throw new Error("رقم الهاتف غير صحيح (مثال: 0555123456)");
-        if (p.birth_date && (Date.now() - new Date(p.birth_date)) / 31557600000 < 18) throw new Error("يجب أن يكون عمرك 18 سنة أو أكثر");
         const { agree, ...meta } = p;
         const { data, error } = await supabase.auth.signUp({ email, password: pw, options: { data: { ...meta, phone: p.phone.replace(/\s/g, ""), full_name: `${p.first_name} ${p.last_name}`.trim(), wilaya: Number(p.wilaya) || null } } });
         if (error) throw error;
@@ -61,10 +60,6 @@ export default function AuthForm({ mode }) {
           <div className="au-2">
             <div><label htmlFor="fn">الاسم</label><input id="fn" required value={p.first_name} onChange={up("first_name")} autoComplete="given-name" placeholder="محمد" /></div>
             <div><label htmlFor="ln">اللقب</label><input id="ln" required value={p.last_name} onChange={up("last_name")} autoComplete="family-name" placeholder="بن علي" /></div>
-          </div>
-          <div className="au-2">
-            <div><label htmlFor="bd">تاريخ الميلاد</label><input id="bd" type="date" required value={p.birth_date} onChange={up("birth_date")} max={new Date().toISOString().slice(0, 10)} /></div>
-            <div><label htmlFor="gd">الجنس</label><select id="gd" required value={p.gender} onChange={up("gender")}><option value="">اختر</option><option value="m">ذكر</option><option value="f">أنثى</option></select></div>
           </div>
           <div className="au-2">
             <div><label htmlFor="ph">رقم الهاتف</label><input id="ph" type="tel" required dir="ltr" inputMode="tel" value={p.phone} onChange={up("phone")} placeholder="0555 12 34 56" autoComplete="tel" /></div>

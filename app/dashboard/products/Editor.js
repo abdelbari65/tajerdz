@@ -1,4 +1,5 @@
 "use client";
+import { shrink } from "@/lib/img";
 import { useRef, useState } from "react";
 import { supabase, dzd, errMsg } from "@/lib/supabase";
 import { CardHead } from "@/components/PageHead";
@@ -42,7 +43,8 @@ export default function Editor({ initial, store, user, categories, onClose }) {
     files = [...(files || [])].filter(x => /^image\//.test(x.type)).slice(0, 10 - pics.length);
     if (!files.length) return;
     setUp(true); setErr(""); const urls = [];
-    for (const file of files) {
+    for (let file of files) {
+      file = await shrink(file);
       if (file.size > 3e6) { setErr("صورة كبيرة (الحد 3 ميغا): " + file.name); continue; }
       const path = `${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${(file.name.split(".").pop() || "jpg").toLowerCase()}`;
       const { error } = await supabase.storage.from("products").upload(path, file, { contentType: file.type });

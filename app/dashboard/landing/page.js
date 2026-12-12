@@ -1,4 +1,5 @@
 "use client";
+import { shrink } from "@/lib/img";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { supabase, errMsg } from "@/lib/supabase";
@@ -33,7 +34,7 @@ export default function LandingBuilder() {
   const dup = i => setL(l => { const a = [...l.blocks]; a.splice(i + 1, 0, { ...a[i], id: uid() }); return { ...l, blocks: a }; });
   const rm = id => setL(l => ({ ...l, blocks: l.blocks.filter(b => b.id !== id) }));
   async function upload(id, k, file) {
-    if (!file) return; if (file.size > 5e6) { setErr("الصورة كبيرة جدًا (الحد الأقصى 5MB)"); return; }
+    if (!file) return; file = await shrink(file); if (file.size > 5e6) { setErr("الصورة كبيرة جدًا (الحد الأقصى 5MB)"); return; }
     setUp(id); const path = `${store.id}/lp-${Date.now()}.${(file.name.split(".").pop() || "jpg").toLowerCase()}`;
     const { error } = await supabase.storage.from("products").upload(path, file, { contentType: file.type });
     setUp(null); if (error) setErr(errMsg(error)); else setB(id, k, supabase.storage.from("products").getPublicUrl(path).data.publicUrl);

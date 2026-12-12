@@ -37,7 +37,7 @@ export default function Tracking() {
   return (<>
     <PageHead title="تتبع الطلبات" sub="الطلبات الموجودة لدى شركة التوصيل: أين وصلت، وهل سُلّمت أو أُرجعت.">
       <button className="btn light sm" onClick={load}><Icon name="refresh" size={16} />تحديث</button>
-      <button className="btn sm" onClick={sync} disabled={syncing}><Icon name="truck" size={16} />{syncing ? "جارٍ السؤال..." : "جلب الحالة من شركات التوصيل"}</button>
+      <button className="btn sm" onClick={sync} disabled={syncing}><Icon name="truck" size={16} />{syncing ? "جارٍ التحديث..." : "تحديث من شركات التوصيل"}</button>
     </PageHead>
 
     {syncMsg && <div className="ok" style={{ marginBottom: 12 }}>{syncMsg}</div>}

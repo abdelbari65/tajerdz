@@ -640,7 +640,7 @@ td input,td select{min-height:40px!important;padding:7px 12px!important}
  label{font-size:13.5px}
  input,select,textarea{font-size:16px}
  .btn{min-height:44px}
- .savebar{position:sticky;bottom:0;z-index:15;margin:12px -16px -16px;padding:12px 16px;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-top:1px solid #ece9f5}
+ .savebar{position:sticky;bottom:0;z-index:15;margin:12px 0 0;padding:10px;border-radius:14px;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-top:1px solid #ece9f5}
  .savebar .btn{width:100%;justify-content:center}
  table{font-size:13.5px}th,td{padding:8px}
  .o-tab{padding:8px 12px;font-size:13.5px}

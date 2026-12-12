@@ -1,4 +1,5 @@
 "use client";
+import { shrink } from "@/lib/img";
 import { useState } from "react";
 import Icon from "@/components/Icon";
 import { supabase, errMsg } from "@/lib/supabase";
@@ -16,6 +17,7 @@ export default function Settings() {
   const [up, setUp] = useState("");
   async function upload(file, key) {
     if (!file) return;
+    file = await shrink(file, 1000);
     if (file.size > 3e6) { f.setErr("الصورة كبيرة، الحد 3 ميغا"); return; }
     setUp(key);
     const path = `${user.id}/${key}-${Date.now()}.${(file.name.split(".").pop() || "jpg").toLowerCase()}`;
